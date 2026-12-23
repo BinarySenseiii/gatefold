@@ -1,0 +1,24 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { buttonStyle } from '@/ui/button';
+
+export const metadata: Metadata = { title: 'Not found' };
+
+export default function NotFound() {
+  return (
+    <main id="main" className="grid min-h-[80dvh] content-center gutter">
+      <h1 className="max-w-[8em] text-4xl spine">This sleeve is empty</h1>
+      <p className="mt-6 max-w-md text-lg text-dust">
+        The page does not exist, or the music was taken down at its source.
+      </p>
+      <div className="mt-9 flex gap-3">
+        <Link href="/home" className={buttonStyle('solid', 'lg')}>
+          Go home
+        </Link>
+        <Link href="/search" className={buttonStyle('line', 'lg')}>
+          Search
+        </Link>
+      </div>
+    </main>
+  );
+}
