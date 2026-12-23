@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/cover.jpg" alt="Four Gatefold screens: the record crate on the front page, the full player, the home page and an open album." width="100%">
+  <img src="docs/cover.jpg" alt="Gatefold: Discover. Listen. Feel. The home, player and album screens beside the name, with Next.js, Prisma, Tailwind CSS and Supabase badges." width="100%">
 </p>
 
 # Gatefold
