@@ -5,8 +5,15 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { useListener } from '../library/library-provider';
 
-const useStored = create<{ byListener: Record<string, string[]> }>()(
-  persist(() => ({ byListener: {} }), { name: 'gatefold.searches', version: 1 }),
+type Stored = { byListener: Record<string, string[]> };
+
+const useStored = create<Stored>()(
+  persist((): Stored => ({ byListener: {} }), {
+    name: 'gatefold.searches',
+    version: 1,
+    // Version 0 was one list shared by everyone using the browser, so nobody can claim it.
+    migrate: (): Stored => ({ byListener: {} }),
+  }),
 );
 
 const NONE: string[] = [];

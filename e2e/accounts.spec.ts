@@ -253,3 +253,23 @@ test('the server refuses guests, whatever they ask for', async ({ request }) => 
     expect(answer.status(), JSON.stringify(data)).toBe(401);
   }
 });
+
+test('opens cleanly in a browser that still holds searches from before accounts', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'gatefold.searches',
+      JSON.stringify({ state: { searches: ['old search'] }, version: 0 }),
+    ),
+  );
+  await openAs(page, '/search');
+  await expect(page.getByRole('searchbox')).toBeVisible();
+  await expect(page.getByText('old search')).toHaveCount(0);
+  expect(errors.filter((text) => text.includes('State loaded from storage'))).toEqual([]);
+});
