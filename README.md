@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/cover.jpg" alt="Four Gatefold screens: the record crate on the front page, the full player, the home page and an open album." width="100%">
+</p>
+
 # Gatefold
 
 An open-source player for independent artists, openly licensed records and live concert tapes. You flip through a crate, a sleeve opens, and the credits come with the music.
