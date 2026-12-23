@@ -1,0 +1,11 @@
+node_modules
+.next
+coverage
+src/db/generated
+public
+package-lock.json
+next-env.d.ts
+playwright-report
+test-results
+.claude
+skills-lock.json

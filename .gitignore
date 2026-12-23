@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+coverage
+playwright-report
+test-results
+*.tsbuildinfo
+next-env.d.ts
+src/db/generated
+.env
+.env.*
+!.env.example
+.vercel
+.DS_Store
