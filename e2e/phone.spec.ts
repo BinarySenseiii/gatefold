@@ -1,0 +1,41 @@
+import { expect, test } from '@playwright/test';
+
+test('a phone gets tabs, a small player and a full one', async ({ page }) => {
+  await page.goto('/home');
+  const tabs = page.getByRole('navigation', { name: 'Main' });
+  await expect(tabs.getByRole('link')).toHaveCount(4);
+  await page.getByRole('button', { name: /^Play Generator Hum by/ }).tap();
+  const small = page.getByRole('button', { name: /^Open the player. Generator Hum/ });
+  await expect(small).toBeVisible();
+  await tabs.getByRole('link', { name: 'Explore' }).tap();
+  await expect(page).toHaveURL(/explore/);
+  await small.tap();
+  const full = page.getByRole('dialog', { name: 'Generator Hum' });
+  await expect(full.getByRole('heading', { name: 'Up next' })).toBeVisible();
+  await full.getByRole('button', { name: 'Next', exact: true }).tap();
+  await expect(page.getByRole('dialog')).not.toContainText('Generator Hum');
+  await page.getByRole('button', { name: 'Close player' }).tap();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+for (const path of [
+  '/',
+  '/home',
+  '/explore',
+  '/search?q=harbour',
+  '/library',
+  '/album/audius/al1',
+  '/artist/audius/ar1',
+  '/settings',
+  '/onboarding',
+  '/sign-in',
+  '/credits',
+]) {
+  test(`${path} fits a phone`, async ({ page }) => {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+    ).toBeLessThanOrEqual(0);
+  });
+}

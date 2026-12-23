@@ -1,0 +1,554 @@
+/**
+ * A local stand-in for Audius and the Internet Archive, for end-to-end tests
+ * and offline work. Every name, sleeve and sound here is invented. Response
+ * shapes follow real answers captured from both providers in December 2026.
+ */
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+
+const PORT = Number(process.env.STAND_IN_PORT ?? 4010);
+const ORIGIN = `http://127.0.0.1:${PORT}`;
+const SLEEVES = path.resolve(import.meta.dirname, '../public/sleeves');
+
+const ARTISTS = [
+  ['ar1', 'Halden Row', 'haldenrow', 'Bergen, Norway'],
+  ['ar2', 'Mira Oduya', 'miraoduya', 'Lagos, Nigeria'],
+  ['ar3', 'Slow Harbour', 'slowharbour', 'Halifax, Canada'],
+  ['ar4', 'Tenfold', 'tenfold', 'Leeds, England'],
+  ['ar5', 'Yuki Aramaki', 'yukiaramaki', 'Sapporo, Japan'],
+  ['ar6', 'The Paper Lanterns', 'paperlanterns', 'Tucson, Arizona'],
+];
+const ALBUMS = [
+  [
+    'al1',
+    'Contour Lines',
+    0,
+    [
+      'Ridge',
+      'Low Cloud',
+      'Survey Point',
+      'A Map of Rain',
+      'Tarn',
+      'Descent by Lamplight',
+      'Cairn',
+      'Last Bus Down',
+    ],
+  ],
+  [
+    'al2',
+    'Sun Through Blinds',
+    1,
+    ['Half Past Noon', 'Ceiling Fan', 'Kerosene', 'Lagoon Road', 'Generator Hum', 'Night Market'],
+  ],
+  [
+    'al3',
+    'Measured Heat',
+    3,
+    ['Ember', 'Switchgear', 'Kiln', 'Eighty Degrees', 'Pressure Drop', 'Flue'],
+  ],
+  [
+    'al4',
+    'Static on the Water',
+    2,
+    [
+      'Foghorn Study',
+      'Buoy',
+      'Two Tides',
+      'Weather Report',
+      'Dead Reckoning',
+      'Harbour Lights Off',
+    ],
+  ],
+  [
+    'al5',
+    'Pink Hours',
+    4,
+    ['First Train', 'Steam', 'Snow on Vinyl Seats', 'Platform Nine', 'Thaw'],
+  ],
+  [
+    'al6',
+    'Organ Pipe',
+    5,
+    ['Saguaro', 'Motel Pool', 'Long Shadows', 'Dry Lightning', 'Border Radio'],
+  ],
+  ['al7', 'Primary Shapes', 3, ['Blue Oblong', 'Red Square', 'Black Circle']],
+  ['al8', 'Perseid', 4, ['Before Midnight', 'Radiant', 'Seventeen Per Hour', 'Trail', 'Dew Point']],
+  ['al9', 'Headlamp', 0, ['Tunnel', 'Hairpin', 'Verge', 'Reflectors']],
+  ['al10', 'Timetable', 2, ['Departures', 'Request Stop', 'Sidings', 'All Change']],
+  ['al11', 'Turning', 1, ['Pivot', 'Quarter Turn', 'Wax', 'Unwind']],
+  ['al12', 'Moss Atlas', 5, ['Understorey', 'North Side', 'Spore Print', 'Fern Gully']],
+];
+const GENRES = [
+  'Ambient',
+  'R&B/Soul',
+  'Techno',
+  'Electronic',
+  'Lo-Fi',
+  'Folk',
+  'House',
+  'Ambient',
+  'Techno',
+  'Jazz',
+  'R&B/Soul',
+  'Folk',
+];
+const MOODS = ['Peaceful', 'Cool', 'Energizing', 'Melancholy', 'Easygoing', 'Sentimental'];
+const KEYS = ['D minor', 'A major', 'F# minor', 'C major', 'E minor'];
+
+const art = (n) => {
+  const url = `${ORIGIN}/art/${String(n).padStart(2, '0')}.webp`;
+  return { '150x150': url, '480x480': url, '1000x1000': url, mirrors: [] };
+};
+const user = (i) => {
+  const [id, name, handle, location] = ARTISTS[i];
+  return {
+    id,
+    name,
+    handle,
+    location,
+    is_verified: i % 2 === 0,
+    is_deactivated: false,
+    follower_count: 1840 * (i + 2),
+    bio: `${name} makes records at home and plays them wherever there is a socket.`,
+    website: `https://example.test/${handle}`,
+    profile_picture: art(((i * 5) % 12) + 1),
+    cover_photo: { '640x': art(i + 4)['480x480'], '2000x': art(i + 4)['480x480'], mirrors: [] },
+  };
+};
+let n = 0;
+const tracks = ALBUMS.flatMap(([albumId, , artist, names], a) =>
+  names.map((title, t) => {
+    n += 1;
+    return {
+      id: `t${n}`,
+      title,
+      user: user(artist),
+      albumId,
+      duration: 142 + ((n * 37) % 190),
+      genre: GENRES[a],
+      mood: MOODS[n % MOODS.length],
+      bpm: 72 + ((n * 11) % 70),
+      musical_key: KEYS[n % KEYS.length],
+      play_count: 84210 - n * 1290,
+      release_date: `2026-${String(12 - (a % 11)).padStart(2, '0')}-0${(t % 8) + 1}T00:00:00Z`,
+      license: n % 4 === 0 ? 'Attribution-NonCommercial CC BY-NC' : null,
+      permalink: `/${ARTISTS[artist][2]}/${title.toLowerCase().replace(/\W+/g, '-')}`,
+      artwork: art(a + 1),
+      is_streamable: true,
+      is_stream_gated: title === 'Pressure Drop',
+      is_unlisted: false,
+      is_delete: false,
+      access: { stream: title !== 'Pressure Drop' },
+    };
+  }),
+);
+const albums = ALBUMS.map(([id, title, artist, names], a) => ({
+  id,
+  playlist_name: title,
+  is_album: true,
+  is_private: false,
+  is_delete: false,
+  is_stream_gated: false,
+  user: user(artist),
+  artwork: art(a + 1),
+  track_count: names.length,
+  permalink: `/${ARTISTS[artist][2]}/album/${title.toLowerCase().replace(/\W+/g, '-')}`,
+  release_date: `2026-${String(12 - (a % 11)).padStart(2, '0')}-04T00:00:00Z`,
+  description: `${title} was recorded over one winter with two microphones and a borrowed desk. Every take on it is a first or second take.`,
+}));
+
+const ARCHIVE = [
+  [
+    'tape-lanterns-1994-07-02',
+    'The Paper Lanterns',
+    '1994-07-02',
+    'Club Congress',
+    'Tucson, AZ',
+    'etree',
+    null,
+    ['Tuning', 'Long Shadows', 'Motel Pool', 'Border Radio'],
+  ],
+  [
+    'tape-lanterns-1996-10-19',
+    'The Paper Lanterns',
+    '1996-10-19',
+    'The Great American Music Hall',
+    'San Francisco, CA',
+    'etree',
+    null,
+    ['Saguaro', 'Dry Lightning', 'Encore Break'],
+  ],
+  [
+    'tape-orbital-1979-05-11',
+    'Orchard Street Band',
+    '1979-05-11',
+    'Barnaby Hall',
+    'Ithaca, NY',
+    'etree',
+    null,
+    ['Opening Jam', 'Apple Cart', 'Drums', 'Goodnight Ithaca'],
+  ],
+  [
+    'tape-orchard-1977-08-30',
+    'Orchard Street Band',
+    '1977-08-30',
+    'Red Barn Amphitheatre',
+    'Louisville, KY',
+    'etree',
+    null,
+    ['Second Set Opener', 'River Song'],
+  ],
+  [
+    'tape-fen-2008-06-14',
+    'Fen Colley',
+    '2008-06-14',
+    'Meadow Stage',
+    'Manchester, TN',
+    'etree',
+    null,
+    ['Bicycle', 'Kitchen Floor'],
+  ],
+  [
+    'tape-fen-2011-02-03',
+    'Fen Colley',
+    '2011-02-03',
+    'The Tabernacle',
+    'Atlanta, GA',
+    'etree',
+    null,
+    ['Intro', 'Low Ceiling'],
+  ],
+  [
+    'nl-011-felt',
+    'Marta Vint',
+    '2012-03-21',
+    null,
+    null,
+    'netlabels',
+    'http://creativecommons.org/licenses/by-nc-sa/4.0/',
+    ['Felt I', 'Felt II', 'Felt III'],
+  ],
+  [
+    'nl-024-cellar',
+    'Cellar Door Ensemble',
+    '2009-11-02',
+    null,
+    null,
+    'netlabels',
+    'http://creativecommons.org/licenses/by/3.0/',
+    ['Stairs', 'Coal', 'Single Bulb'],
+  ],
+  [
+    'nl-031-pylon',
+    'Pylon Choir',
+    '2014-02-14',
+    null,
+    null,
+    'netlabels',
+    'http://creativecommons.org/licenses/by-nc-nd/3.0/',
+    ['Hum', 'Insulator'],
+  ],
+  [
+    'nl-032-salt',
+    'Dorota Maj',
+    '2010-06-01',
+    null,
+    null,
+    'netlabels',
+    'http://creativecommons.org/publicdomain/mark/1.0/',
+    ['Salt Road', 'Causeway'],
+  ],
+  [
+    'nl-040-relay',
+    'Relay Station',
+    '2016-09-09',
+    null,
+    null,
+    'netlabels',
+    'http://creativecommons.org/licenses/by-sa/3.0/',
+    ['Handshake', 'Carrier Wave'],
+  ],
+  [
+    'nl-044-quarry',
+    'Quarry Bank',
+    '2011-05-27',
+    null,
+    null,
+    'netlabels',
+    'http://creativecommons.org/licenses/by-nc-sa/3.0/',
+    ['Limestone', 'Blast Warning'],
+  ],
+  [
+    'nl-052-attic',
+    'Attic Tapes',
+    '2013-12-12',
+    null,
+    null,
+    'netlabels',
+    'http://creativecommons.org/licenses/by-nc/3.0/',
+    ['Box One', 'Box Two'],
+  ],
+  [
+    'nl-058-ferry',
+    'Ferry Timetable',
+    '2015-04-18',
+    null,
+    null,
+    'netlabels',
+    'http://creativecommons.org/licenses/by/4.0/',
+    ['Outbound', 'Return'],
+  ],
+];
+const TITLES = {
+  'nl-011-felt': 'Felt Pieces',
+  'nl-024-cellar': 'Single Bulb',
+  'nl-031-pylon': 'Songs for Substations',
+  'nl-032-salt': 'Causeway',
+  'nl-040-relay': 'Handshake EP',
+  'nl-044-quarry': 'Blast Warning',
+  'nl-052-attic': 'Box Set',
+  'nl-058-ferry': 'Crossings',
+};
+const doc = ([identifier, creator, date, venue, coverage, collection, licenseurl]) => ({
+  identifier,
+  creator,
+  date: `${date}T00:00:00Z`,
+  collection: [collection],
+  title: TITLES[identifier] ?? `${creator} Live at ${venue} on ${date}`,
+  ...(venue && { venue, coverage }),
+  ...(licenseurl && { licenseurl }),
+});
+
+/** A quiet chord, 60 seconds, 8-bit mono. The pitch depends on the track. */
+const SECONDS = Number(process.env.STAND_IN_SECONDS ?? 60);
+const RATE = 8000;
+const sounds = new Map();
+function sound(id) {
+  if (!sounds.has(id)) {
+    const root = 110 * 2 ** (([...id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 12) / 12);
+    const data = Buffer.alloc(RATE * SECONDS);
+    for (let i = 0; i < data.length; i++) {
+      const t = i / RATE;
+      const pulse = 0.55 + 0.45 * Math.sin(t * 2 * Math.PI * 1.5) ** 2;
+      const v = [1, 1.5, 2, 2.5].reduce(
+        (sum, k, j) => sum + Math.sin(2 * Math.PI * root * k * t) / (j + 1.6),
+        0,
+      );
+      data[i] = 128 + Math.round(v * 26 * pulse);
+    }
+    const head = Buffer.alloc(44);
+    head.write('RIFF', 0);
+    head.writeUInt32LE(36 + data.length, 4);
+    head.write('WAVEfmt ', 8);
+    head.writeUInt32LE(16, 16);
+    head.writeUInt16LE(1, 20);
+    head.writeUInt16LE(1, 22);
+    head.writeUInt32LE(RATE, 24);
+    head.writeUInt32LE(RATE, 28);
+    head.writeUInt16LE(1, 32);
+    head.writeUInt16LE(8, 34);
+    head.write('data', 36);
+    head.writeUInt32LE(data.length, 40);
+    sounds.set(id, Buffer.concat([head, data]));
+  }
+  return sounds.get(id);
+}
+
+function sendAudio(request, response, id) {
+  const body = sound(id);
+  const range = /bytes=(\d+)-(\d*)/.exec(request.headers.range ?? '');
+  const headers = {
+    'content-type': 'audio/wav',
+    'accept-ranges': 'bytes',
+    'access-control-allow-origin': '*',
+  };
+  if (!range)
+    return response.writeHead(200, { ...headers, 'content-length': body.length }).end(body);
+  const from = Number(range[1]);
+  const to = range[2] ? Number(range[2]) : body.length - 1;
+  response
+    .writeHead(206, {
+      ...headers,
+      'content-range': `bytes ${from}-${to}/${body.length}`,
+      'content-length': to - from + 1,
+    })
+    .end(body.subarray(from, to + 1));
+}
+
+const matches = (query, ...values) => {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return words.every((word) => values.some((value) => value.toLowerCase().includes(word)));
+};
+let down = false;
+
+const server = http.createServer((request, response) => {
+  const url = new URL(request.url, ORIGIN);
+  const { pathname: p, searchParams: q } = url;
+  const json = (value, status = 200) =>
+    response
+      .writeHead(status, { 'content-type': 'application/json', 'access-control-allow-origin': '*' })
+      .end(JSON.stringify(value));
+  const data = (value) => json({ data: value });
+  const limit = Number(q.get('limit') ?? 50);
+  let m;
+
+  if (p === '/health') return json({ ok: true });
+  if (p === '/control') {
+    down = q.get('audius') === 'down';
+    return json({ down });
+  }
+  if ((m = /^\/art\/(\d\d\.webp)$/.exec(p))) {
+    return response
+      .writeHead(200, { 'content-type': 'image/webp', 'access-control-allow-origin': '*' })
+      .end(fs.readFileSync(path.join(SLEEVES, m[1])));
+  }
+
+  if (p.startsWith('/audius/')) {
+    const route = p.slice('/audius'.length);
+    if (down) return json({ error: 'down for the test' }, 503);
+    if ((m = /^\/tracks\/([^/]+)\/stream$/.exec(route))) {
+      const track = tracks.find((t) => t.id === m[1]);
+      if (!track || track.is_stream_gated || track.title === 'Kiln')
+        return json({ error: 'no access' }, 403);
+      return sendAudio(request, response, m[1]);
+    }
+    if (route === '/tracks/trending')
+      return data(
+        [...tracks]
+          .sort((a, b) => (Number(b.id.slice(1)) % 7) - (Number(a.id.slice(1)) % 7))
+          .slice(0, limit),
+      );
+    if (route === '/tracks/search') {
+      const query = q.get('query') ?? '';
+      const genres = q.getAll('genre');
+      const moods = q.getAll('mood');
+      let found = tracks.filter((t) =>
+        matches(query, t.title, t.user.name, albums.find((a) => a.id === t.albumId).playlist_name),
+      );
+      if (!query)
+        found = found.filter(
+          (t) =>
+            !genres.length || genres.includes(t.genre) || (moods.length && moods.includes(t.mood)),
+        );
+      else
+        found = found.filter(
+          (t) =>
+            (!genres.length || genres.includes(t.genre)) &&
+            (!moods.length || moods.includes(t.mood)),
+        );
+      if (q.get('sort_method') === 'recent') found = [...found].reverse();
+      return data(found.slice(0, limit));
+    }
+    if (route === '/tracks')
+      return data(
+        q
+          .getAll('id')
+          .map((id) => tracks.find((t) => t.id === id))
+          .filter(Boolean),
+      );
+    if (route === '/playlists/trending') return data(albums.slice(0, limit));
+    if (route === '/playlists/search')
+      return data(
+        albums
+          .filter((a) => matches(q.get('query') ?? '', a.playlist_name, a.user.name))
+          .slice(0, limit),
+      );
+    if (route === '/playlists')
+      return data(
+        q
+          .getAll('id')
+          .map((id) => albums.find((a) => a.id === id))
+          .filter(Boolean),
+      );
+    if ((m = /^\/playlists\/([^/]+)\/tracks$/.exec(route)))
+      return data(tracks.filter((t) => t.albumId === m[1]));
+    if ((m = /^\/playlists\/([^/]+)$/.exec(route)))
+      return data(albums.filter((a) => a.id === m[1]));
+    if (route === '/users/search')
+      return data(
+        ARTISTS.map((_, i) => user(i))
+          .filter((u) => matches(q.get('query') ?? '', u.name))
+          .slice(0, limit),
+      );
+    if (route === '/users')
+      return data(
+        q
+          .getAll('id')
+          .map((id) => ARTISTS.findIndex((a) => a[0] === id))
+          .filter((i) => i >= 0)
+          .map(user),
+      );
+    if ((m = /^\/users\/([^/]+)(\/\w+)?$/.exec(route))) {
+      const i = ARTISTS.findIndex((a) => a[0] === m[1]);
+      if (i < 0) return json({ code: 404 }, 404);
+      if (m[2] === '/tracks') return data(tracks.filter((t) => t.user.id === m[1]).slice(0, limit));
+      if (m[2] === '/albums') return data(albums.filter((a) => a.user.id === m[1]));
+      if (m[2] === '/related')
+        return data(
+          ARTISTS.map((_, j) => user(j))
+            .filter((u) => u.id !== m[1])
+            .slice(0, limit),
+        );
+      return data(user(i));
+    }
+    return json({ error: 'unknown route' }, 404);
+  }
+
+  if (p === '/archive/advancedsearch.php') {
+    const query = q.get('q') ?? '';
+    const tapes = query.includes('collection:etree');
+    let docs = ARCHIVE.filter((item) =>
+      query.includes('identifier:')
+        ? query.includes(`"${item[0]}"`)
+        : tapes
+          ? item[5] === 'etree'
+          : item[5] === 'netlabels',
+    );
+    const creator = /creator:"([^"]+)"/.exec(query)?.[1];
+    const terms = /title:\(([^)]+)\)/.exec(query)?.[1]?.split(' AND ').join(' ');
+    if (creator) docs = docs.filter((item) => item[1] === creator);
+    if (terms)
+      docs = docs.filter((item) => matches(terms, item[1], TITLES[item[0]] ?? '', item[3] ?? ''));
+    return json({
+      response: {
+        numFound: docs.length,
+        docs: docs.slice(0, Number(q.get('rows') ?? 10)).map(doc),
+      },
+    });
+  }
+  if ((m = /^\/archive\/metadata\/(.+)$/.exec(p))) {
+    const item = ARCHIVE.find(([id]) => id === decodeURIComponent(m[1]));
+    if (!item) return json({});
+    return json({
+      metadata: {
+        ...doc(item),
+        subject: 'live concert; tape',
+        description: `<p>${item[5] === 'etree' ? 'Audience recording. Source: two condenser microphones, twelve feet up.' : 'Released on a small label run from a spare room.'}</p>`,
+      },
+      files: [
+        ...item[7].map((title, i) => ({
+          name: `0${i + 1} ${title}.mp3`,
+          format: 'VBR MP3',
+          title,
+          track: `${i + 1}/${item[7].length}`,
+          length: i % 2 ? `${200 + i * 31}.4` : `0${3 + i}:12`,
+        })),
+        { name: 'cover.jpg', format: 'JPEG' },
+      ],
+    });
+  }
+  if ((m = /^\/archive\/download\/(.+)$/.exec(p)))
+    return sendAudio(request, response, decodeURIComponent(m[1]));
+  if ((m = /^\/archive\/services\/img\/(.+)$/.exec(p))) {
+    const at = ARCHIVE.findIndex(([id]) => id === decodeURIComponent(m[1]));
+    return response
+      .writeHead(200, { 'content-type': 'image/webp' })
+      .end(
+        fs.readFileSync(path.join(SLEEVES, `${String(((at + 3) % 12) + 1).padStart(2, '0')}.webp`)),
+      );
+  }
+  return json({ error: 'unknown route' }, 404);
+});
+
+server.listen(PORT, '127.0.0.1', () => console.log(`Stand-in providers on ${ORIGIN}`));
