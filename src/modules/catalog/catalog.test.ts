@@ -1,0 +1,226 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createCatalog } from './catalog';
+import { findCategory } from './categories';
+import { licenceFromAudius, licenceFromUrl } from './licence';
+import { createArchive, parseLength, pickAudioFiles } from './providers/archive';
+import { createAudius } from './providers/audius';
+import { parseRef, refPath } from './ref';
+
+/** Field names and formats below follow answers captured from both services in December 2026. */
+const user = {
+  id: 'O5lQz',
+  name: 'Night Bus ',
+  handle: 'nightbus',
+  is_verified: true,
+  follower_count: 12,
+};
+const song = (id: string, change: object = {}) => ({
+  id,
+  title: `Song ${id}`,
+  user,
+  duration: 200,
+  genre: 'Jazz',
+  mood: null,
+  bpm: 74.8,
+  license: null,
+  permalink: `/nightbus/${id}`,
+  artwork: {
+    '150x150': 'https://a.test/s.jpg',
+    '480x480': 'https://a.test/m.jpg',
+    '1000x1000': 'https://a.test/l.jpg',
+    mirrors: ['https://b.test'],
+  },
+  is_streamable: true,
+  is_stream_gated: false,
+  access: { stream: true },
+  ...change,
+});
+
+const tape = {
+  metadata: {
+    identifier: 'band1977-05-08.sbd',
+    title: 'Some Band Live at Barton Hall on 1977-05-08',
+    creator: 'Some Band',
+    date: '1977-05-08',
+    venue: 'Barton Hall',
+    coverage: 'Ithaca, NY',
+    collection: ['SomeBand', 'etree'],
+    description: 'Taped from row <b>nine</b>.<br />Set &amp; encore.<script>x</script>',
+    subject: 'live concert; soundboard',
+  },
+  files: [
+    { name: 'd1t10.mp3', format: 'VBR MP3', track: '10', length: '06:21', title: 'Closer' },
+    {
+      name: 'd1t02 & more.mp3',
+      format: 'VBR MP3',
+      track: '2',
+      length: '240.9',
+      original: 'd1t02 & more.shn',
+    },
+    { name: 'd1t02_64kb.mp3', format: '64Kbps MP3', track: '2', length: '240.9' },
+    { name: 'cover.jpg', format: 'JPEG' },
+  ],
+};
+
+let answers: Record<string, unknown>;
+let asked: URL[];
+
+beforeEach(() => {
+  asked = [];
+  answers = {};
+  vi.stubGlobal('fetch', async (input: string) => {
+    const url = new URL(input);
+    asked.push(url);
+    const found = Object.keys(answers).find((path) => url.pathname.endsWith(path));
+    if (!found) return new Response('{}', { status: 404 });
+    const answer = answers[found];
+    if (typeof answer === 'number') return new Response('{}', { status: answer });
+    return Response.json(answer);
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const catalog = createCatalog([
+  createAudius('https://audius.test/v1'),
+  createArchive('https://archive.test'),
+]);
+
+describe('Audius', () => {
+  it('leaves out everything it is not allowed to stream', async () => {
+    answers['/tracks/trending'] = {
+      data: [
+        song('open'),
+        song('sold', { is_stream_gated: true, access: { stream: false } }),
+        song('hidden', { is_unlisted: true }),
+        song('gone', { is_delete: true }),
+      ],
+    };
+    const tracks = await createAudius('https://audius.test/v1').charts(10);
+    expect(tracks.map((track) => track.ref)).toEqual(['audius:open']);
+    expect(tracks[0]).toMatchObject({
+      artist: { ref: 'audius:O5lQz', name: 'Night Bus' },
+      bpm: 75,
+      licence: { label: 'Audius Open Music License' },
+      sourceUrl: 'https://audius.co/nightbus/open',
+    });
+  });
+
+  it('asks for several genres and moods in one search', async () => {
+    answers['/tracks/search'] = { data: [song('a')] };
+    answers['/advancedsearch.php'] = { response: { docs: [] } };
+    await catalog.category(findCategory('focus')!);
+    const search = asked.find((url) => url.pathname.endsWith('/tracks/search'))!;
+    expect(search.searchParams.getAll('genre')).toEqual(['Lo-Fi', 'Ambient']);
+    expect(search.searchParams.getAll('mood')).toEqual(['Peaceful', 'Cool']);
+    expect(search.searchParams.get('bpm_min')).toBe('60');
+  });
+});
+
+describe('Internet Archive', () => {
+  it('reads a tape: one format, in track order, with plain notes', async () => {
+    answers['/metadata/band1977-05-08.sbd'] = tape;
+    const album = await catalog.album('archive:band1977-05-08.sbd');
+    expect(album).toMatchObject({
+      kind: 'live',
+      title: 'Barton Hall',
+      place: 'Ithaca, NY',
+      tags: ['live concert', 'soundboard'],
+    });
+    expect(album.tracks.map((track) => [track.title, track.duration])).toEqual([
+      ['d1t02 & more', 241],
+      ['Closer', 381],
+    ]);
+    expect(album.tracks[0]?.streamUrl).toBe(
+      'https://archive.test/download/band1977-05-08.sbd/d1t02%20%26%20more.mp3',
+    );
+    expect(album.notes).toBe('Taped from row nine.\nSet & encore.x');
+  });
+
+  it('cannot be tricked by quotes in an artist name', async () => {
+    answers['/advancedsearch.php'] = { response: { docs: [] } };
+    await expect(catalog.artist('archive:x" OR collection:(secret)')).rejects.toMatchObject({
+      kind: 'not-found',
+    });
+    for (const url of asked)
+      expect(url.searchParams.get('q')).toMatch(/creator:"x  OR collection:\(secret\)"$/);
+  });
+
+  it('understands both ways the Archive writes a length', () => {
+    expect([
+      parseLength('01:37'),
+      parseLength('1:02:03'),
+      parseLength('240.9'),
+      parseLength('soon'),
+      parseLength(undefined),
+    ]).toEqual([97, 3723, 241, 0, 0]);
+    expect(pickAudioFiles([{ name: 'a.flac', format: 'Flac' }])).toEqual([]);
+  });
+});
+
+describe('catalogue', () => {
+  it('keeps one provider’s results when the other is down', async () => {
+    answers['/tracks/search'] = 503;
+    answers['/playlists/search'] = 503;
+    answers['/users/search'] = 503;
+    answers['/advancedsearch.php'] = {
+      response: {
+        docs: [
+          {
+            identifier: 'x',
+            title: 'Rain',
+            creator: 'Y',
+            collection: ['netlabels'],
+            licenseurl: 'http://creativecommons.org/licenses/by-nc-sa/4.0/',
+          },
+        ],
+      },
+    };
+    const result = await catalog.search('rain');
+    expect(result.unavailable).toEqual(['audius']);
+    expect(result.albums[0]?.licence).toEqual({
+      label: 'CC BY-NC-SA 4.0',
+      url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+    });
+  });
+
+  it('returns tracks in the order asked, across providers, without the withdrawn ones', async () => {
+    answers['/tracks'] = { data: [song('b'), song('a')] };
+    answers['/metadata/band1977-05-08.sbd'] = tape;
+    const { tracks } = await catalog.tracks([
+      'audius:a',
+      'archive:band1977-05-08.sbd/d1t10.mp3',
+      'audius:lost',
+      'audius:b',
+      'nonsense',
+    ]);
+    expect(tracks.map((track) => track.title)).toEqual(['Song a', 'Closer', 'Song b']);
+  });
+
+  it('tells a missing album from an unreachable one', async () => {
+    await expect(catalog.album('audius:none')).rejects.toMatchObject({ kind: 'not-found' });
+    answers['/playlists/garbled'] = 400;
+    await expect(catalog.album('audius:garbled')).rejects.toMatchObject({ kind: 'not-found' });
+    answers['/playlists/busy'] = 500;
+    answers['/playlists/busy/tracks'] = 500;
+    await expect(catalog.album('audius:busy')).rejects.toMatchObject({ kind: 'unavailable' });
+  });
+});
+
+it('reads licences however they are written', () => {
+  expect(licenceFromAudius('Attribution-NonCommercial-ShareAlike CC BY-NC-SA').label).toBe(
+    'CC BY-NC-SA 4.0',
+  );
+  expect(licenceFromAudius('All rights reserved').label).toBe(
+    'All rights reserved, streamed through Audius',
+  );
+  expect(licenceFromUrl('http://creativecommons.org/publicdomain/mark/1.0/')?.label).toBe(
+    'Public domain',
+  );
+  expect(licenceFromUrl('https://example.test')).toBeNull();
+});
+
+it('keeps references intact through a link', () => {
+  expect(parseRef('archive:a/b: c.mp3')).toEqual({ provider: 'archive', id: 'a/b: c.mp3' });
+  expect(parseRef('spotify:1')).toBeNull();
+  expect(refPath('artist', 'archive:A/C & Friends')).toBe('/artist/archive/A%2FC%20%26%20Friends');
+});
