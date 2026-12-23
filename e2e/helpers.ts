@@ -29,3 +29,23 @@ export async function choose(page: Page, title: string, ...path: string[]) {
     .click();
   for (const label of path) await page.getByRole('menuitem', { name: label, exact: true }).click();
 }
+
+/** The stand-in accepts any address with this password. */
+export const PASSWORD = 'correct-horse';
+export const newEmail = (name = 'sam') => `${name}-${crypto.randomUUID()}@example.com`;
+
+/** Fills whichever sign-in form is showing. */
+export async function fillSignIn(page: Page, email = newEmail()) {
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  return email;
+}
+
+/** Signs in as a new listener and lands on `path`. */
+export async function openAs(page: Page, path: string, email = newEmail()) {
+  await page.goto(`/sign-in?next=${encodeURIComponent(path)}`);
+  await fillSignIn(page, email);
+  await page.waitForURL((url) => url.pathname + url.search === path);
+  return email;
+}

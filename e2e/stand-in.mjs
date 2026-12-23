@@ -1,8 +1,9 @@
 /**
- * A local stand-in for Audius and the Internet Archive, for end-to-end tests
- * and offline work. Every name, sleeve and sound here is invented. Response
+ * A local stand-in for Audius, the Internet Archive and Supabase sign-in, for
+ * end-to-end tests and offline work. Every name, sleeve and sound here is invented. Response
  * shapes follow real answers captured from both providers in December 2026.
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -382,6 +383,60 @@ const matches = (query, ...values) => {
 };
 let down = false;
 
+// Sign-in. Any email works with the password "correct-horse", and an address
+// containing "confirm" has to confirm by email first. Nothing is stored: the
+// same email always gets the same id, and a token says whose it is.
+const PASSWORD = 'correct-horse';
+const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+function userFor(email, name) {
+  const hash = crypto.createHash('sha256').update(email).digest('hex');
+  const id = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+  return {
+    id,
+    aud: 'authenticated',
+    role: 'authenticated',
+    email,
+    app_metadata: { provider: 'email' },
+    user_metadata: { display_name: name ?? email.split('@')[0] },
+    created_at: '2026-12-01T00:00:00Z',
+  };
+}
+function sessionFor(user) {
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const claims = { ...user, sub: user.id, iat: exp - 3600, exp };
+  const token = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode(claims)}.${encode('stand-in')}`;
+  return {
+    access_token: token,
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: exp,
+    refresh_token: crypto.randomUUID(),
+    user,
+  };
+}
+async function answerAuth(request, route, json) {
+  if (route === '/user') {
+    const [, claims] = (request.headers.authorization ?? '').split('.');
+    if (!claims) return json({ error_code: 'no_authorization', msg: 'No token' }, 401);
+    const { email, user_metadata } = JSON.parse(Buffer.from(claims, 'base64url').toString());
+    return json(userFor(email, user_metadata.display_name));
+  }
+  if (route === '/logout') return json({});
+  let text = '';
+  for await (const chunk of request) text += chunk;
+  const { email, password, data } = JSON.parse(text || '{}');
+  if (route === '/token') {
+    if (password !== PASSWORD)
+      return json({ error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, 400);
+    return json(sessionFor(userFor(email)));
+  }
+  if (route === '/signup') {
+    const user = userFor(email, data?.display_name);
+    return json(email.includes('confirm') ? user : sessionFor(user));
+  }
+  return json({ msg: 'unknown route' }, 404);
+}
+
 const server = http.createServer((request, response) => {
   const url = new URL(request.url, ORIGIN);
   const { pathname: p, searchParams: q } = url;
@@ -403,6 +458,9 @@ const server = http.createServer((request, response) => {
       .writeHead(200, { 'content-type': 'image/webp', 'access-control-allow-origin': '*' })
       .end(fs.readFileSync(path.join(SLEEVES, m[1])));
   }
+
+  if (p.startsWith('/supabase/auth/v1/'))
+    return answerAuth(request, p.slice('/supabase/auth/v1'.length), json);
 
   if (p.startsWith('/audius/')) {
     const route = p.slice('/audius'.length);

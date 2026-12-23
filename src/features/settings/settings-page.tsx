@@ -12,6 +12,8 @@ import { Dialog } from '@/ui/dialog';
 import { Field } from '@/ui/field';
 import { Slider } from '@/ui/slider';
 import { SettingRow, SwitchRow } from '@/ui/switch';
+import { SignInLink } from '../auth/sign-in-link';
+import { PickTaste } from '../home/hello';
 import { useLibrary, useLibraryActions, useListener } from '../library/library-provider';
 import { SHORTCUTS } from '../shell/shortcuts';
 
@@ -25,13 +27,15 @@ const PLACES = [
 ] as const;
 
 export function SettingsPage() {
+  const { listener } = useListener();
+  const places = PLACES.filter(([id]) => listener || id !== 'library');
   return (
     <div className="gutter pt-8 md:pt-12">
       <h1 className="text-3xl spine">Settings</h1>
       <div className="mt-10 grid gap-x-16 lg:grid-cols-[11rem_minmax(0,46rem)]">
         <nav aria-label="Settings" className="hidden lg:block">
           <ul className="sticky top-12 space-y-1">
-            {PLACES.map(([id, label]) => (
+            {places.map(([id, label]) => (
               <li key={id}>
                 <a href={`#${id}`} className="block py-1.5 text-dust hover:text-ink">
                   {label}
@@ -44,7 +48,7 @@ export function SettingsPage() {
           <Playback />
           <Equalizer />
           <Taste />
-          <LibraryData />
+          {listener && <LibraryData />}
           <AccountSection />
           <Keys />
         </div>
@@ -204,9 +208,7 @@ function Taste() {
             : 'Pick a few and your home page will follow.'
         }
       >
-        <Link href="/onboarding" className={buttonStyle('line')}>
-          {chosen ? 'Change them' : 'Pick some'}
-        </Link>
+        <PickTaste>{chosen ? 'Change them' : 'Pick some'}</PickTaste>
       </SettingRow>
     </Part>
   );
@@ -262,14 +264,12 @@ function AccountSection() {
     return (
       <Part id="account" title="Account">
         <SettingRow
-          title="You are listening without an account"
-          note="That works. An account keeps your library on every device."
+          title="You are not signed in"
+          note="Listening is open to everyone. Sign in to like songs, make playlists and keep your history."
         >
           <div className="flex gap-3">
-            <Link href="/sign-in" className={buttonStyle('line')}>
-              Sign in
-            </Link>
-            <Link href="/sign-up" className={buttonStyle('solid')}>
+            <SignInLink className={buttonStyle('line')}>Sign in</SignInLink>
+            <Link href="/sign-up?next=/settings" className={buttonStyle('solid')}>
               Make an account
             </Link>
           </div>

@@ -5,11 +5,11 @@ import { useStore } from 'zustand';
 import type { Ref } from '@/modules/catalog';
 import {
   accountHome,
-  clearDevice,
   createLibrary,
   deviceHome,
+  guestHome,
+  leftBehind,
   positionsAfter,
-  readDevice,
   type Library,
   type LibraryState,
   type Playlist,
@@ -17,39 +17,39 @@ import {
 } from '@/modules/library';
 import { onListened } from '@/modules/playback/react';
 import { toast } from 'sonner';
+import { askToSignIn, type Reason } from '../auth/ask';
+import { setUi } from '../shell/ui-store';
 
-export type Listener = { name: string; email: string } | null;
+export type Listener = { id: string; name: string; email: string } | null;
 
 type Value = { library: Library; listener: Listener; onAccount: boolean };
 const LibraryContext = createContext<Value | null>(null);
 
 type Props = { listener: Listener; accountReady: boolean; children: ReactNode };
 
-/** Picks the account library when signed in with a database, otherwise this device. */
+/** Guests get a library that keeps nothing. Saving anything needs an account. */
 export function LibraryProvider({ listener, accountReady, children }: Props) {
   const onAccount = listener !== null && accountReady;
-  const library = useMemo(() => createLibrary(onAccount ? accountHome : deviceHome), [onAccount]);
+  const listenerId = listener?.id ?? null;
+  const library = useMemo(() => {
+    if (!listenerId) return createLibrary(guestHome);
+    return createLibrary(onAccount ? accountHome : deviceHome(listenerId));
+  }, [listenerId, onAccount]);
 
   useEffect(() => {
     void library.load().then(async () => {
-      if (!onAccount || library.state.getState().status !== 'ready') return;
-      const device = readDevice();
-      if (
-        !device.saved.length &&
-        !device.playlists.length &&
-        !device.recent.length &&
-        !device.taste.onboardedAt
-      )
-        return;
-      if (await library.change({ type: 'import', snapshot: device })) {
-        clearDevice();
-        toast('Moved the library on this device to your account.');
+      if (!listenerId || library.state.getState().status !== 'ready') return;
+      for (const { snapshot, discard } of leftBehind(listenerId, onAccount)) {
+        if ((await library.change({ type: 'import', snapshot })) !== 'kept') continue;
+        discard();
+        toast('What you saved on this device is now in your account.');
       }
     });
+    if (!listenerId) return;
     return onListened(
       (track, seconds) => void library.change({ type: 'listened', ref: track.ref, seconds }),
     );
-  }, [library, onAccount]);
+  }, [library, listenerId, onAccount]);
 
   const value = useMemo(() => ({ library, listener, onAccount }), [library, listener, onAccount]);
   return <LibraryContext value={value}>{children}</LibraryContext>;
@@ -81,14 +81,27 @@ const verbs: Record<SavedKind, { saved: string; removed: string }> = {
 
 const NOT_KEPT = 'That was not saved. Check your connection and try again.';
 
-/** Library edits with their messages. Every edit shows at once and undoes itself if it fails. */
+export type LibraryActions = ReturnType<typeof useLibraryActions>;
+
+/**
+ * Library edits with their messages. Every edit shows at once and undoes itself if it fails.
+ * A guest who tries one is asked to sign in, and what they started is finished afterwards.
+ */
 export function useLibraryActions() {
-  const { library } = useValue();
+  const { library, listener } = useValue();
+  const signedIn = listener !== null;
   return useMemo(() => {
+    /** True when it is fine to go on. Otherwise sign-in has been opened. */
+    const allowed = (reason: Reason, resume?: (actions: LibraryActions) => void) => {
+      if (!signedIn) askToSignIn({ reason, resume });
+      return signedIn;
+    };
     const change = async (value: Parameters<Library['change']>[0]) => {
-      const kept = await library.change(value);
-      if (!kept) toast.error(NOT_KEPT);
-      return kept;
+      if (!allowed('change')) return false;
+      const outcome = await library.change(value);
+      if (outcome === 'failed') toast.error(NOT_KEPT);
+      if (outcome === 'signed-out') askToSignIn({ reason: 'expired' });
+      return outcome === 'kept';
     };
     const find = (id: string) =>
       library.state.getState().snapshot.playlists.find((playlist) => playlist.id === id);
@@ -103,7 +116,19 @@ export function useLibraryActions() {
 
     return {
       change,
+      /** Opens the naming dialog, with any tracks that should go into the new playlist. */
+      newPlaylist(refs: Ref[] = []) {
+        if (allowed('playlist', (actions) => actions.newPlaylist(refs)))
+          setUi({ naming: { refs } });
+      },
+      /** Runs `go` for a listener. A guest signs in first, then it runs. */
+      withAccount(reason: Reason, go: () => void) {
+        if (allowed(reason, go)) go();
+      },
       async toggleSaved(kind: SavedKind, ref: Ref, name: string) {
+        // Signing in may reveal it was saved already, and then it should stay saved.
+        const finish = (actions: LibraryActions) => void actions.keep(kind, ref, name);
+        if (!allowed(kind, finish)) return false;
         const saved = library.state
           .getState()
           .snapshot.saved.some((item) => item.kind === kind && item.ref === ref);
@@ -117,7 +142,13 @@ export function useLibraryActions() {
         );
         return kept;
       },
-      createPlaylist(title: string, refs: Ref[] = [], description = ''): string {
+      async keep(kind: SavedKind, ref: Ref, name: string) {
+        toast(kind === 'artist' ? `${verbs.artist.saved} ${name}` : verbs[kind].saved);
+        return change({ type: 'save', kind, ref });
+      },
+      /** The new playlist's id, or null for a guest. */
+      createPlaylist(title: string, refs: Ref[] = [], description = ''): string | null {
+        if (!allowed('playlist')) return null;
         const id = crypto.randomUUID();
         void change({
           type: 'playlist.create',
@@ -129,10 +160,11 @@ export function useLibraryActions() {
         return id;
       },
       addToPlaylist(playlist: Playlist, refs: Ref[]) {
+        if (!allowed('playlist')) return;
         const last = find(playlist.id)?.items.at(-1)?.position ?? null;
         void change({ type: 'playlist.add', id: playlist.id, items: newItems(refs, last) });
         toast(`Added to ${playlist.title}`);
       },
     };
-  }, [library]);
+  }, [library, signedIn]);
 }

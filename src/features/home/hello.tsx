@@ -2,16 +2,17 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { findCategory } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
 import { getPlayback, useCurrentTrack } from '@/modules/playback/react';
 import { BlankRows } from '@/ui/blank';
-import { buttonStyle } from '@/ui/button';
+import { Button, buttonStyle } from '@/ui/button';
 import { Cover } from '@/ui/cover';
 import { Section } from '@/ui/section';
 import { useMounted } from '@/ui/use-media';
-import { useLibrary, useListener } from '../library/library-provider';
+import { useLibrary, useLibraryActions, useListener } from '../library/library-provider';
 import { PlayAll } from '../music/play-buttons';
 import { TrackList } from '../music/track-list';
 
@@ -33,11 +34,19 @@ export function Hello() {
     <header className="flex flex-wrap items-end justify-between gap-6 gutter pt-8 md:pt-12">
       <h1 className="text-3xl spine">{name ? `${words}, ${name}` : words}</h1>
       {ready && !taste.onboardedAt && recent.length < 5 && (
-        <Link href="/onboarding" className={buttonStyle('line')}>
-          Pick what you like
-        </Link>
+        <PickTaste>Pick what you like</PickTaste>
       )}
     </header>
+  );
+}
+
+export function PickTaste({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const { withAccount } = useLibraryActions();
+  return (
+    <Button tone="line" onClick={() => withAccount('taste', () => router.push('/onboarding'))}>
+      {children}
+    </Button>
   );
 }
 

@@ -9,7 +9,8 @@ import { safeNext } from './next-path';
 import { getAccount, getSupabase } from './server';
 
 export type FormState = {
-  status: 'idle' | 'error' | 'sent';
+  /** `done` means signed in, for a form that stays where it is. */
+  status: 'idle' | 'error' | 'sent' | 'done';
   message?: string;
   fields?: Partial<Record<string, string>>;
   values?: Record<string, string>;
@@ -17,7 +18,7 @@ export type FormState = {
 
 const NEXT_COOKIE = 'gf-auth-next';
 const NOT_CONFIGURED =
-  'Accounts are not set up on this copy of Gatefold. You can listen without one.';
+  'Accounts are not set up on this copy of Gatefold. You can still listen to everything.';
 
 const email = z.email('Enter an email address like name@example.com');
 const newPassword = z
@@ -81,6 +82,7 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   if (!supabase) return { status: 'error', message: NOT_CONFIGURED, values: input.values };
   const { error } = await supabase.auth.signInWithPassword(input.data);
   if (error) return { status: 'error', message: explain(error), values: input.values };
+  if (form.has('stay')) return { status: 'done' };
   redirect(safeNext(form.get('next')));
 }
 
@@ -89,7 +91,8 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   if (!input.ok) return input.state;
   const supabase = await getSupabase();
   if (!supabase) return { status: 'error', message: NOT_CONFIGURED, values: input.values };
-  await rememberNext('/onboarding');
+  const next = safeNext(form.get('next'), '/onboarding');
+  await rememberNext(next);
   const { data, error } = await supabase.auth.signUp({
     email: input.data.email,
     password: input.data.password,
@@ -99,7 +102,8 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
     },
   });
   if (error) return { status: 'error', message: explain(error), values: input.values };
-  if (data.session) redirect('/onboarding');
+  if (data.session && form.has('stay')) return { status: 'done' };
+  if (data.session) redirect(next);
   return { status: 'sent', message: input.data.email };
 }
 
@@ -127,10 +131,10 @@ export async function resetPassword(_: FormState, form: FormData): Promise<FormS
   redirect('/home');
 }
 
-export async function signInWithGoogle() {
+export async function signInWithGoogle(form: FormData) {
   const supabase = await getSupabase();
   if (!supabase) redirect('/sign-in');
-  await rememberNext('/home');
+  await rememberNext(safeNext(form.get('next')));
   const { data } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: `${await origin()}/auth/callback` },

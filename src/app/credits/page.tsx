@@ -72,9 +72,10 @@ export default function CreditsPage() {
         <section className="mt-14 grid gap-x-16 gap-y-4 border-t border-crease pt-8 md:grid-cols-[1fr_1.6fr]">
           <h2 className="text-2xl spine">What we keep</h2>
           <p className="max-w-xl text-dust">
-            References to the music you save, your playlists and your listening history. Titles and
-            artwork are read from the source each time. Without an account, all of it stays in your
-            browser. There is no advertising and no tracking.
+            For people with an account: references to the music they save, their playlists and their
+            listening history. Titles and artwork are read from the source each time. For everyone
+            else, only the player’s own settings and place in the queue, in the browser. There is no
+            advertising and no tracking.
           </p>
         </section>
         <section className="mt-14 grid gap-x-16 gap-y-4 border-t border-crease pt-8 md:grid-cols-[1fr_1.6fr]">

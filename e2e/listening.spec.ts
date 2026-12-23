@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { choose, expectPlaying, player, position } from './helpers';
+import { choose, expectPlaying, openAs, player, position } from './helpers';
 
 test('finds a track by searching, and plays it', async ({ page }) => {
   await page.goto('/home');
@@ -121,7 +121,7 @@ test('starts a radio station from a track', async ({ page }) => {
 });
 
 test('answers to the keyboard', async ({ page }) => {
-  await page.goto('/album/audius/al1');
+  await openAs(page, '/album/audius/al1');
   await page.getByRole('button', { name: 'Play', exact: true }).first().click();
   await expectPlaying(page, 'Ridge');
   await page.locator('body').click({ position: { x: 700, y: 5 } });

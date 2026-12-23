@@ -29,7 +29,6 @@ import {
   type MenuKit,
 } from '@/ui/menu';
 import { useLibrary, useLibraryActions, useSaved } from '../library/library-provider';
-import { setUi } from '../shell/ui-store';
 
 export const PROVIDER_NAMES = { audius: 'Audius', archive: 'the Internet Archive' } as const;
 export const providerName = (ref: string) => PROVIDER_NAMES[parseRef(ref)?.provider ?? 'audius'];
@@ -70,7 +69,7 @@ export function TrackMenuItems({
   const router = useRouter();
   const liked = useSaved('track', track.ref);
   const playlists = useLibrary((state) => state.snapshot.playlists);
-  const { toggleSaved, addToPlaylist } = useLibraryActions();
+  const { toggleSaved, addToPlaylist, newPlaylist } = useLibraryActions();
   const item = { kit };
 
   return (
@@ -113,11 +112,7 @@ export function TrackMenuItems({
         </kit.SubTrigger>
         <kit.Portal>
           <kit.SubContent className={subSurface} sideOffset={4} collisionPadding={12}>
-            <MenuItem
-              {...item}
-              icon={<Plus />}
-              onSelect={() => setUi({ naming: { refs: [track.ref] } })}
-            >
+            <MenuItem {...item} icon={<Plus />} onSelect={() => newPlaylist([track.ref])}>
               New playlist
             </MenuItem>
             {playlists.length > 0 && <MenuLine kit={kit} />}

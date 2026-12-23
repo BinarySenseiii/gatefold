@@ -1,26 +1,38 @@
 'use client';
 
+import { useMemo } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { useListener } from '../library/library-provider';
 
-type Recent = { searches: string[]; remember(query: string): void; forget(query?: string): void };
-
-export const useRecentSearches = create<Recent>()(
-  persist(
-    (set) => ({
-      searches: [],
-      remember: (query) =>
-        set(({ searches }) => ({
-          searches: [
-            query,
-            ...searches.filter((other) => other.toLowerCase() !== query.toLowerCase()),
-          ].slice(0, 8),
-        })),
-      forget: (query) =>
-        set(({ searches }) => ({
-          searches: query ? searches.filter((other) => other !== query) : [],
-        })),
-    }),
-    { name: 'gatefold.searches', partialize: ({ searches }) => ({ searches }) },
-  ),
+const useStored = create<{ byListener: Record<string, string[]> }>()(
+  persist(() => ({ byListener: {} }), { name: 'gatefold.searches', version: 1 }),
 );
+
+const NONE: string[] = [];
+
+/** Kept on this device for each listener. Searches made by a guest are not kept. */
+export function useRecentSearches() {
+  const id = useListener().listener?.id;
+  const searches = useStored((state) => (id ? state.byListener[id] : undefined) ?? NONE);
+  const edits = useMemo(() => {
+    const edit = (change: (searches: string[]) => string[]) => {
+      if (!id) return;
+      useStored.setState(({ byListener }) => ({
+        byListener: { ...byListener, [id]: change(byListener[id] ?? NONE) },
+      }));
+    };
+    return {
+      remember: (query: string) =>
+        edit((all) =>
+          [query, ...all.filter((other) => other.toLowerCase() !== query.toLowerCase())].slice(
+            0,
+            8,
+          ),
+        ),
+      forget: (query?: string) =>
+        edit((all) => (query ? all.filter((other) => other !== query) : NONE)),
+    };
+  }, [id]);
+  return { searches, ...edits };
+}

@@ -11,6 +11,7 @@ import { Spines } from '../music/spines';
 import { Tapes } from '../music/tapes';
 import { TrackList } from '../music/track-list';
 import { LinerNotes } from '../player/liner-notes';
+import { AccountLink, JoinLink } from './account-link';
 import { Crate, type CrateSleeve } from './crate';
 
 const HOUSE = Array.from(
@@ -46,16 +47,14 @@ export function Landing() {
               <Link href="/explore" className="hidden text-ink/80 hover:text-ink sm:block">
                 Explore
               </Link>
-              <Link href="/sign-in" className="text-ink/80 hover:text-ink">
-                Sign in
-              </Link>
+              <AccountLink />
             </nav>
           </header>
           <div className="pointer-events-none relative z-10 mt-auto gutter pt-[48svh] pb-10 md:pt-0 md:pb-[calc(var(--player)+1.5rem)]">
             <h1 className="max-w-[4.6em] text-4xl spine">Flip until something stops you</h1>
             <p className="mt-6 max-w-md text-lg text-ink/75">
               Gatefold plays independent artists, openly licensed records and live concert tapes. It
-              is free, and you do not need an account.
+              is free, and you do not need an account to listen.
             </p>
             <div className="pointer-events-auto mt-8 flex w-fit flex-wrap gap-3">
               <Link href="/home" className={buttonStyle('solid', 'lg')}>
@@ -133,9 +132,7 @@ async function Below() {
           <Link href="/home" className={buttonStyle('solid', 'lg')}>
             Start listening
           </Link>
-          <Link href="/sign-up" className={buttonStyle('line', 'lg')}>
-            Make an account
-          </Link>
+          <JoinLink />
         </div>
       </section>
     </>
@@ -200,7 +197,7 @@ const PARTS: [string, string][] = [
   ],
   [
     'Your library is yours',
-    'It lives on your device until you make an account, and you can export it whenever you like.',
+    'Make an account to keep likes, playlists and history, and export them whenever you like.',
   ],
 ];
 

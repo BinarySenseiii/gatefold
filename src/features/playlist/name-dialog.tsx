@@ -35,6 +35,7 @@ function NewPlaylistForm({ refs, onDone }: { refs: Ref[]; onDone: () => void }) 
         }
         const id = createPlaylist(title.trim(), refs);
         onDone();
+        if (!id) return;
         if (refs.length) toast(`Added to ${title.trim()}`);
         else router.push(`/playlist/${id}`);
       }}

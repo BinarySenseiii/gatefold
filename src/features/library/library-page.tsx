@@ -21,8 +21,8 @@ import { SleeveGrid } from '../music/sleeve';
 import { Spines } from '../music/spines';
 import { TrackList } from '../music/track-list';
 import { Mosaic } from '../playlist/mosaic';
-import { setUi } from '../shell/ui-store';
-import { useLibrary, useListener } from './library-provider';
+import { SignInPanel } from '../auth/sign-in-panel';
+import { useLibrary, useLibraryActions, useListener } from './library-provider';
 
 const TABS = [
   ['songs', 'Songs'],
@@ -37,6 +37,20 @@ const ORDERS = { added: 'Recently added', title: 'Title', artist: 'Artist' } as 
 type Order = keyof typeof ORDERS;
 
 export function LibraryPage() {
+  const { listener } = useListener();
+  if (listener) return <Shelves />;
+  return (
+    <div className="gutter pt-8 md:pt-12">
+      <h1 className="text-3xl spine">Your library</h1>
+      <SignInPanel title="Sign in to keep music here" reason="library">
+        Liked songs, albums, artists, playlists and your listening history live in your account.
+        Listening is open to everyone.
+      </SignInPanel>
+    </div>
+  );
+}
+
+function Shelves() {
   const params = useSearchParams();
   const router = useRouter();
   const asked = params.get('tab');
@@ -44,7 +58,7 @@ export function LibraryPage() {
   const [filter, setFilter] = useState('');
   const [order, setOrder] = useState<Order>('added');
   const status = useLibrary((state) => state.status);
-  const { listener, onAccount } = useListener();
+  const { onAccount } = useListener();
 
   return (
     <Tabs.Root
@@ -59,17 +73,7 @@ export function LibraryPage() {
       <p className="mt-3 max-w-xl text-dust">
         {onAccount
           ? 'Kept in your account, on every device you sign in to.'
-          : listener
-            ? 'Kept on this device. This copy of Gatefold has no database connected yet.'
-            : 'Kept on this device. '}
-        {!listener && (
-          <Link
-            href="/sign-up"
-            className="text-ink underline decoration-dust underline-offset-3 hover:decoration-ivory"
-          >
-            Make an account to take it with you
-          </Link>
-        )}
+          : 'Kept in this browser for your account. This copy of Gatefold has no database connected yet.'}
       </p>
       <div className="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b border-crease">
         <Tabs.List aria-label="Library" className="-mb-px no-scrollbar flex gap-6 overflow-x-auto">
@@ -319,8 +323,9 @@ function Playlists({ filter }: { filter: string }) {
   const playlists = useLibrary((state) => state.snapshot.playlists).filter((playlist) =>
     has(filter, playlist.title),
   );
+  const { newPlaylist } = useLibraryActions();
   const make = (
-    <Button onClick={() => setUi({ naming: { refs: [] } })}>
+    <Button onClick={() => newPlaylist()}>
       <Plus className="size-4" />
       New playlist
     </Button>

@@ -17,7 +17,8 @@ import { count, runningTime } from '@/ui/format';
 import { IconButton } from '@/ui/icon-button';
 import { Dropdown, MenuItem, MenuLine } from '@/ui/menu';
 import { useTracks } from '../library/library-page';
-import { useLibrary, useLibraryActions } from '../library/library-provider';
+import { SignInPanel } from '../auth/sign-in-panel';
+import { useLibrary, useLibraryActions, useListener } from '../library/library-provider';
 import { GatefoldFrame } from '../music/gatefold';
 import { PlayAll, ShuffleAll } from '../music/play-buttons';
 import { TrackRow } from '../music/track-list';
@@ -26,10 +27,19 @@ import { Mosaic } from './mosaic';
 type Item = Playlist['items'][number];
 
 export function PlaylistPage({ id }: { id: string }) {
+  const { listener } = useListener();
   const status = useLibrary((state) => state.status);
   const playlist = useLibrary((state) =>
     state.snapshot.playlists.find((candidate) => candidate.id === id),
   );
+  if (!listener)
+    return (
+      <div className="gutter">
+        <SignInPanel title="Sign in to open your playlists" reason="library">
+          Playlists are private to the account that made them.
+        </SignInPanel>
+      </div>
+    );
   if (playlist) return <Open playlist={playlist} />;
   if (status === 'loading')
     return (
@@ -47,7 +57,7 @@ export function PlaylistPage({ id }: { id: string }) {
           </Link>
         }
       >
-        It may have been deleted, or it belongs to another account or device.
+        It may have been deleted, or it belongs to another account.
       </Empty>
     </div>
   );
@@ -128,6 +138,7 @@ function Open({ playlist }: { playlist: Playlist }) {
                       playlist.items.map((item) => item.ref),
                       playlist.description,
                     );
+                    if (!copy) return;
                     router.push(`/playlist/${copy}`);
                     toast('Playlist duplicated');
                   }}

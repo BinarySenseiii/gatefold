@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { Onboarding } from '@/features/onboarding/onboarding';
+import { getAccount } from '@/modules/auth/server';
 import { Logo } from '@/ui/logo';
 
 export const metadata: Metadata = { title: 'What you like' };
 
-export default function Page() {
+export default async function Page() {
+  if (!(await getAccount())) redirect('/sign-in?next=/onboarding&why=taste');
   return (
     <main id="main" className="flex min-h-dvh flex-col">
       <header className="gutter py-6">

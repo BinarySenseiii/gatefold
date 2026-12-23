@@ -1,5 +1,11 @@
-export { createLibrary, type Library, type LibraryHome, type LibraryState } from './library';
-export { accountHome, clearDevice, deviceHome, readDevice } from './homes';
+export {
+  SignInNeeded,
+  createLibrary,
+  type Library,
+  type LibraryHome,
+  type LibraryState,
+} from './library';
+export { accountHome, deviceHome, guestHome, leftBehind } from './homes';
 export { between, positionsAfter } from './position';
 export {
   EMPTY_LIBRARY,

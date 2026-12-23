@@ -17,17 +17,17 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Music plays straight away. No keys or accounts are needed.
+Open http://localhost:3000. Music plays straight away, with no keys and no account. Saving anything (likes, playlists, history) needs an account.
 
 ### Turn on accounts
 
 Copy `.env.example` to `.env.local` and fill in what you want:
 
-| Setting                                                            | What it turns on                                                               |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Sign-up, sign-in and password reset                                            |
-| `DATABASE_URL`, `DIRECT_URL`                                       | Libraries that follow the account. Without them, libraries stay in the browser |
-| `NEXT_PUBLIC_AUTH_GOOGLE=1`                                        | The Google button, once you have added Google credentials in Supabase          |
+| Setting                                                            | What it turns on                                                                             |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Sign-up, sign-in and password reset                                                          |
+| `DATABASE_URL`, `DIRECT_URL`                                       | Libraries that follow the account. Without them, each account's library stays in the browser |
+| `NEXT_PUBLIC_AUTH_GOOGLE=1`                                        | The Google button, once you have added Google credentials in Supabase                        |
 
 Both database addresses are in the Supabase dashboard under **Connect**, then **ORMs**, then **Prisma**. For a new database, run `npm run db:deploy` once.
 
@@ -38,7 +38,7 @@ In Supabase, under **Authentication**, then **URL Configuration**, add `http://l
 - **Playback:** one engine that survives page changes, near-gapless changeovers, crossfade, seven-band equalizer, bass boost, levelling, speed, shuffle, repeat, media keys, and the same second after a reload
 - **Finding music:** trending, 12 genres, 11 moods, search with filters, artist pages, albums, radio from any track
 - **Library:** likes, albums, artists, playlists with drag and keyboard reordering, history, JSON export
-- **Accounts:** email sign-up, reset, deletion. A library made without an account moves in when you sign up
+- **Accounts:** listening is open to everyone, and saving asks you to sign in without leaving the page or stopping the music. Email sign-up, reset, deletion
 - **Everywhere:** keyboard shortcuts, Ctrl or ⌘ + K, phone layout, reduced motion, and a front page that works without WebGL
 
 What is not built yet is in [docs/roadmap.md](docs/roadmap.md).
@@ -53,7 +53,7 @@ npm run build && npm run e2e  # real browser, real audio, stand-in providers
 
 Husky checks every commit once you have run `npm install`. It formats and lints the staged files, and the message has to follow [Conventional Commits](https://www.conventionalcommits.org), such as `feat(playback): add sleep timer`.
 
-The database tests run when `TEST_DATABASE_URL` points at an empty Postgres with the migration applied. Never point it at a database you care about.
+The database tests run when `TEST_DATABASE_URL` points at an empty Postgres with the migration applied, and the browser tests then keep their libraries there too. Never point it at a database you care about.
 
 ## How it is put together
 

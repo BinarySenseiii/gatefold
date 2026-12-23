@@ -63,7 +63,7 @@ function Palette() {
   const playing = usePlayback((state) => state.status === 'playing');
   const settings = usePlayback((state) => state.settings);
   const playlists = useLibrary((state) => state.snapshot.playlists);
-  const { toggleSaved } = useLibraryActions();
+  const { toggleSaved, newPlaylist } = useLibraryActions();
   const playback = getPlayback();
 
   const search = useQuery({
@@ -137,7 +137,7 @@ function Palette() {
       id: 'new',
       label: 'New playlist',
       icon: Plus,
-      run: () => setUi({ naming: { refs: [] } }),
+      run: () => newPlaylist(),
       words: 'create',
     },
   ];

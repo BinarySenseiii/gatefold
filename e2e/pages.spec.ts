@@ -67,13 +67,6 @@ test('a page that does not exist says so', async ({ page }) => {
   expect((await page.goto('/nowhere'))?.status()).toBe(404);
 });
 
-test('the account library is closed to guests', async ({ request }) => {
-  expect((await request.get('/api/library')).status()).toBe(401);
-  expect((await request.post('/api/library', { data: { type: 'history.clear' } })).status()).toBe(
-    401,
-  );
-});
-
 test('forms explain what is wrong', async ({ page }) => {
   await page.goto('/sign-up');
   await page.getByLabel('Your name').fill('Sam');

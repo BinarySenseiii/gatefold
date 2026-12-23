@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Ref } from '@/modules/catalog';
 import { applyChange } from './apply';
-import { createLibrary, type LibraryHome } from './library';
+import { accountHome, deviceHome, guestHome, leftBehind } from './homes';
+import { SignInNeeded, createLibrary, type LibraryHome } from './library';
 import { between, isPosition, positionsAfter } from './position';
 import { EMPTY_LIBRARY, libraryChange, type LibraryChange, type Snapshot } from './types';
 
@@ -123,7 +124,7 @@ describe('library', () => {
     await library.load();
     const kept = Promise.all([library.change(save('a')), library.change(save('b'))]);
     expect(refs(library)).toEqual([ref('b'), ref('a')]);
-    expect(await kept).toEqual([true, true]);
+    expect(await kept).toEqual(['kept', 'kept']);
     expect(seen).toEqual([ref('a'), ref('b')]);
   });
 
@@ -136,7 +137,7 @@ describe('library', () => {
       library.change(save('bad')),
       library.change(save('also')),
     ]);
-    expect(results).toEqual([true, false, true]);
+    expect(results).toEqual(['kept', 'failed', 'kept']);
     expect(refs(library)).toEqual([ref('also'), ref('good')]);
   });
 
@@ -148,5 +149,79 @@ describe('library', () => {
     await loading;
     await kept;
     expect(refs(library)).toEqual([ref('early')]);
+  });
+});
+
+describe('who may keep a library', () => {
+  beforeEach(() => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+      removeItem: (key: string) => void kept.delete(key),
+      size: () => kept.size,
+    });
+    return () => vi.unstubAllGlobals();
+  });
+  const id = uuid(1);
+  const changes: LibraryChange[] = [
+    save('a'),
+    { type: 'unsave', kind: 'track', ref: ref('a') },
+    { type: 'playlist.create', id, title: 'Mine', description: '', items: [] },
+    { type: 'playlist.edit', id, title: 'Mine', description: '' },
+    { type: 'playlist.delete', id },
+    { type: 'playlist.add', id, items: [{ id: uuid(2), ref: ref('a'), position: 'V' }] },
+    { type: 'playlist.remove', id, itemIds: [uuid(2)] },
+    { type: 'playlist.move', id, itemId: uuid(2), position: 'W' },
+    { type: 'listened', ref: ref('a'), seconds: 40 },
+    { type: 'history.clear' },
+    { type: 'taste', genres: ['jazz'], moods: [] },
+    { type: 'import', snapshot: EMPTY_LIBRARY },
+  ];
+
+  it('tries every kind of change below', () => {
+    expect(new Set(changes.map((change) => change.type))).toEqual(
+      new Set(libraryChange.options.map((option) => option.shape.type.value)),
+    );
+  });
+
+  it.each(changes)('refuses a guest: $type', async (change) => {
+    const library = createLibrary(guestHome, () => AT);
+    await library.load();
+    expect(await library.change(change)).toBe('signed-out');
+    expect(library.state.getState().snapshot).toEqual(EMPTY_LIBRARY);
+    expect((localStorage as unknown as { size(): number }).size()).toBe(0);
+  });
+
+  it('keeps two people who share a browser apart', async () => {
+    await deviceHome('ann').apply(save('hers'));
+    expect((await deviceHome('ann').load()).saved).toHaveLength(1);
+    expect((await deviceHome('ben').load()).saved).toHaveLength(0);
+    expect((await guestHome.load()).saved).toHaveLength(0);
+  });
+
+  it('hands over what was saved before accounts were needed, once', () => {
+    const old = applyChange(EMPTY_LIBRARY, save('old'), AT);
+    localStorage.setItem('gatefold.library', JSON.stringify(old));
+    const [found, ...rest] = leftBehind('ann', false);
+    expect(rest).toEqual([]);
+    expect(found!.snapshot).toEqual(old);
+    found!.discard();
+    expect(leftBehind('ann', false)).toEqual([]);
+  });
+
+  it('moves only your own browser copy into a new account library', async () => {
+    await deviceHome('ann').apply(save('hers'));
+    await deviceHome('ben').apply(save('his'));
+    expect(leftBehind('ann', true).map(({ snapshot }) => snapshot.saved[0]!.ref)).toEqual([
+      ref('hers'),
+    ]);
+  });
+
+  it('can tell a lapsed session from a lost connection', async () => {
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 401 }));
+    await expect(accountHome.apply(save('a'))).rejects.toBeInstanceOf(SignInNeeded);
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 503 }));
+    await expect(accountHome.apply(save('a'))).rejects.not.toBeInstanceOf(SignInNeeded);
   });
 });

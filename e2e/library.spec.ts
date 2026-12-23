@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { choose, expectPlaying, position, row } from './helpers';
+import { choose, expectPlaying, openAs, position, row } from './helpers';
 
 test('chooses tastes, and the home page follows them', async ({ page }) => {
-  await page.goto('/home');
-  await page.getByRole('link', { name: 'Pick what you like' }).click();
+  await openAs(page, '/home');
+  await page.getByRole('button', { name: 'Pick what you like' }).click();
   await page.getByText('Ambient', { exact: true }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByText('Focus', { exact: true }).click();
@@ -16,14 +16,14 @@ test('chooses tastes, and the home page follows them', async ({ page }) => {
 });
 
 test('onboarding can be skipped', async ({ page }) => {
-  await page.goto('/onboarding');
+  await openAs(page, '/onboarding');
   await page.getByRole('button', { name: 'Skip this' }).click();
   await expect(page).toHaveURL(/home/);
-  await expect(page.getByRole('link', { name: 'Pick what you like' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Pick what you like' })).toHaveCount(0);
 });
 
 test('likes a song, saves an album and follows an artist', async ({ page }) => {
-  await page.goto('/album/audius/al5');
+  await openAs(page, '/album/audius/al5');
   await page.getByRole('button', { name: 'Add to shelf' }).click();
   await row(page, 'Steam').hover();
   await page.getByRole('button', { name: 'Like Steam' }).click();
@@ -46,7 +46,7 @@ test('likes a song, saves an album and follows an artist', async ({ page }) => {
 });
 
 test('builds a playlist, reorders it, and keeps the order', async ({ page }) => {
-  await page.goto('/album/audius/al1');
+  await openAs(page, '/album/audius/al1');
   await choose(page, 'Ridge', 'Add to playlist', 'New playlist');
   await page.getByLabel('Name').fill('Walking home');
   await page.getByRole('button', { name: 'Create playlist' }).click();
@@ -84,7 +84,7 @@ test('builds a playlist, reorders it, and keeps the order', async ({ page }) => 
 });
 
 test('edits, duplicates and deletes a playlist', async ({ page }) => {
-  await page.goto('/library?tab=playlists');
+  await openAs(page, '/library?tab=playlists');
   await page.getByRole('main').getByRole('button', { name: 'New playlist' }).click();
   await page.getByRole('button', { name: 'Create playlist' }).click();
   await expect(page.getByText('Give it a name')).toBeVisible();
@@ -111,7 +111,7 @@ test('edits, duplicates and deletes a playlist', async ({ page }) => {
 
 test('writes history only after real listening', async ({ page }) => {
   test.slow();
-  await page.goto('/album/audius/al7');
+  await openAs(page, '/album/audius/al7');
   await page.getByRole('button', { name: 'Play', exact: true }).first().click();
   await expectPlaying(page, 'Blue Oblong');
   await expect.poll(() => position(page), { timeout: 40_000 }).toBeGreaterThan(21);

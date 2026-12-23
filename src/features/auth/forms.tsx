@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, type ReactNode } from 'react';
+import { useActionState, useEffect, type ReactNode } from 'react';
 import {
   requestReset,
   resetPassword,
@@ -13,6 +13,7 @@ import {
 import { googleEnabled } from '@/modules/auth/env';
 import { Button } from '@/ui/button';
 import { Field } from '@/ui/field';
+import { stopAsking } from './ask';
 
 const START: FormState = { status: 'idle' };
 const link = 'text-ink underline decoration-dust underline-offset-3 hover:decoration-ivory';
@@ -25,10 +26,11 @@ function Problem({ children }: { children?: ReactNode }) {
   ) : null;
 }
 
-function Google() {
+function Google({ next }: { next?: string }) {
   if (!googleEnabled) return null;
   return (
     <form action={signInWithGoogle} className="mt-4">
+      <input type="hidden" name="next" value={next ?? ''} />
       <Button type="submit" tone="line" size="lg" className="w-full">
         Continue with Google
       </Button>
@@ -38,16 +40,18 @@ function Google() {
 
 function Sent({
   title,
+  level: Heading = 'h1',
   address,
   children,
 }: {
   title: string;
+  level?: 'h1' | 'h2';
   address?: string;
   children: ReactNode;
 }) {
   return (
     <div role="status">
-      <h1 className="text-3xl spine">{title}</h1>
+      <Heading className={Heading === 'h1' ? 'text-3xl spine' : 'text-2xl spine'}>{title}</Heading>
       <p className="mt-5 text-lg text-dust">
         {children} <span className="text-ink">{address}</span>
       </p>
@@ -58,14 +62,46 @@ function Sent({
   );
 }
 
-export function SignInForm({ next, problem }: { next?: string; problem?: string }) {
+type AccountFormProps = {
+  /** Where to go once signed in. */
+  next?: string;
+  problem?: string;
+  /** Given by the dialog: stay on this page and say when it is done. */
+  onDone?: () => void;
+  /** Given by the dialog: change between signing in and joining without leaving. */
+  onSwap?: () => void;
+};
+
+function useDone(state: FormState, onDone?: () => void) {
+  useEffect(() => {
+    if (state.status === 'done') onDone?.();
+  }, [state, onDone]);
+}
+
+function Swap({ to, next, onSwap, children }: AccountFormProps & { to: string; children: string }) {
+  if (onSwap)
+    return (
+      <button type="button" onClick={onSwap} className={link}>
+        {children}
+      </button>
+    );
+  return (
+    <Link href={next ? `${to}?next=${encodeURIComponent(next)}` : to} className={link}>
+      {children}
+    </Link>
+  );
+}
+
+export function SignInFields({ next, problem, onDone, onSwap }: AccountFormProps) {
   const [state, action, pending] = useActionState(signIn, START);
+  const busy = pending || state.status === 'done';
+  useDone(state, onDone);
   return (
     <>
-      <h1 className="text-3xl spine">Sign in</h1>
-      <form action={action} className="mt-9 space-y-7" noValidate>
+      <form action={action} className="space-y-7" noValidate>
         <Problem>{state.message ?? problem}</Problem>
         <input type="hidden" name="next" value={next ?? ''} />
+        {onDone && <input type="hidden" name="stay" value="1" />}
         <Field
           label="Email"
           name="email"
@@ -82,41 +118,55 @@ export function SignInForm({ next, problem }: { next?: string; problem?: string 
           autoComplete="current-password"
           error={state.fields?.password}
         />
-        <Button type="submit" size="lg" disabled={pending} className="w-full">
-          {pending ? 'Signing in' : 'Sign in'}
+        <Button type="submit" size="lg" disabled={busy} className="w-full">
+          {busy ? 'Signing in' : 'Sign in'}
         </Button>
       </form>
-      <Google />
+      <Google next={next} />
       <p className="mt-8 flex flex-wrap justify-between gap-3 text-sm text-dust">
-        <Link href="/forgot-password" className={link}>
+        <Link href="/forgot-password" onClick={stopAsking} className={link}>
           Forgot your password?
         </Link>
         <span>
           New here?{' '}
-          <Link href="/sign-up" className={link}>
+          <Swap to="/sign-up" next={next} onSwap={onSwap}>
             Make an account
-          </Link>
+          </Swap>
         </span>
       </p>
     </>
   );
 }
 
-export function SignUpForm() {
+export function SignInForm({ note, ...props }: AccountFormProps & { note?: string }) {
+  return (
+    <>
+      <h1 className="text-3xl spine">Sign in</h1>
+      {note && <p className="mt-4 text-dust">{note}</p>}
+      <div className="mt-9">
+        <SignInFields {...props} />
+      </div>
+    </>
+  );
+}
+
+export function SignUpFields({ next, problem, onDone, onSwap }: AccountFormProps) {
   const [state, action, pending] = useActionState(signUp, START);
+  const busy = pending || state.status === 'done';
+  useDone(state, onDone);
   if (state.status === 'sent') {
     return (
-      <Sent title="Confirm your email" address={state.message}>
+      <Sent title="Confirm your email" level="h2" address={state.message}>
         We sent a link to
       </Sent>
     );
   }
   return (
     <>
-      <h1 className="text-3xl spine">Make an account</h1>
-      <p className="mt-4 text-dust">Free. Anything you saved on this device comes with you.</p>
-      <form action={action} className="mt-8 space-y-7" noValidate>
-        <Problem>{state.message}</Problem>
+      <form action={action} className="space-y-7" noValidate>
+        <Problem>{state.message ?? problem}</Problem>
+        <input type="hidden" name="next" value={next ?? ''} />
+        {onDone && <input type="hidden" name="stay" value="1" />}
         <Field
           label="Your name"
           name="name"
@@ -141,17 +191,29 @@ export function SignUpForm() {
           hint="At least 10 characters"
           error={state.fields?.password}
         />
-        <Button type="submit" size="lg" disabled={pending} className="w-full">
-          {pending ? 'Making your account' : 'Make an account'}
+        <Button type="submit" size="lg" disabled={busy} className="w-full">
+          {busy ? 'Making your account' : 'Make an account'}
         </Button>
       </form>
-      <Google />
+      <Google next={next} />
       <p className="mt-8 text-sm text-dust">
         Already have one?{' '}
-        <Link href="/sign-in" className={link}>
+        <Swap to="/sign-in" next={next} onSwap={onSwap}>
           Sign in
-        </Link>
+        </Swap>
       </p>
+    </>
+  );
+}
+
+export function SignUpForm(props: AccountFormProps) {
+  return (
+    <>
+      <h1 className="text-3xl spine">Make an account</h1>
+      <p className="mt-4 text-dust">Free. Like songs, make playlists and keep your history.</p>
+      <div className="mt-8">
+        <SignUpFields {...props} />
+      </div>
     </>
   );
 }

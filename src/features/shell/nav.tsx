@@ -8,9 +8,9 @@ import { IconButton } from '@/ui/icon-button';
 import { Logo } from '@/ui/logo';
 import { Levels } from '../music/levels';
 import { useSourcePlaying } from '../music/play-buttons';
-import { useLibrary, useListener } from '../library/library-provider';
+import { SignInLink } from '../auth/sign-in-link';
+import { useLibrary, useLibraryActions, useListener } from '../library/library-provider';
 import { useTabs } from '../player/dock';
-import { setUi } from './ui-store';
 
 const PLACES = [
   { href: '/home', label: 'Home', icon: House, also: [] },
@@ -26,6 +26,9 @@ export function Rail() {
   const path = usePathname();
   const playlists = useLibrary((state) => state.snapshot.playlists);
   const { listener } = useListener();
+  const { newPlaylist } = useLibraryActions();
+  const foot =
+    'flex h-11 items-center gap-3 rounded-cut px-3 text-sm font-medium text-dust -outline-offset-2 transition-colors hover:text-ink';
 
   return (
     <div className="sticky top-0 hidden h-dvh w-(--rail) shrink-0 flex-col border-r border-crease/70 pb-(--player) md:flex">
@@ -60,7 +63,7 @@ export function Rail() {
 
       <div className="mt-6 flex items-center justify-between pr-3 pl-6">
         <h2 className="text-sm text-dust">Playlists</h2>
-        <IconButton label="New playlist" size="sm" onClick={() => setUi({ naming: { refs: [] } })}>
+        <IconButton label="New playlist" size="sm" onClick={() => newPlaylist()}>
           <Plus className="size-4" />
         </IconButton>
       </div>
@@ -74,27 +77,25 @@ export function Rail() {
           />
         ))}
         {!playlists.length && (
-          <li className="px-6 py-1 text-sm text-dust">Playlists you make will be listed here.</li>
+          <li className="px-6 py-1 text-sm text-dust">
+            {listener
+              ? 'Playlists you make will be listed here.'
+              : 'Sign in to make playlists and find them here.'}
+          </li>
         )}
       </ul>
 
       <div className="border-t border-crease/70 px-3 py-3">
-        <Link
-          href={listener ? '/settings' : '/sign-in'}
-          className="flex h-11 items-center gap-3 rounded-cut px-3 text-sm font-medium text-dust -outline-offset-2 transition-colors hover:text-ink"
-        >
-          {listener ? <Settings className="size-4.5" /> : <UserRound className="size-4.5" />}
-          <span className="truncate">{listener ? listener.name : 'Sign in'}</span>
-        </Link>
         {!listener && (
-          <Link
-            href="/settings"
-            className="flex h-11 items-center gap-3 rounded-cut px-3 text-sm font-medium text-dust -outline-offset-2 transition-colors hover:text-ink"
-          >
-            <Settings className="size-4.5" />
-            Settings
-          </Link>
+          <SignInLink className={foot}>
+            <UserRound className="size-4.5" />
+            Sign in
+          </SignInLink>
         )}
+        <Link href="/settings" className={foot}>
+          <Settings className="size-4.5" />
+          <span className="truncate">{listener ? listener.name : 'Settings'}</span>
+        </Link>
       </div>
     </div>
   );
@@ -161,12 +162,9 @@ export function PhoneTop() {
       </Link>
       <div className="flex">
         {!listener && (
-          <Link
-            href="/sign-in"
-            className="grid h-10 place-items-center px-3 text-sm font-medium text-dust"
-          >
+          <SignInLink className="grid h-10 place-items-center px-3 text-sm font-medium text-dust">
             Sign in
-          </Link>
+          </SignInLink>
         )}
         <Link
           href="/settings"

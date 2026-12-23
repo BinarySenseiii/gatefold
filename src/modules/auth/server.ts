@@ -7,8 +7,9 @@ import { supabaseEnv } from './env';
 export type Account = { id: string; email: string; name: string };
 
 export async function getSupabase() {
-  if (!supabaseEnv) return null;
+  // Read first, so no page that shows who is signed in can be built once for everyone.
   const jar = await cookies();
+  if (!supabaseEnv) return null;
   return createServerClient(supabaseEnv.url, supabaseEnv.key, {
     cookies: {
       getAll: () => jar.getAll(),

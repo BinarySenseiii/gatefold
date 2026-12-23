@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
+import { SignInDialog } from '@/features/auth/sign-in-dialog';
 import { Dock } from '@/features/player/dock';
 import { NewPlaylistDialog } from '@/features/playlist/name-dialog';
 import { Providers } from '@/features/providers';
 import { CommandPalette } from '@/features/shell/command';
 import { TabBar } from '@/features/shell/nav';
+import { supabaseEnv } from '@/modules/auth/env';
 import { getAccount } from '@/modules/auth/server';
 import './globals.css';
 
@@ -43,15 +45,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
           Skip to the music
         </a>
-        <Providers
-          listener={account && { name: account.name, email: account.email }}
-          accountReady={Boolean(process.env.DATABASE_URL)}
-        >
+        <Providers listener={account} accountReady={Boolean(process.env.DATABASE_URL)}>
           {children}
           <TabBar />
           <Dock />
           <CommandPalette />
           <NewPlaylistDialog />
+          <SignInDialog accountsOpen={supabaseEnv !== null} />
         </Providers>
       </body>
     </html>

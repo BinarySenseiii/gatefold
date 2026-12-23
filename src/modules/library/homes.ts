@@ -1,29 +1,39 @@
 import { applyChange } from './apply';
-import type { LibraryHome } from './library';
+import { SignInNeeded, type LibraryHome } from './library';
 import { EMPTY_LIBRARY, librarySnapshot, type Snapshot } from './types';
 
-const KEY = 'gatefold.library';
+/** Held one library for everyone on the device, before saving needed an account. */
+const UNCLAIMED = 'gatefold.library';
+const keyFor = (listenerId: string) => `${UNCLAIMED}.${listenerId}`;
 
-export function readDevice(): Snapshot {
+function read(key: string): Snapshot {
   try {
-    const parsed = librarySnapshot.safeParse(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
+    const parsed = librarySnapshot.safeParse(JSON.parse(localStorage.getItem(key) ?? 'null'));
     return parsed.success ? parsed.data : EMPTY_LIBRARY;
   } catch {
     return EMPTY_LIBRARY;
   }
 }
 
-export function clearDevice(): void {
-  localStorage.removeItem(KEY);
-}
-
-export const deviceHome: LibraryHome = {
-  load: async () => readDevice(),
-  apply: async (change) => {
-    const next = applyChange(readDevice(), change, new Date().toISOString());
-    localStorage.setItem(KEY, JSON.stringify(next));
+/** Nobody is signed in: always empty, and refuses every change. */
+export const guestHome: LibraryHome = {
+  load: async () => EMPTY_LIBRARY,
+  apply: async () => {
+    throw new SignInNeeded();
   },
 };
+
+/** For a signed-in listener on a copy with no database. Each account has its own. */
+export function deviceHome(listenerId: string): LibraryHome {
+  const key = keyFor(listenerId);
+  return {
+    load: async () => read(key),
+    apply: async (change) => {
+      const next = applyChange(read(key), change, new Date().toISOString());
+      localStorage.setItem(key, JSON.stringify(next));
+    },
+  };
+}
 
 export const accountHome: LibraryHome = {
   async load() {
@@ -39,6 +49,23 @@ export const accountHome: LibraryHome = {
       body,
       keepalive: body.length < 60_000,
     });
+    if (response.status === 401) throw new SignInNeeded();
     if (!response.ok) throw new Error(`Library answered ${response.status}`);
   },
 };
+
+export type LeftBehind = { snapshot: Snapshot; discard(): void };
+
+/**
+ * Libraries on this device that belong in the one just opened: anything saved
+ * before saving needed an account, and this listener's own copy from before a
+ * database was connected.
+ */
+export function leftBehind(listenerId: string, onAccount: boolean): LeftBehind[] {
+  return [UNCLAIMED, ...(onAccount ? [keyFor(listenerId)] : [])]
+    .map((key) => ({ snapshot: read(key), discard: () => localStorage.removeItem(key) }))
+    .filter(
+      ({ snapshot: { saved, playlists, recent, taste } }) =>
+        saved.length || playlists.length || recent.length || taste.onboardedAt,
+    );
+}

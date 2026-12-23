@@ -47,11 +47,17 @@ interface LibraryHome {
 
 Every edit is one `LibraryChange`. The same validated value drives the instant update on screen, the browser's storage and the Postgres transaction. If a change cannot be kept, only that change is undone.
 
-**The seam:** `LibraryHome`, with two adapters. `deviceHome` uses the browser, `accountHome` uses the server. That is why the app is complete without an account.
+**The seam:** `LibraryHome`. `accountHome` uses the server. `deviceHome` uses the browser, one library per account, for a copy with no database. `guestHome` is the third, for people who are not signed in: it is always empty and refuses every change.
 
 **Playlist order is a sortable text key** (`position.ts`). A key can always be made between two others, so moving a track writes one row, and two people reordering a shared list later on will not overwrite each other. The Postgres column uses the `C` collation so both sides sort the same way.
 
 ## Accounts and data safety
+
+**Listening is open, saving needs an account.** Guests can browse, search, play, queue, and change how playback sounds. Likes, the shelf, follows, playlists, taste, history and recent searches belong to an account. Three layers hold that line, so no screen has to remember it:
+
+1. `useLibraryActions` is the only way for a screen to change a library. For a guest it opens sign-in instead, over the page they are on, and finishes what they started once they are in.
+2. `guestHome` refuses every change, so a screen that forgot would still save nothing.
+3. `/api/library` answers 401 without a valid session before it reads the request, and every write names the owner.
 
 - Prisma connects as the table owner, which bypasses row-level security. Every write in `library/server.ts` therefore names the owner, and tests check that a stranger's id matches nothing.
 - Row-level security is on for every table with no policies, so Supabase's public API returns no rows even with the publishable key. The Supabase advisor notes this as information. It is deliberate.
