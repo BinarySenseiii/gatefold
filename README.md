@@ -1,0 +1,67 @@
+# Gatefold
+
+An open-source player for independent artists, openly licensed records and live concert tapes. You flip through a crate, a sleeve opens, and the credits come with the music.
+
+Gatefold hosts no audio. Songs stream from [Audius](https://audius.co), concerts and netlabel releases from the [Internet Archive](https://archive.org/details/audio).
+
+## Run it
+
+You need Node 20.19 or newer.
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. Music plays straight away. No keys or accounts are needed.
+
+### Turn on accounts
+
+Copy `.env.example` to `.env.local` and fill in what you want:
+
+| Setting                                                            | What it turns on                                                               |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Sign-up, sign-in and password reset                                            |
+| `DATABASE_URL`, `DIRECT_URL`                                       | Libraries that follow the account. Without them, libraries stay in the browser |
+| `NEXT_PUBLIC_AUTH_GOOGLE=1`                                        | The Google button, once you have added Google credentials in Supabase          |
+
+Both database addresses are in the Supabase dashboard under **Connect**, then **ORMs**, then **Prisma**. For a new database, run `npm run db:deploy` once.
+
+In Supabase, under **Authentication**, then **URL Configuration**, add `http://localhost:3000/**` and your live address to the redirect list. Before opening sign-up to the public, connect your own mail service there too, because the built-in one is only meant for testing.
+
+## What works
+
+- **Playback:** one engine that survives page changes, near-gapless changeovers, crossfade, seven-band equalizer, bass boost, levelling, speed, shuffle, repeat, media keys, and the same second after a reload
+- **Finding music:** trending, 12 genres, 11 moods, search with filters, artist pages, albums, radio from any track
+- **Library:** likes, albums, artists, playlists with drag and keyboard reordering, history, JSON export
+- **Accounts:** email sign-up, reset, deletion. A library made without an account moves in when you sign up
+- **Everywhere:** keyboard shortcuts, Ctrl or ⌘ + K, phone layout, reduced motion, and a front page that works without WebGL
+
+What is not built yet is in [docs/roadmap.md](docs/roadmap.md).
+
+## Check it
+
+```bash
+npm run check                 # types, lint, unit tests
+npx playwright install chromium
+npm run build && npm run e2e  # real browser, real audio, stand-in providers
+```
+
+The database tests run when `TEST_DATABASE_URL` points at an empty Postgres with the migration applied. Never point it at a database you care about.
+
+## How it is put together
+
+[docs/architecture.md](docs/architecture.md) explains the modules and the decisions behind them. The short version:
+
+```
+src/modules/catalog    what can be played, from any provider
+src/modules/playback   the queue, two decks and the audio chain
+src/modules/library    what a listener keeps, on a device or in an account
+src/modules/auth       Supabase sign-in
+src/features           screens and the parts they share
+src/ui                 buttons, dialogs, covers
+```
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The music is not ours to license: every track shows its own terms, and [the credits page](src/app/credits/page.tsx) links to each provider's. Read those before using Gatefold for anything that earns money. Most Archive recordings here are for non-commercial use.
