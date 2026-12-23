@@ -49,6 +49,8 @@ The clock is a separate store from the rest of the state, so four updates a seco
 
 What counts as a play, what is kept about one, and the list everything else reads. A play carries its own id, so sending it twice counts once, and the artist's reference, because that cannot be looked up after a track is withdrawn. The browser and Postgres build the same list, and a test holds them together. The daily mix notices for itself when history is cleared.
 
+`statistics.server.ts` adds plays up in Postgres, on the listener's own clock: the browser sends its time zone, and hours, days and weekends are read in it. Carried over plays are left out, because they have no true time. `statistics.ts` holds the shape of the answer and the sums that need no database. `features/listening/draw-day.ts` turns the hours into wings: the fold is a day from 6 am to 6 am, weekdays open to the left and the weekend to the right.
+
 ## Library
 
 `src/modules/library`
@@ -160,6 +162,7 @@ One list says what each command is called, its key, when it applies and what it 
 
 - **Turning a page costs no time.** It is a view transition, so the next page is already rendered when it starts. `turn.ts` works out the frames and is tested without a browser. The controls on the fold have their own `viewTransitionName` and stand still. Any press or key finishes it at once, and Back and Forward skip it.
 - `<html>` carries `view-transition-name: root` in its own style. Without that, React leaves the page itself out of the transition.
+- While a page turns, React asks Chrome for every animation under `<html>`, and Chrome 159 sometimes crashes the whole tab while it answers. `PageTurn` answers that one question itself with an empty list. React only uses the list to save a little work, so nothing looks different. Try taking this out when Chrome or React changes.
 - People who ask for less motion get none of it: the wings hold still and pages change at once.
 
 ## The 3D crate

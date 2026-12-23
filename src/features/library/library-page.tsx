@@ -75,11 +75,16 @@ function Shelves() {
       className="gutter pt-4 md:pt-6"
     >
       <Folded text="Library" />
-      <p className="mt-5 max-w-xl text-dust">
-        {onAccount
-          ? 'Kept in your account, on every device you sign in to.'
-          : 'Kept in this browser for your account. This copy of Gatefold has no database connected yet.'}
-      </p>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
+        <p className="max-w-xl text-dust">
+          {onAccount
+            ? 'Kept in your account, on every device you sign in to.'
+            : 'Kept in this browser for your account. This copy of Gatefold has no database connected yet.'}
+        </p>
+        <Link href="/listening" className={buttonVariants({ variant: 'outline' })}>
+          See your listening
+        </Link>
+      </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
         <TabsList aria-label="Library" className="no-scrollbar overflow-x-auto">
           {Object.entries(TABS).map(([id, label]) => (

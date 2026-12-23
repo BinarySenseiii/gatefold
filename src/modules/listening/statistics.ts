@@ -1,0 +1,96 @@
+import { z } from 'zod';
+import { isRef, type Ref } from '@/modules/catalog';
+
+export const PERIODS = { month: 28, half: 182, year: 365, all: null } as const;
+export type Period = keyof typeof PERIODS;
+export const PERIOD_NAMES = Object.keys(PERIODS) as Period[];
+
+export const WEEKS_SHOWN = 26;
+export const TOP = 10;
+
+const ZONE = /^[A-Za-z][\w+-]*(\/[\w+-]+)*$/;
+
+function isZone(name: string): boolean {
+  if (!ZONE.test(name)) return false;
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const statisticsAsked = z.object({
+  period: z.enum(PERIOD_NAMES),
+  zone: z.string().max(64).refine(isZone, 'Not a time zone'),
+});
+export type StatisticsAsked = z.infer<typeof statisticsAsked>;
+
+const whole = z.number().int().min(0);
+const ref = z.custom<Ref>(isRef, 'Not a music reference');
+const top = z.array(z.object({ ref, plays: whole, seconds: whole }));
+const hours = z.array(whole).length(24);
+const day = z.object({ day: z.iso.date(), seconds: whole });
+
+export const statisticsSchema = z.object({
+  seconds: whole,
+  plays: whole,
+  songs: whole,
+  artists: whole,
+  before: whole.nullable(),
+  hours: z.object({ week: hours, weekend: hours }),
+  topArtists: top,
+  topSongs: top,
+  days: z.array(day),
+  run: z.object({ now: whole, longest: whole }),
+  today: z.iso.date(),
+});
+export type Statistics = z.infer<typeof statisticsSchema>;
+export type Day = z.infer<typeof day>;
+
+const DAY = 86_400_000;
+export const shiftDay = (from: string, by: number) =>
+  new Date(Date.parse(from) + by * DAY).toISOString().slice(0, 10);
+
+export function runs(days: readonly string[], today: string): Statistics['run'] {
+  let longest = 0;
+  let run = 0;
+  let last = '';
+  for (const day of days) {
+    run = last && shiftDay(last, 1) === day ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    last = day;
+  }
+  const alive = last === today || last === shiftDay(today, -1);
+  return { now: alive ? run : 0, longest };
+}
+
+export function weeksUpTo(today: string, days: readonly Day[], weeks = WEEKS_SHOWN): Day[][] {
+  const heard = new Map(days.map(({ day, seconds }) => [day, seconds]));
+  const weekday = (new Date(today).getUTCDay() + 6) % 7;
+  const first = shiftDay(today, -weekday - (weeks - 1) * 7);
+  return Array.from({ length: weeks }, (_, week) =>
+    Array.from({ length: 7 }, (_, at) => shiftDay(first, week * 7 + at))
+      .filter((day) => day <= today)
+      .map((day) => ({ day, seconds: heard.get(day) ?? 0 })),
+  );
+}
+
+export const HOURS_FOR_WINGS = 4;
+export const hoursHeard = ({ week, weekend }: Statistics['hours']) =>
+  week.filter((seconds, hour) => seconds + weekend[hour]! > 0).length;
+
+export function busiestHour({ week, weekend }: Statistics['hours']): number | null {
+  const both = week.map((seconds, hour) => seconds + weekend[hour]!);
+  const most = Math.max(...both);
+  return most ? both.indexOf(most) : null;
+}
+
+export async function askForStatistics(asked: StatisticsAsked, signal?: AbortSignal) {
+  const response = await fetch(`/api/listening/statistics?${new URLSearchParams(asked)}`, {
+    cache: 'no-store',
+    signal,
+  });
+  if (!response.ok) throw new Error(`Statistics answered ${response.status}`);
+  return statisticsSchema.parse(await response.json());
+}

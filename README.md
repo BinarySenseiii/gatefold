@@ -39,6 +39,7 @@ In Supabase, under **Authentication**, then **URL Configuration**, add `http://l
 - **Finding music:** trending, 12 genres, 11 moods, search with filters, artist pages, albums, radio from any track
 - **Library:** likes, albums, artists, playlists with drag and keyboard reordering, history, JSON export
 - **Together:** share a playlist by link, or invite people to build one with you. Each track shows who added it
+- **Your listening:** hours, artists, songs, days in a row, and a day of your own drawn as wings
 - **For you:** smart playlists that fill themselves from rules you write as a sentence, and a daily mix that says why each track is in it
 - **Accounts:** listening is open to everyone, and saving asks you to sign in without leaving the page or stopping the music. Email sign-up, reset, deletion
 - **Everywhere:** keyboard shortcuts, Ctrl or ⌘ + K, phone layout, reduced motion, and a front page that works without WebGL

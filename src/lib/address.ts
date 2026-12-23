@@ -6,6 +6,7 @@ import {
   type inferParserType,
 } from 'nuqs/server';
 import { GENRES, MOODS } from '@/modules/catalog';
+import { PERIOD_NAMES } from '@/modules/listening/statistics';
 
 const names = (lists: (string[] | undefined)[]) =>
   [...new Set(lists.flatMap((list) => list ?? []))].sort();
@@ -31,6 +32,10 @@ export const libraryAddress = {
   filter: parseAsString.withDefault(''),
 };
 export type LibraryAddress = inferParserType<typeof libraryAddress>;
+
+export const listeningAddress = {
+  period: parseAsStringLiteral(PERIOD_NAMES).withDefault('month'),
+};
 
 const signInAddress = {
   next: parseAsString,

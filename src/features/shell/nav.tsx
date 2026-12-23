@@ -24,7 +24,7 @@ import { setUi, useUi } from './ui-store';
 const CORNERS = {
   tl: { href: '/home', label: 'Home', also: [] },
   tr: { href: '/explore', label: 'Explore', also: [] },
-  bl: { href: '/library', label: 'Library', also: ['/playlist'] },
+  bl: { href: '/library', label: 'Library', also: ['/playlist', '/listening'] },
   br: { href: '/search', label: 'Search', also: [] },
 } as const;
 

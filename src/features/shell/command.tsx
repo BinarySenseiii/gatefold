@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import {
+  ChartNoAxesColumn,
   Compass,
   Disc3,
   House,
@@ -118,6 +119,13 @@ function Palette() {
       icon: Library,
       run: go('/library'),
       words: 'liked songs albums artists',
+    },
+    {
+      id: 'listening',
+      label: 'Your listening',
+      icon: ChartNoAxesColumn,
+      run: go('/listening'),
+      words: 'statistics stats time hours top artists songs streak',
     },
     {
       id: 'settings',

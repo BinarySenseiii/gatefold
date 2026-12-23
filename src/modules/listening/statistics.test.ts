@@ -1,0 +1,137 @@
+import { randomUUID } from 'node:crypto';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { afterAll, describe, expect, it } from 'vitest';
+import { PrismaClient } from '@/db/generated/client';
+import type { Ref } from '@/modules/catalog';
+import { carryOverPlays } from './server';
+import { listeningStatistics } from './statistics.server';
+import {
+  busiestHour,
+  hoursHeard,
+  runs,
+  statisticsAsked,
+  statisticsSchema,
+  weeksUpTo,
+} from './statistics';
+
+describe('days in a row', () => {
+  it('finds the longest run, and the one still going', () => {
+    const days = ['2026-02-26', '2026-02-27', '2026-02-28', '2026-03-01', '2026-03-05'];
+    expect(runs(days, '2026-03-05')).toEqual({ now: 1, longest: 4 });
+    expect(runs(days, '2026-03-06')).toEqual({ now: 1, longest: 4 });
+    expect(runs(days, '2026-03-07')).toEqual({ now: 0, longest: 4 });
+    expect(runs([], '2026-03-07')).toEqual({ now: 0, longest: 0 });
+  });
+});
+
+describe('the weeks shown', () => {
+  it('start on a Monday and stop today', () => {
+    const weeks = weeksUpTo('2026-12-23', [{ day: '2026-12-21', seconds: 90 }], 2);
+    expect(weeks.map((week) => week.length)).toEqual([7, 3]);
+    expect(weeks[0]?.[0]?.day).toBe('2026-12-14');
+    expect(weeks[1]?.[0]).toEqual({ day: '2026-12-21', seconds: 90 });
+  });
+});
+
+describe('the busiest hour', () => {
+  const none = Array.from({ length: 24 }, () => 0);
+  it('adds the week and the weekend together', () => {
+    expect(
+      busiestHour({
+        week: none.with(9, 50).with(21, 40),
+        weekend: none.with(21, 30),
+      }),
+    ).toBe(21);
+    expect(busiestHour({ week: none, weekend: none })).toBeNull();
+    expect(hoursHeard({ week: none.with(9, 50).with(21, 40), weekend: none.with(21, 30) })).toBe(2);
+  });
+});
+
+describe('what may be asked', () => {
+  it.each(['Asia/Karachi', 'America/Argentina/Buenos_Aires', 'Etc/GMT+5', 'UTC'])(
+    'knows %s',
+    (zone) => expect(statisticsAsked.safeParse({ period: 'month', zone }).success).toBe(true),
+  );
+  it.each(['+05:00', 'Mars/Olympus', "UTC'; drop table plays", ''])('refuses %s', (zone) =>
+    expect(statisticsAsked.safeParse({ period: 'month', zone }).success).toBe(false),
+  );
+});
+
+const url = process.env.TEST_DATABASE_URL;
+
+describe.skipIf(!url)('statistics in Postgres', () => {
+  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url ?? '' }) });
+  afterAll(() => db.$disconnect());
+  const now = new Date('2026-12-23T12:00:00Z');
+
+  async function listener(
+    plays: [song: string, artist: string | null, seconds: number, at: string][] = [],
+  ) {
+    const id = randomUUID();
+    await db.profile.create({ data: { id, displayName: 'Test listener' } });
+    await db.play.createMany({
+      data: plays.map(([externalId, artistId, seconds, at]) => ({
+        profileId: id,
+        playId: randomUUID(),
+        provider: 'audius' as const,
+        externalId,
+        artistId,
+        seconds,
+        playedAt: at,
+      })),
+    });
+    return id;
+  }
+
+  it('counts time, plays, songs and artists', async () => {
+    const me = await listener([
+      ['a', 'ann', 200, '2026-12-22T09:00:00Z'],
+      ['a', 'ann', 100, '2026-12-21T09:00:00Z'],
+      ['b', 'bob', 400, '2026-12-20T09:00:00Z'],
+      ['c', null, 50, '2026-12-20T10:00:00Z'],
+    ]);
+    await listener([['z', 'zed', 9999, '2026-12-22T09:00:00Z']]);
+    const found = await listeningStatistics(db, me, { period: 'month', zone: 'UTC' }, now);
+    expect(statisticsSchema.parse(found)).toEqual(found);
+    expect(found).toMatchObject({ seconds: 750, plays: 4, songs: 3, artists: 2, before: 0 });
+    expect(found.topArtists).toEqual([
+      { ref: 'audius:bob', plays: 1, seconds: 400 },
+      { ref: 'audius:ann', plays: 2, seconds: 300 },
+    ]);
+    expect(found.topSongs.map(({ ref }) => ref)).toEqual(['audius:a', 'audius:b', 'audius:c']);
+    expect(found.run).toEqual({ now: 3, longest: 3 });
+  });
+
+  it('keeps to the period, and knows the one before it', async () => {
+    const me = await listener([
+      ['a', 'ann', 100, '2026-11-26T00:00:00Z'],
+      ['b', 'ann', 200, '2026-11-25T23:59:00Z'],
+      ['c', 'ann', 400, '2026-10-29T00:00:00Z'],
+      ['d', 'ann', 800, '2026-10-28T23:59:00Z'],
+    ]);
+    const month = await listeningStatistics(db, me, { period: 'month', zone: 'UTC' }, now);
+    expect([month.seconds, month.before]).toEqual([100, 600]);
+    const all = await listeningStatistics(db, me, { period: 'all', zone: 'UTC' }, now);
+    expect([all.seconds, all.before]).toEqual([1500, null]);
+  });
+
+  it('reads hours, weekends and days on the listener’s own clock', async () => {
+    const me = await listener([['a', 'ann', 60, '2026-12-18T20:30:00Z']]);
+    const at = (zone: string) => listeningStatistics(db, me, { period: 'month', zone }, now);
+    const karachi = await at('Asia/Karachi');
+    expect(karachi.hours.weekend[1]).toBe(60);
+    expect(karachi.days).toEqual([{ day: '2026-12-19', seconds: 60 }]);
+    const angeles = await at('America/Los_Angeles');
+    expect(angeles.hours.week[12]).toBe(60);
+    expect(angeles.days).toEqual([{ day: '2026-12-18', seconds: 60 }]);
+  });
+
+  it('never counts a history that was carried over', async () => {
+    const me = await listener();
+    await carryOverPlays(db, me, [
+      { ref: 'audius:hit' as Ref, at: '2026-12-22T09:00:00.000Z', times: 120 },
+    ]);
+    const found = await listeningStatistics(db, me, { period: 'all', zone: 'UTC' }, now);
+    expect(found).toMatchObject({ seconds: 0, plays: 0, topSongs: [], days: [] });
+  });
+});

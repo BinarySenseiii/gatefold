@@ -44,6 +44,14 @@ _Avoid_: Recents, activity, log
 Brought into a listener's history from a browser. It has a count, but no true time or length.
 _Avoid_: Imported play
 
+**Period**:
+The stretch of time a listener's numbers are worked out for, such as the last 4 weeks. It ends today, on the listener's own clock.
+_Avoid_: Range, window, filter
+
+**Run**:
+Days in a row with at least one play. It is still going if the last one was today or yesterday.
+_Avoid_: Streak
+
 **Daily mix**:
 Music close to what a listener likes and plays, chosen once a day.
 _Avoid_: Recommendations, radio

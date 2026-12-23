@@ -8,6 +8,7 @@ const PAGES = [
   '/explore/focus',
   '/search?q=harbour',
   '/library',
+  '/listening',
   '/album/audius/al1',
   '/album/archive/nl-011-felt',
   '/artist/audius/ar1',
