@@ -51,6 +51,8 @@ npx playwright install chromium
 npm run build && npm run e2e  # real browser, real audio, stand-in providers
 ```
 
+Husky checks every commit once you have run `npm install`. It formats and lints the staged files, and the message has to follow [Conventional Commits](https://www.conventionalcommits.org), such as `feat(playback): add sleep timer`.
+
 The database tests run when `TEST_DATABASE_URL` points at an empty Postgres with the migration applied. Never point it at a database you care about.
 
 ## How it is put together
