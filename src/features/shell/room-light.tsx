@@ -26,8 +26,9 @@ export function RoomLight() {
             animate={{ opacity: 0.34 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 1.4, ease: 'linear' }}
+            // Half brightness, so a white sleeve cannot wash out the grey text above it.
             onError={(event) => (event.currentTarget.style.display = 'none')}
-            className="absolute -top-1/4 left-[-10%] h-[150%] w-[120%] object-cover blur-[90px] saturate-150"
+            className="absolute -top-1/4 left-[-10%] h-[150%] w-[120%] object-cover blur-[90px] brightness-50 saturate-200"
           />
         )}
       </AnimatePresence>
