@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/db/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Provider {
+  audius
+  archive
+
+  @@map("provider")
+}
+
+enum SavedKind {
+  track
+  album
+  artist
+
+  @@map("saved_kind")
+}
+
+enum Visibility {
+  private
+  public
+
+  @@map("visibility")
+}
+
+/// One row per person. `id` is the Supabase auth user id.
+model Profile {
+  id          String   @id @db.Uuid
+  displayName String   @map("display_name") @db.VarChar(60)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  taste     Taste?
+  saved     SavedItem[]
+  playlists Playlist[]
+  added     PlaylistItem[]
+  plays     Play[]
+
+  @@map("profiles")
+}
+
+model Taste {
+  profileId   String   @id @map("profile_id") @db.Uuid
+  genres      String[] @default([])
+  moods       String[] @default([])
+  onboardedAt DateTime? @map("onboarded_at") @db.Timestamptz(3)
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("tastes")
+}
+
+/// Likes, saved albums and followed artists. Only the provider reference is
+/// stored: titles and artwork are read from the provider when shown.
+model SavedItem {
+  profileId  String    @map("profile_id") @db.Uuid
+  kind       SavedKind
+  provider   Provider
+  externalId String    @map("external_id") @db.VarChar(400)
+  savedAt    DateTime  @default(now()) @map("saved_at") @db.Timestamptz(3)
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@id([profileId, kind, provider, externalId])
+  @@index([profileId, savedAt(sort: Desc)])
+  @@map("saved_items")
+}
+
+model Playlist {
+  id          String     @id @db.Uuid
+  ownerId     String     @map("owner_id") @db.Uuid
+  title       String     @db.VarChar(100)
+  description String     @default("") @db.VarChar(500)
+  visibility  Visibility @default(private)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner Profile        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  items PlaylistItem[]
+
+  @@index([ownerId, updatedAt(sort: Desc)])
+  @@map("playlists")
+}
+
+/// `position` is a sortable text key, so moving a track rewrites one row.
+model PlaylistItem {
+  id         String   @id @db.Uuid
+  playlistId String   @map("playlist_id") @db.Uuid
+  provider   Provider
+  externalId String   @map("external_id") @db.VarChar(400)
+  position   String   @db.VarChar(200)
+  addedById  String?  @map("added_by_id") @db.Uuid
+  addedAt    DateTime @default(now()) @map("added_at") @db.Timestamptz(3)
+
+  playlist Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  addedBy  Profile? @relation(fields: [addedById], references: [id], onDelete: SetNull)
+
+  @@index([playlistId, position])
+  @@index([addedById])
+  @@map("playlist_items")
+}
+
+/// Append-only. Statistics and recommendations read from here later.
+model Play {
+  id         BigInt   @id @default(autoincrement())
+  profileId  String   @map("profile_id") @db.Uuid
+  provider   Provider
+  externalId String   @map("external_id") @db.VarChar(400)
+  seconds    Int
+  playedAt   DateTime @default(now()) @map("played_at") @db.Timestamptz(3)
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, playedAt(sort: Desc)])
+  @@map("plays")
+}
