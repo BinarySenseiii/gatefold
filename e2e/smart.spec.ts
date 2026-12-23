@@ -1,15 +1,16 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { expectPlaying, openAs, row } from './helpers';
+import { expectPlaying, openAs, row, saving } from './helpers';
 
 async function like(page: Page, album: string, titles: string[]) {
   await page.goto(`/album/audius/${album}`);
   for (const title of titles) {
     await row(page, title).hover();
-    await page.getByRole('button', { name: `Like ${title}`, exact: true }).click();
+    await saving(page, () =>
+      page.getByRole('button', { name: `Like ${title}`, exact: true }).click(),
+    );
     await expect(page.getByRole('button', { name: `Unlike ${title}`, exact: true })).toBeVisible();
   }
-  await page.waitForLoadState('networkidle');
 }
 
 test('a smart playlist fills itself, and follows new likes', async ({ page }) => {
@@ -48,9 +49,8 @@ test('a smart playlist fills itself, and follows new likes', async ({ page }) =>
   const change = page.getByRole('dialog', { name: 'Change the rules' });
   await change.getByLabel('Genre').selectOption('');
   await change.getByLabel('Order').selectOption('shuffled');
-  await change.getByRole('button', { name: 'Save rules' }).click();
+  await saving(page, () => change.getByRole('button', { name: 'Save rules' }).click());
   await expect(page.getByText('4 tracks now')).toBeVisible();
-  await page.waitForLoadState('networkidle');
   await page.reload();
   await expect(page.getByText('Shuffled every day, up to 50.')).toBeVisible();
 

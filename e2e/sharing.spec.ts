@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { choose, expectPlaying, fillSignIn, newEmail, openAs, row } from './helpers';
+import { choose, expectPlaying, fillSignIn, newEmail, openAs, row, saving } from './helpers';
 
 test.skip(!process.env.TEST_DATABASE_URL, 'Sharing needs a database');
 
@@ -24,7 +24,7 @@ async function makePlaylist(page: Page, name: string, album: string, tracks: str
   await choose(page, first!, 'Add to playlist', 'New playlist');
   await page.getByLabel('Name').fill(name);
   await page.getByRole('button', { name: 'Create playlist' }).click();
-  for (const title of rest) await choose(page, title, 'Add to playlist', name);
+  for (const title of rest) await saving(page, () => choose(page, title, 'Add to playlist', name));
   await page.getByRole('link', { name }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
   await expect.poll(() => titles(page)).toEqual(tracks);
@@ -35,7 +35,7 @@ const openShare = (page: Page) => page.getByRole('button', { name: 'Share', exac
 
 async function inviteLink(page: Page) {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.getByRole('switch', { name: 'Invite people to edit' }).click();
+  await saving(page, () => page.getByRole('switch', { name: 'Invite people to edit' }).click());
   await page.getByRole('button', { name: 'Copy invite link' }).click();
   await expect(page.getByText('Link copied')).toBeVisible();
   return page.evaluate(() => navigator.clipboard.readText());
@@ -54,9 +54,10 @@ test('a guest with the link can listen, and nobody else can before it is on', as
   await expect(guest.getByText('For the drive')).toHaveCount(0);
 
   await openShare(page);
-  await page.getByRole('switch', { name: 'Anyone with the link can listen' }).click();
+  await saving(page, () =>
+    page.getByRole('switch', { name: 'Anyone with the link can listen' }).click(),
+  );
   await expect(page.getByRole('button', { name: 'Copy listening link' })).toBeVisible();
-  await page.waitForLoadState('networkidle');
 
   await guest.reload();
   await expect(guest.getByRole('heading', { level: 1 })).toHaveText('For the drive');
@@ -71,8 +72,9 @@ test('a guest with the link can listen, and nobody else can before it is on', as
     .analyze();
   expect(axe.violations).toEqual([]);
 
-  await page.getByRole('switch', { name: 'Anyone with the link can listen' }).click();
-  await page.waitForLoadState('networkidle');
+  await saving(page, () =>
+    page.getByRole('switch', { name: 'Anyone with the link can listen' }).click(),
+  );
   await guest.reload();
   await expect(
     guest.getByRole('heading', { name: 'Sign in to open your playlists' }),
@@ -82,8 +84,9 @@ test('a guest with the link can listen, and nobody else can before it is on', as
 test('a guest saves their own copy after signing in', async ({ page, browser }) => {
   const { path } = await makePlaylist(page, 'Slow start', 'al4', ['Buoy', 'Two Tides']);
   await openShare(page);
-  await page.getByRole('switch', { name: 'Anyone with the link can listen' }).click();
-  await page.waitForLoadState('networkidle');
+  await saving(page, () =>
+    page.getByRole('switch', { name: 'Anyone with the link can listen' }).click(),
+  );
 
   const guest = await someoneElse(browser);
   await guest.goto(path);
@@ -96,9 +99,8 @@ test('a guest saves their own copy after signing in', async ({ page, browser }) 
   await expect.poll(() => titles(guest)).toEqual(['Buoy', 'Two Tides']);
 
   // It is theirs now: changing it leaves the original alone.
-  await choose(guest, 'Buoy', 'Remove from playlist');
+  await saving(guest, () => choose(guest, 'Buoy', 'Remove from playlist'));
   await expect.poll(() => titles(guest)).toEqual(['Two Tides']);
-  await guest.waitForLoadState('networkidle');
   await page.reload();
   await expect.poll(() => titles(page)).toEqual(['Buoy', 'Two Tides']);
 });
@@ -165,8 +167,7 @@ test('an editor can leave, and what they added stays', async ({ page, browser })
   await friend.getByRole('button', { name: 'Join playlist' }).click();
   await expect(friend).toHaveURL(new RegExp(`${path}$`));
   await friend.goto('/album/audius/al12');
-  await choose(friend, 'Fern Gully', 'Add to playlist', 'Garden');
-  await friend.waitForLoadState('networkidle');
+  await saving(friend, () => choose(friend, 'Fern Gully', 'Add to playlist', 'Garden'));
   await friend.goto(path);
   await friend.getByRole('button', { name: 'More for this playlist' }).click();
   await friend.getByRole('menuitem', { name: 'Leave playlist' }).click();
@@ -185,8 +186,7 @@ test('opening an invite changes nothing until it is accepted', async ({ page, br
   await expect(friend.getByRole('button', { name: 'Join playlist' })).toBeVisible();
   await friend.goto('/library?tab=playlists');
   await expect(friend.getByText('No playlists yet')).toBeVisible();
-  await page.getByRole('switch', { name: 'Invite people to edit' }).click();
-  await page.waitForLoadState('networkidle');
+  await saving(page, () => page.getByRole('switch', { name: 'Invite people to edit' }).click());
   await friend.goto(link);
   await expect(friend.getByRole('heading', { name: 'This invite no longer works' })).toBeVisible();
 });

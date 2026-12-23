@@ -49,3 +49,20 @@ export async function openAs(page: Page, path: string, email = newEmail()) {
   await page.waitForURL((url) => url.pathname + url.search === path);
   return email;
 }
+
+/**
+ * Does something that changes the library, and waits until it has been kept.
+ * Changes show before they are saved, so what is on screen proves nothing about
+ * what the next page, or another person, will find.
+ */
+export async function saving(page: Page, act: () => Promise<unknown>) {
+  if (!process.env.TEST_DATABASE_URL) return act();
+  const kept = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === '/api/library' &&
+      response.request().method() === 'POST' &&
+      !response.request().postData()?.includes('"listened"'),
+  );
+  await act();
+  expect((await kept).status()).toBe(200);
+}

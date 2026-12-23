@@ -9,6 +9,7 @@ import {
   player,
   position,
   row,
+  saving,
 } from './helpers';
 
 const rail = (page: Page) => page.getByRole('navigation', { name: 'Main' });
@@ -82,9 +83,8 @@ test('likes a song for someone who had liked it already', async ({ page }) => {
   const email = await openAs(page, '/album/audius/al1');
   const heart = (name: string) => row(page, 'Ridge').getByRole('button', { name });
   await row(page, 'Ridge').hover();
-  await heart('Like Ridge').click();
+  await saving(page, () => heart('Like Ridge').click());
   await expect(heart('Unlike Ridge')).toBeVisible();
-  await page.waitForLoadState('networkidle');
   await page.goto('/settings');
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(rail(page).locator('..').getByRole('link', { name: 'Sign in' })).toBeVisible();
@@ -157,6 +157,7 @@ test('what was saved before accounts were needed moves in, for one person', asyn
   await expect(page.getByRole('link', { name: 'Pink Hours by Yuki Aramaki' })).toHaveCount(0);
   await openAs(page, '/library?tab=albums');
   await expect(page.getByRole('link', { name: 'Pink Hours by Yuki Aramaki' })).toBeVisible();
+  await expect(page.getByText('is now in your account')).toBeVisible();
   await page.goto('/settings');
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/home/);

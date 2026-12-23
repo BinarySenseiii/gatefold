@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { choose, expectPlaying, openAs, position, row } from './helpers';
+import { choose, expectPlaying, openAs, position, row, saving } from './helpers';
 
 test('chooses tastes, and the home page follows them', async ({ page }) => {
   await openAs(page, '/home');
@@ -24,11 +24,11 @@ test('onboarding can be skipped', async ({ page }) => {
 
 test('likes a song, saves an album and follows an artist', async ({ page }) => {
   await openAs(page, '/album/audius/al5');
-  await page.getByRole('button', { name: 'Add to shelf' }).click();
+  await saving(page, () => page.getByRole('button', { name: 'Add to shelf' }).click());
   await row(page, 'Steam').hover();
-  await page.getByRole('button', { name: 'Like Steam' }).click();
+  await saving(page, () => page.getByRole('button', { name: 'Like Steam' }).click());
   await page.getByRole('link', { name: 'Yuki Aramaki' }).first().click();
-  await page.getByRole('button', { name: 'Follow', exact: true }).click();
+  await saving(page, () => page.getByRole('button', { name: 'Follow', exact: true }).click());
   await page.reload();
   await expect(page.getByRole('button', { name: 'Following' })).toBeVisible();
 
@@ -49,9 +49,9 @@ test('builds a playlist, reorders it, and keeps the order', async ({ page }) => 
   await openAs(page, '/album/audius/al1');
   await choose(page, 'Ridge', 'Add to playlist', 'New playlist');
   await page.getByLabel('Name').fill('Walking home');
-  await page.getByRole('button', { name: 'Create playlist' }).click();
+  await saving(page, () => page.getByRole('button', { name: 'Create playlist' }).click());
   for (const title of ['Tarn', 'Cairn'])
-    await choose(page, title, 'Add to playlist', 'Walking home');
+    await saving(page, () => choose(page, title, 'Add to playlist', 'Walking home'));
 
   await page.getByRole('link', { name: 'Walking home' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Walking home');
@@ -61,7 +61,7 @@ test('builds a playlist, reorders it, and keeps the order', async ({ page }) => 
       .evaluateAll((all) => all.map((el) => el.getAttribute('aria-label')!.split('.')[0]));
   await expect.poll(order).toEqual(['Move Ridge', 'Move Tarn', 'Move Cairn']);
 
-  await page.getByRole('button', { name: /^Move Cairn/ }).press('ArrowUp');
+  await saving(page, () => page.getByRole('button', { name: /^Move Cairn/ }).press('ArrowUp'));
   await expect.poll(order).toEqual(['Move Ridge', 'Move Cairn', 'Move Tarn']);
 
   await page.waitForTimeout(600);
@@ -74,7 +74,7 @@ test('builds a playlist, reorders it, and keeps the order', async ({ page }) => 
     await page.mouse.move(from!.x + 10, y);
     await page.waitForTimeout(25);
   }
-  await page.mouse.up();
+  await saving(page, () => page.mouse.up());
   await expect.poll(order).toEqual(['Move Tarn', 'Move Ridge', 'Move Cairn']);
 
   await page.reload();
@@ -115,6 +115,9 @@ test('writes history only after real listening', async ({ page }) => {
   await page.getByRole('button', { name: 'Play', exact: true }).first().click();
   await expectPlaying(page, 'Blue Oblong');
   await expect.poll(() => position(page), { timeout: 40_000 }).toBeGreaterThan(21);
-  await page.goto('/library?tab=history');
-  await expect(row(page, 'Blue Oblong')).toBeVisible();
+  // Leaving the page is what records the play, so the next one can load just before it is kept.
+  await expect(async () => {
+    await page.goto('/library?tab=history');
+    await expect(row(page, 'Blue Oblong')).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 20_000 });
 });
