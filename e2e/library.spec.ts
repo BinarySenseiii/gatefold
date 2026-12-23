@@ -10,7 +10,10 @@ test('chooses tastes, and the home page follows them', async ({ page }) => {
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Follow', exact: true }).first().click();
   await expect(page.getByRole('button', { name: 'Following', exact: true })).toHaveCount(1);
-  await page.getByRole('button', { name: 'Go to the music' }).click();
+  const message = await page.locator('[data-sonner-toast]').first().boundingBox();
+  const onward = page.getByRole('button', { name: 'Go to the music' });
+  expect(message!.y + message!.height).toBeLessThan((await onward.boundingBox())!.y);
+  await onward.click();
   await expect(page.getByRole('heading', { name: 'More ambient' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'For focus' })).toBeVisible();
 });

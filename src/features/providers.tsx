@@ -9,6 +9,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { connectMediaSession, getPlayback, usePlayback } from '@/modules/playback/react';
 import { LibraryProvider, type Listener } from './library/library-provider';
+import { useInside } from './shell/inside';
 import { Shortcuts } from './shell/shortcuts';
 import { ThemeProvider } from './theme/theme';
 
@@ -37,13 +38,21 @@ export function Providers({ listener, accountReady, children }: Props) {
               </LibraryProvider>
             </TooltipProvider>
           </MotionConfig>
-          <Toaster
-            offset={{ bottom: 'calc(var(--hem) + 0.5rem)' }}
-            mobileOffset={{ bottom: 'calc(var(--strip) + 3rem)' }}
-          />
+          <Messages />
         </QueryClientProvider>
       </ThemeProvider>
     </NuqsAdapter>
+  );
+}
+
+function Messages() {
+  const inside = useInside();
+  return (
+    <Toaster
+      position={inside ? 'bottom-center' : 'top-center'}
+      offset={inside ? { bottom: 'calc(var(--hem) + 0.5rem)' } : undefined}
+      mobileOffset={inside ? { bottom: 'calc(var(--strip) + 3rem)' } : undefined}
+    />
   );
 }
 

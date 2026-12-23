@@ -142,3 +142,26 @@ test('dragging through a song lands where it was let go', async ({ page }) => {
   await expect.poll(() => position(page)).toBeGreaterThanOrEqual(half);
   expect(await position(page)).toBeLessThan(half + 4);
 });
+
+test('pages keep turning, and a press finishes a turn at once', async ({ page }) => {
+  await page.goto('/album/audius/al5');
+  await expect(page.getByRole('button', { name: 'Add to shelf' })).toBeVisible();
+  const looked = () => document.documentElement.getAnimations({ subtree: true }).length;
+  await expect.poll(() => page.evaluate(looked)).toBe(0);
+  const turning = () =>
+    page.evaluate(
+      () =>
+        document.getAnimations().filter(({ effect, playState }) => {
+          const pseudo = effect instanceof KeyframeEffect && effect.pseudoElement;
+          return pseudo === '::view-transition-old(root)' && playState === 'running';
+        }).length,
+    );
+  for (let turn = 0; turn < 4; turn++) {
+    await page.getByRole('link', { name: 'Yuki Aramaki' }).first().click();
+    await expect(page.getByRole('button', { name: 'Follow', exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'Pink Hours by Yuki Aramaki' }).first().click();
+    await expect(page.getByRole('button', { name: 'Add to shelf' })).toBeVisible();
+  }
+  await page.keyboard.press('Shift');
+  await expect.poll(turning, { timeout: 500 }).toBe(0);
+});

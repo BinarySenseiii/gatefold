@@ -8,9 +8,12 @@ export { isInside } from './turn';
 
 const TIME = 760;
 const PSEUDO = '::view-transition';
+const underWay = () =>
+  (document as { activeViewTransition?: globalThis.ViewTransition | null }).activeViewTransition;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let last = '';
+let running: (() => void) | null = null;
 
 function hinge(inside: boolean): Hinge {
   const leaf = inside && document.querySelector('[data-leaf]')?.getBoundingClientRect();
@@ -34,16 +37,24 @@ function turnThePage(from: string, to: string) {
       fill: 'both',
       pseudoElement: `${PSEUDO}-${part}(root)`,
     });
-  play('old', !back);
-  play('new', back);
+  const played = [play('old', !back), play('new', back)];
+  const transition = underWay();
+  const clear = () => played.forEach((animation) => animation.cancel());
+  if (transition) void transition.finished.then(clear, clear);
+  running = () =>
+    transition ? transition.skipTransition() : played.forEach((animation) => animation.finish());
 }
 
 function hurry() {
-  for (const animation of document.getAnimations()) {
-    const effect = animation.effect;
-    if (effect instanceof KeyframeEffect && effect.pseudoElement?.startsWith(PSEUDO))
-      animation.finish();
-  }
+  running?.();
+  running = null;
+}
+
+function withoutLookingInside() {
+  const root = document.documentElement;
+  root.getAnimations = (options) =>
+    options?.subtree ? [] : Element.prototype.getAnimations.call(root, options);
+  return () => void Reflect.deleteProperty(root, 'getAnimations');
 }
 
 export function PageTurn() {
@@ -52,6 +63,8 @@ export function PageTurn() {
   useEffect(() => {
     last = path;
   }, [path]);
+
+  useEffect(withoutLookingInside, []);
 
   useEffect(() => {
     window.addEventListener('pointerdown', hurry, true);
@@ -79,8 +92,10 @@ export function iris(change: () => void, origin: { x: number; y: number }) {
   if (!document.startViewTransition || calm() || document.hidden) return change();
   const { x, y } = origin;
   const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  void document.startViewTransition(change).ready.then(
+  const transition = document.startViewTransition(change);
+  void transition.ready.then(
     () => {
+      running = () => transition.skipTransition();
       const time = { duration: 560, easing: 'cubic-bezier(0.3, 0.02, 0.12, 1)' };
       const root = document.documentElement;
       const steady = { opacity: [1, 1], mixBlendMode: ['normal', 'normal'] };
