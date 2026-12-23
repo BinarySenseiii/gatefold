@@ -65,6 +65,7 @@ test('crossfades when asked to', async ({ page }) => {
   await expect(page.getByText('4 s', { exact: true })).toBeVisible();
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click();
   await page.getByRole('link', { name: 'Primary Shapes by Tenfold' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Primary Shapes');
   await page.getByRole('button', { name: 'Play', exact: true }).first().click();
   await expectPlaying(page, 'Blue Oblong');
   const slider = player(page).getByRole('slider', { name: 'Position' });
