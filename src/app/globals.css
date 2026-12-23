@@ -1,0 +1,313 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+@theme {
+  --color-*: initial;
+  --color-black: #000;
+  --color-room: #090909;
+  --color-board: #111111;
+  --color-sleeve: #181818;
+  --color-lift: #222222;
+  --color-crease: #292929;
+  --color-dust: #929292;
+  --color-ink: #f5f5f5;
+  --color-ivory: #ece1c8;
+  --color-fault: #eb9a86;
+
+  --font-sans:
+    var(--font-archivo), 'Archivo Variable', ui-sans-serif, system-ui, 'Segoe UI', 'Noto Sans',
+    sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.45;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.15;
+  --text-2xl: 2.25rem;
+  --text-2xl--line-height: 1.02;
+  --text-3xl: clamp(2.6rem, 5.2vw, 4.5rem);
+  --text-3xl--line-height: 0.94;
+  --text-4xl: clamp(3.4rem, 9vw, 8.5rem);
+  --text-4xl--line-height: 0.86;
+
+  /* Card stock has hard corners. Only things you press are rounded. */
+  --radius-*: initial;
+  --radius-cut: 2px;
+  --radius-press: 999px;
+
+  --ease-hinge: cubic-bezier(0.3, 0.02, 0.12, 1);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --breakpoint-*: initial;
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 52rem;
+  --breakpoint-lg: 68rem;
+  --breakpoint-xl: 84rem;
+}
+
+:root {
+  color-scheme: dark;
+  --rail: 15rem;
+  --player: 5.25rem;
+  --tabs: 3.75rem;
+}
+
+@layer base {
+  html {
+    background: var(--color-room);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-color: #3a3a3a transparent;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    font-kerning: normal;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--color-ivory);
+    color: var(--color-room);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ivory);
+    outline-offset: 3px;
+  }
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+  h1,
+  h2,
+  h3,
+  p {
+    text-wrap: pretty;
+  }
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+}
+
+/* Titles are set the way a record spine is: narrow, heavy and tight. */
+@utility spine {
+  font-stretch: 66%;
+  font-weight: 640;
+  letter-spacing: -0.012em;
+  word-spacing: 0.07em;
+}
+
+@utility figures {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility gutter {
+  padding-inline: clamp(1.125rem, 3.4vw, 3rem);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* A long shelf fades where it leaves the page, so it reads as continuing. */
+@utility shelf-fade {
+  mask-image: linear-gradient(to right, #000 calc(100% - 5rem), transparent);
+}
+
+/* ── The record that slides out of a sleeve ─────────────────────────────── */
+.disc {
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #090909 0 1.6%, transparent 1.9%),
+    radial-gradient(circle, var(--label, #ece1c8) 0 16%, transparent 16.4%),
+    repeating-radial-gradient(circle, transparent 0 1.4px, rgb(255 255 255 / 0.05) 1.8px 2.2px),
+    conic-gradient(
+      from 20deg,
+      #161616,
+      #2f2f2f 8%,
+      #131313 18%,
+      #101010 45%,
+      #2b2b2b 56%,
+      #121212 68%,
+      #161616
+    );
+}
+.sleeve-disc {
+  transform: translateX(0);
+  transition: transform 0.55s var(--ease-out-soft);
+}
+@media (hover: hover) {
+  .sleeve:hover .sleeve-disc {
+    transform: translateX(26%);
+  }
+}
+.sleeve:focus-visible .sleeve-disc,
+.sleeve:has(:focus-visible) .sleeve-disc,
+.sleeve[data-playing='true'] .sleeve-disc {
+  transform: translateX(26%);
+}
+.spin {
+  animation: spin 1.8s linear infinite;
+}
+.spin[data-paused='true'] {
+  animation-play-state: paused;
+}
+
+/* ── The gatefold ───────────────────────────────────────────────────────── */
+.gatefold {
+  perspective: 2200px;
+}
+.leaf > * {
+  position: relative;
+}
+/* Side by side, the right leaf swings open on the crease. Stacked, there is no crease. */
+@media (width >= 52rem) {
+  .leaf {
+    transform-origin: left center;
+    backface-visibility: hidden;
+    animation: open-leaf 0.95s var(--ease-hinge) both;
+  }
+  .leaf::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3.5rem;
+    background: linear-gradient(to right, rgb(0 0 0 / 0.55), transparent);
+    pointer-events: none;
+  }
+}
+@keyframes open-leaf {
+  from {
+    transform: rotateY(-94deg);
+    filter: brightness(0.35);
+  }
+}
+
+/* ── Bars that move while a track plays ─────────────────────────────────── */
+.levels i {
+  display: block;
+  width: 2px;
+  height: 100%;
+  background: currentColor;
+  transform-origin: bottom;
+  animation: level 0.9s ease-in-out infinite alternate;
+}
+.levels i:nth-child(2) {
+  animation-duration: 0.62s;
+}
+.levels i:nth-child(3) {
+  animation-duration: 0.78s;
+  animation-delay: -0.3s;
+}
+.levels[data-paused='true'] i {
+  animation-play-state: paused;
+  transform: scaleY(0.3);
+}
+@keyframes level {
+  from {
+    transform: scaleY(0.2);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.blank {
+  background: linear-gradient(
+    100deg,
+    var(--color-sleeve) 35%,
+    var(--color-lift) 50%,
+    var(--color-sleeve) 65%
+  );
+  background-size: 260% 100%;
+  animation: glint 1.8s linear infinite;
+}
+@keyframes glint {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -130% 0;
+  }
+}
+
+/* ── Menus and dialogs ──────────────────────────────────────────────────── */
+.pop {
+  transform-origin: var(
+    --radix-dropdown-menu-content-transform-origin,
+    var(--radix-context-menu-content-transform-origin, center)
+  );
+}
+.pop[data-state='open'],
+.pop[data-state='delayed-open'] {
+  animation: pop-in 0.16s var(--ease-out-soft);
+}
+.veil[data-state='open'] {
+  animation: veil-in 0.2s linear;
+}
+.panel[data-state='open'] {
+  animation: panel-in 0.32s var(--ease-out-soft);
+}
+.drawer[data-state='open'] {
+  animation: drawer-in 0.36s var(--ease-out-soft);
+}
+.drawer[data-state='closed'] {
+  animation: drawer-in 0.2s ease-in reverse forwards;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes veil-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+/* ── Moving between pages ───────────────────────────────────────────────── */
+::view-transition-group(.sleeve-move) {
+  animation-duration: 0.42s;
+  animation-timing-function: var(--ease-hinge);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.18s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
