@@ -1,6 +1,6 @@
 'use client';
 
-import { Copy, ListFilter, MoreHorizontal, Trash2 } from 'lucide-react';
+import { Copy, MoreHorizontal, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { Playlist, SmartRules } from '@/modules/library';
 import { BlankRows } from '@/ui/blank';
@@ -14,7 +14,7 @@ import { OutOfReach, allOutOfReach } from '../music/missing';
 import { TrackList } from '../music/track-list';
 import { setUi } from '../shell/ui-store';
 import { DeleteDialog } from './dialogs';
-import { CORNER, PlaylistFrame, sourceFor } from './frame';
+import { PlaylistFrame, sourceFor } from './frame';
 import { describe, useSmartTracks } from './smart';
 
 export function SmartPage({ playlist, rules }: { playlist: Playlist; rules: SmartRules }) {
@@ -35,8 +35,8 @@ export function SmartPage({ playlist, rules }: { playlist: Playlist; rules: Smar
     });
 
   return (
-    <article className="gutter pt-6 md:pt-10">
-      <div className="max-w-[72rem]">
+    <article className="gutter">
+      <div>
         <PlaylistFrame
           playlist={playlist}
           refs={tracks.map((track) => track.ref)}
@@ -45,7 +45,7 @@ export function SmartPage({ playlist, rules }: { playlist: Playlist; rules: Smar
           menu={
             <Dropdown
               trigger={
-                <IconButton label="More for this playlist" tip={false} className={CORNER}>
+                <IconButton label="More for this playlist" tip={false}>
                   <MoreHorizontal className="size-5" />
                 </IconButton>
               }
@@ -60,18 +60,17 @@ export function SmartPage({ playlist, rules }: { playlist: Playlist; rules: Smar
             </Dropdown>
           }
           actions={
-            <Button variant="outline" size="lg" className="px-5!" onClick={change}>
-              <ListFilter className="size-4.5" />
+            <Button variant="outline" size="lg" onClick={change}>
               Change rules
             </Button>
           }
         >
-          <p className="mt-4 max-w-md text-lg">{describe(rules)}</p>
+          <p className="max-w-xl text-xl font-medium">{describe(rules)}</p>
         </PlaylistFrame>
 
         <div className="mt-10">
           {tracks.length ? (
-            <TrackList tracks={tracks} source={source} plays />
+            <TrackList tracks={tracks} source={source} art={false} />
           ) : allOutOfReach(found) ? (
             <OutOfReach found={found}>
               Your rules are safe. The tracks could not be read just now.
@@ -87,7 +86,7 @@ export function SmartPage({ playlist, rules }: { playlist: Playlist; rules: Smar
             </Empty>
           )}
           {tracks.length > 0 && (
-            <p className="mt-8 max-w-xl text-sm text-dust">
+            <p className="mt-8 max-w-xl text-dust">
               Only you can open a smart playlist, because it shows what you listen to. To share one,
               save it as a normal playlist first.
             </p>

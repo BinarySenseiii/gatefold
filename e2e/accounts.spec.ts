@@ -6,6 +6,7 @@ import {
   fillSignIn,
   newEmail,
   openAs,
+  openPlaylists,
   player,
   position,
   row,
@@ -66,7 +67,7 @@ test('every way to make a playlist asks a guest to sign in', async ({ page }) =>
       await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 1000 });
     }).toPass();
   };
-  await page.getByRole('button', { name: 'New playlist' }).click();
+  await (await openPlaylists(page)).getByRole('button', { name: 'New playlist' }).click();
   await asked();
   await page.keyboard.press('Control+k');
   await page.getByPlaceholder('Search music, or type a command').fill('new playlist');
@@ -77,7 +78,7 @@ test('every way to make a playlist asks a guest to sign in', async ({ page }) =>
 
   await page.getByLabel('Name').fill('After dark');
   await page.getByRole('button', { name: 'Create playlist' }).click();
-  await page.getByRole('link', { name: 'After dark' }).click();
+  await (await openPlaylists(page)).getByRole('link', { name: 'After dark' }).click();
   await expect(row(page, 'Tarn')).toBeVisible();
 });
 
@@ -89,7 +90,7 @@ test('likes a song for someone who had liked it already', async ({ page }) => {
   await expect(heart('Unlike Ridge')).toBeVisible();
   await page.goto('/settings');
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(rail(page).locator('..').getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign in' }).first()).toBeVisible();
 
   await page.goto('/album/audius/al1');
   await expect(row(page, 'Ridge')).toBeVisible();

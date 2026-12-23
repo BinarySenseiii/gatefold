@@ -79,3 +79,26 @@ test('forms explain what is wrong', async ({ page }) => {
   await expect(page.getByText('Use at least 10 characters')).toBeVisible();
   await expect(page.getByLabel('Your name')).toHaveValue('Sam');
 });
+
+test('a record comes off the shelf when pointed at, and opens when clicked', async ({ page }) => {
+  await page.goto('/home');
+  const shelf = page
+    .locator('section', { has: page.getByRole('heading', { name: 'Fresh sleeves' }) })
+    .getByRole('list');
+  const records = shelf.getByRole('link');
+  const plays = shelf.getByRole('button', { name: /^Play / });
+  await expect(plays).toHaveCount(1);
+
+  const name = (await records.nth(6).getAttribute('aria-label'))!;
+  const title = name.slice(0, name.lastIndexOf(' by '));
+  await records.nth(6).hover();
+  await expect(plays).toHaveAccessibleName(`Play ${title}`);
+  await expect
+    .poll(async () => (await records.nth(6).boundingBox())!.width)
+    .toBeGreaterThan(4 * (await records.nth(1).boundingBox())!.width);
+
+  await records.nth(0).focus();
+  await expect(plays).not.toHaveAccessibleName(`Play ${title}`);
+  await records.nth(6).click();
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+});

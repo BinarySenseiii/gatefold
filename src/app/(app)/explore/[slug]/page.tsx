@@ -5,11 +5,12 @@ import { PlayAll, ShuffleAll } from '@/features/music/play-buttons';
 import { ProviderNote } from '@/features/music/provider-note';
 import { Spines } from '@/features/music/spines';
 import { TrackList } from '@/features/music/track-list';
-import { LightFrom } from '@/features/shell/room-light';
+import { LightFrom } from '@/features/shell/world';
 import { findCategory, sourcesThat, type Category } from '@/modules/catalog';
 import { catalog } from '@/modules/catalog/server';
 import { BlankRows } from '@/ui/blank';
 import { Empty } from '@/ui/empty';
+import { Folded } from '@/ui/folded';
 import { Section } from '@/ui/section';
 
 type Props = PageProps<'/explore/[slug]'>;
@@ -24,9 +25,9 @@ export default async function CategoryPage({ params }: Props) {
   if (!category) notFound();
   return (
     <>
-      <header className="gutter pt-10 md:pt-16">
-        <h1 className="text-4xl spine">{category.name}</h1>
-        <p className="mt-5 max-w-lg text-lg text-dust">{category.line}</p>
+      <header className="gutter pt-4 md:pt-6">
+        <Folded text={category.name} />
+        <p className="mt-6 max-w-lg text-xl font-medium">{category.line}</p>
       </header>
       <Suspense
         key={category.slug}
@@ -47,10 +48,10 @@ async function Music({ category }: { category: Category }) {
   const source = { label: category.name, key: `category:${category.slug}` };
   return (
     <>
-      <LightFrom artwork={tracks[0]?.artwork ?? null} />
+      <LightFrom seed={category.slug} />
       {tracks.length > 0 ? (
         <>
-          <div className="mt-8 flex gap-3 gutter">
+          <div className="mt-6 flex items-center gap-6 gutter">
             <PlayAll tracks={tracks} source={source} size="lg" />
             <ShuffleAll tracks={tracks} source={source} size="lg" />
           </div>

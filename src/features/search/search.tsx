@@ -2,16 +2,17 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
-import { Search as SearchIcon, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import Link from 'next/link';
 import { debounce, useQueryStates } from 'nuqs';
-import { useRef } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import { FILTER_GENRES, FILTER_MOODS, searchAddress, type SearchAddress } from '@/lib/address';
 import { GENRES, sourcesThat, type SearchFilters } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
 import { BlankRows } from '@/ui/blank';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Empty } from '@/ui/empty';
 import { IconButton } from '@/ui/icon-button';
 import { Pick } from '@/ui/pick';
@@ -24,17 +25,22 @@ import { TrackList } from '../music/track-list';
 import { useRecentSearches } from './use-recent-searches';
 
 type Length = SearchAddress['length'];
-const LENGTHS: Record<Length, { label: string; from?: number; to?: number }> = {
-  any: { label: 'Any length' },
-  short: { label: 'Under 3 minutes', to: 180 },
-  middle: { label: '3 to 6 minutes', from: 180, to: 360 },
-  long: { label: 'Over 6 minutes', from: 360 },
+const LENGTHS: Record<Length, { label: string; spoken: string; from?: number; to?: number }> = {
+  any: { label: 'Any length', spoken: 'of any length' },
+  short: { label: 'Under 3 minutes', spoken: 'under 3 minutes', to: 180 },
+  middle: { label: '3 to 6 minutes', spoken: '3 to 6 minutes long', from: 180, to: 360 },
+  long: { label: 'Over 6 minutes', spoken: 'over 6 minutes', from: 360 },
 };
 type Sort = SearchAddress['sort'];
 const SORTS: Record<Sort, string> = {
   relevant: 'Best match',
   popular: 'Most played',
   recent: 'Newest',
+};
+const SPOKEN: Record<Sort, string> = {
+  relevant: 'the best matches',
+  popular: 'the most played',
+  recent: 'the newest',
 };
 const TYPING = debounce(260);
 
@@ -64,10 +70,11 @@ export function SearchPage() {
   const found = query ? data : undefined;
   const nothing =
     found && !isFetching && !found.tracks.length && !found.albums.length && !found.artists.length;
+  const aside = Boolean(found?.artists.length || found?.albums.length);
   const source = { label: `“${query}”`, key: `search:${query}` };
 
   return (
-    <div className="pt-6 md:pt-10">
+    <div className="pt-2 md:pt-4">
       <h1 className="sr-only">Search</h1>
       <form
         role="search"
@@ -78,10 +85,13 @@ export function SearchPage() {
           input.current?.blur();
         }}
       >
-        <div className="flex items-center gap-4 border-b border-input transition-colors focus-within:border-label hover:border-dust">
-          <SearchIcon aria-hidden className="size-6 shrink-0 text-dust md:size-8" />
+        <Label htmlFor="search-box" className="text-base font-semibold">
+          Songs, artists, albums and tapes
+        </Label>
+        <div className="@container flex items-center gap-3">
           <Input
             ref={input}
+            id="search-box"
             type="search"
             name="q"
             value={text}
@@ -89,10 +99,11 @@ export function SearchPage() {
             autoComplete="off"
             enterKeyHint="search"
             aria-label="Search songs, albums, artists and venues"
-            placeholder="Songs, albums, artists, venues"
+            placeholder="Search"
             onChange={(event) => setText(event.target.value)}
             onBlur={() => query.length > 2 && found?.tracks.length && remember(query)}
-            className="h-20 border-0 py-0 text-2xl spine placeholder:text-dust/75 md:h-24 md:text-3xl [&::-webkit-search-cancel-button]:hidden"
+            style={boxType(text)}
+            className="h-[1.32em] border-0 py-0 font-display leading-none font-[820] placeholder:text-dust/45 focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
           {text && (
             <IconButton
@@ -102,32 +113,32 @@ export function SearchPage() {
                 input.current?.focus();
               }}
             >
-              <X className="size-5" />
+              <X className="size-7" />
             </IconButton>
           )}
         </div>
       </form>
 
       {!query && (
-        <div className="mt-10 grid gap-12 gutter lg:grid-cols-2">
+        <div className="mt-8 grid gap-x-14 gap-y-12 gutter @4xl:grid-cols-2">
           {searches.length > 0 && (
             <section>
-              <div className="mb-3 flex items-baseline justify-between">
-                <h2 className="text-lg text-dust">Recent searches</h2>
+              <div className="mb-2 flex items-center justify-between">
+                <h2 className="text-lg font-semibold">Recent searches</h2>
                 <Button variant="ghost" onClick={() => forget()}>
                   Clear all
                 </Button>
               </div>
               <ul>
                 {searches.map((search) => (
-                  <li key={search} className="flex items-center border-t border-crease">
+                  <li key={search} className="group flex items-center">
                     <Button
                       variant="plain"
                       size="none"
                       onClick={() => setText(search)}
-                      className="min-w-0 flex-1 py-2.5 text-xl spine hover:text-label"
+                      className="min-w-0 flex-1 py-1.5 spine text-2xl hover:text-label"
                     >
-                      <span className="truncate">{search}</span>
+                      <span className="wide truncate pb-[0.08em]">{search}</span>
                     </Button>
                     <IconButton
                       label={`Forget ${search}`}
@@ -142,14 +153,14 @@ export function SearchPage() {
               </ul>
             </section>
           )}
-          <section>
-            <h2 className="mb-4 text-lg text-dust">Or start from a genre</h2>
-            <ul className="-mx-1.5 flex flex-wrap items-baseline">
+          <section className={cn(!searches.length && '@4xl:col-span-2')}>
+            <h2 className="mb-2 text-lg font-semibold">Or start from a genre</h2>
+            <ul className="-mx-2.5 flex flex-wrap items-baseline">
               {GENRES.map(({ slug, name }) => (
                 <li key={slug}>
                   <Link
                     href={`/explore/${slug}`}
-                    className="block px-1.5 py-0.5 text-2xl spine text-ink/80 transition-colors hover:text-label"
+                    className="wide block px-2.5 pb-[0.08em] spine text-3xl leading-[1.05] hover:text-label"
                   >
                     {name}
                   </Link>
@@ -161,55 +172,67 @@ export function SearchPage() {
       )}
 
       {query && (
-        <div
-          className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 gutter"
-          role="group"
-          aria-label="Filters"
-        >
-          <Pick
-            label="Sort"
-            value={sort}
-            onChange={(sort) => void setAddress({ sort })}
-            options={Object.entries(SORTS) as [Sort, string][]}
-            plain="relevant"
-          />
-          <Pick
-            label="Genre"
-            plain=""
-            value={genre}
-            onChange={(genre) => void setAddress({ genre })}
-            options={[
-              ['', 'Any genre'],
-              ...FILTER_GENRES.map((name): [string, string] => [name, name]),
-            ]}
-          />
-          <Pick
-            label="Mood"
-            plain=""
-            value={mood}
-            onChange={(mood) => void setAddress({ mood })}
-            options={[
-              ['', 'Any mood'],
-              ...FILTER_MOODS.map((name): [string, string] => [name, name]),
-            ]}
-          />
-          <Pick
-            label="Length"
-            value={length}
-            onChange={(length) => void setAddress({ length })}
-            options={(Object.keys(LENGTHS) as Length[]).map((key) => [key, LENGTHS[key].label])}
-            plain="any"
-          />
+        <div role="group" aria-label="Filters" className="mt-3 gutter">
+          <p className="max-w-3xl text-xl leading-[2.1]">
+            Show{' '}
+            <Pick
+              label="Sort"
+              value={sort}
+              onChange={(sort) => void setAddress({ sort })}
+              options={Object.entries(SORTS) as [Sort, string][]}
+              says={(sort) => SPOKEN[sort]}
+              plain="relevant"
+            />{' '}
+            in{' '}
+            <Pick
+              label="Genre"
+              plain=""
+              value={genre}
+              onChange={(genre) => void setAddress({ genre })}
+              options={[
+                ['', 'Any genre'],
+                ...FILTER_GENRES.map((name): [string, string] => [name, name]),
+              ]}
+              says={(genre) => genre || 'any genre'}
+            />
+            , for{' '}
+            <Pick
+              label="Mood"
+              plain=""
+              value={mood}
+              onChange={(mood) => void setAddress({ mood })}
+              options={[
+                ['', 'Any mood'],
+                ...FILTER_MOODS.map((name): [string, string] => [name, name]),
+              ]}
+              says={(mood) =>
+                mood
+                  ? `${/^[aeiou]/i.test(mood) ? 'an' : 'a'} ${mood.toLowerCase()} mood`
+                  : 'any mood'
+              }
+            />
+            ,{' '}
+            <Pick
+              label="Length"
+              value={length}
+              onChange={(length) => void setAddress({ length })}
+              options={(Object.keys(LENGTHS) as Length[]).map((key) => [key, LENGTHS[key].label])}
+              says={(length) => LENGTHS[length].spoken}
+              plain="any"
+            />
+            .{' '}
+            {narrowed && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => void setAddress({ genre: null, mood: null, length: null })}
+              >
+                Clear filters
+              </Button>
+            )}
+          </p>
           {narrowed && (
-            <Button
-              variant="ghost"
-              onClick={() => void setAddress({ genre: null, mood: null, length: null })}
-            >
-              Clear filters
-            </Button>
-          )}
-          {narrowed && (
-            <p className="w-full text-sm text-dust">
+            <p className="mt-1 max-w-xl text-dust">
               Filters apply to songs from {sourcesThat((source) => source.takesFilters)}. Albums,
               artists and live tapes are hidden while they are on.
             </p>
@@ -247,25 +270,44 @@ export function SearchPage() {
           aria-busy={isFetching}
         >
           <ProviderNote unavailable={found.unavailable} />
-          {found.artists.length > 0 && (
-            <Results title="Artists">
-              <ArtistRow artists={found.artists.slice(0, 6)} />
-            </Results>
-          )}
-          {found.tracks.length > 0 && (
-            <Results title="Songs" action={<PlayAll tracks={found.tracks} source={source} />}>
-              <TrackList tracks={found.tracks} source={source} plays columns />
-            </Results>
-          )}
-          {found.albums.length > 0 && (
-            <Results title="Albums and tapes">
-              <SleeveGrid albums={found.albums} />
-            </Results>
-          )}
+          <div
+            className={cn(
+              'mt-6 grid gap-x-14 gap-y-12 gutter',
+              found.tracks.length > 0 && aside && '@4xl:grid-cols-[1.25fr_1fr]',
+            )}
+          >
+            {found.tracks.length > 0 && (
+              <Results title="Songs" action={<PlayAll tracks={found.tracks} source={source} />}>
+                <TrackList tracks={found.tracks} source={source} columns={!aside} />
+              </Results>
+            )}
+            {aside && (
+              <div className="min-w-0 space-y-12">
+                {found.artists.length > 0 && (
+                  <Results title="Artists">
+                    <ArtistRow artists={found.artists.slice(0, 6)} />
+                  </Results>
+                )}
+                {found.albums.length > 0 && (
+                  <Results title="Albums and tapes">
+                    <SleeveGrid albums={found.albums} narrow={found.tracks.length > 0} />
+                  </Results>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>
   );
+}
+
+const WIDEST = 150;
+function boxType(text: string): CSSProperties {
+  const length = Math.max(5, [...text].length);
+  const stretch = Math.max(84, WIDEST - Math.max(0, length - 9) * 6);
+  const share = 88 / (length * 0.0074 * stretch);
+  return { fontSize: `clamp(2.4rem, ${share.toFixed(2)}cqw, 13rem)`, fontStretch: `${stretch}%` };
 }
 
 function Results({
@@ -278,9 +320,9 @@ function Results({
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-12 gutter">
-      <div className="mb-5 flex items-end justify-between">
-        <h2 className="text-2xl spine">{title}</h2>
+    <section className="min-w-0">
+      <div className="mb-3 flex min-h-11 items-center justify-between">
+        <h2 className="spine text-2xl">{title}</h2>
         {action}
       </div>
       {children}

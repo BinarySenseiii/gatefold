@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AlbumSummary, Artwork } from '@/modules/catalog';
+import type { AlbumSummary } from '@/modules/catalog';
 
 type Side = 'queue' | 'notes' | null;
 
@@ -7,7 +7,7 @@ type UiState = {
   command: boolean;
   fullPlayer: boolean;
   side: Side;
-  light: Artwork | null;
+  light: string | null;
   picked: Pick<AlbumSummary, 'ref' | 'title' | 'artist' | 'artwork'> | null;
   naming: { refs: string[] } | null;
   smart: { id?: string } | null;

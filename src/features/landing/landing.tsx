@@ -5,7 +5,9 @@ import { catalog } from '@/modules/catalog/server';
 import { BlankRows } from '@/ui/blank';
 import { buttonVariants } from '@/components/ui/button';
 import { Cover } from '@/ui/cover';
+import { Letters } from '@/ui/folded';
 import { Logo } from '@/ui/logo';
+import { TwoFold } from '@/ui/two-fold';
 import { MoodLine } from '../home/front';
 import { Spines } from '../music/spines';
 import { Tapes } from '../music/tapes';
@@ -31,42 +33,63 @@ function fillCrate(albums: AlbumSummary[]): CrateSleeve[] {
   });
 }
 
+const HERO = ['Flip until', 'something', 'stops you'];
+
 export function Landing() {
   return (
-    <div className="isolate overflow-x-clip pb-(--player)">
-      <main id="main">
-        <div className="relative flex min-h-svh flex-col">
-          <Suspense fallback={<div className="absolute inset-0" />}>
-            <FilledCrate />
-          </Suspense>
-          <header className="relative z-10 flex items-center justify-between gutter py-5 md:py-7">
-            <Logo />
-            <nav
-              aria-label="Front page"
-              className="flex items-center gap-5 text-sm font-medium sm:gap-7"
-            >
-              <Link href="/explore" className="hidden text-ink/80 hover:text-ink sm:block">
-                Explore
-              </Link>
-              <AccountLink />
-              <ThemeMenu className="-mr-2.5 text-ink/80" />
-            </nav>
-          </header>
-          <div className="pointer-events-none relative z-10 mt-auto gutter pt-[48svh] pb-10 md:pt-0 md:pb-[calc(var(--player)+1.5rem)]">
-            <h1 className="max-w-[4.6em] text-4xl spine">Flip until something stops you</h1>
-            <p className="mt-6 max-w-md text-lg text-ink/75">
-              Gatefold plays independent artists, openly licensed records and live concert tapes. It
-              is free, and you do not need an account to listen.
-            </p>
-            <div className="pointer-events-auto mt-8 flex w-fit flex-wrap gap-3">
-              <Link href="/home" className={buttonVariants({ size: 'lg' })}>
-                Start listening
-              </Link>
-              <Link href="/explore" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
-                Explore music
-              </Link>
+    <div className="isolate overflow-x-clip pb-(--strip)">
+      <main id="main" className="@container">
+        <div className="relative flex min-h-svh flex-col-reverse md:grid md:grid-cols-[1.12fr_1fr]">
+          <div className="page-shade flex min-w-0 flex-col justify-between gap-10 gutter pt-5 pb-14 md:relative md:pt-7 md:pb-34">
+            <header className="flex items-center justify-between max-md:absolute max-md:inset-x-0 max-md:top-0 max-md:z-2 max-md:gutter max-md:py-4 max-md:text-chalk max-md:**:text-chalk">
+              <Logo />
+              <nav
+                aria-label="Front page"
+                className="flex items-center gap-5 font-semibold sm:gap-7"
+              >
+                <Link
+                  href="/explore"
+                  className="hidden underline-offset-4 hover:underline sm:block"
+                >
+                  Explore
+                </Link>
+                <AccountLink />
+                <ThemeMenu className="-mr-2.5" />
+              </nav>
+            </header>
+            <div>
+              <h1 aria-label={HERO.join(' ')} className="@container">
+                {HERO.map((line) => (
+                  <span
+                    key={line}
+                    aria-hidden
+                    className="block font-display leading-[0.98] font-[820] whitespace-nowrap"
+                    style={{ fontSize: `${(97 / (line.length * 0.664)).toFixed(2)}cqw` }}
+                  >
+                    <Letters text={line} from={148} to={54} />
+                  </span>
+                ))}
+              </h1>
+              <p className="mt-7 max-w-md text-lg">
+                Gatefold plays independent artists, openly licensed records and live concert tapes.
+                It is free, and you do not need an account to listen.
+              </p>
+              <div className="mt-8 flex w-fit flex-wrap items-center gap-6">
+                <Link href="/home" className={buttonVariants({ size: 'lg' })}>
+                  Start listening
+                </Link>
+                <Link
+                  href="/explore"
+                  className={buttonVariants({ variant: 'outline', size: 'lg' })}
+                >
+                  Explore music
+                </Link>
+              </div>
             </div>
           </div>
+          <Suspense fallback={<div className="h-[54svh] bg-deep md:h-svh" />}>
+            <FilledCrate />
+          </Suspense>
         </div>
 
         <Suspense
@@ -129,8 +152,8 @@ async function Below() {
       )}
       <Equipment />
       <section className="mt-28 gutter md:mt-44">
-        <h2 className="max-w-[8em] text-4xl spine">The crate is open</h2>
-        <div className="mt-10 flex flex-wrap gap-3">
+        <h2 className="max-w-[8em] spine text-4xl">The crate is open</h2>
+        <div className="mt-10 flex flex-wrap items-center gap-6">
           <Link href="/home" className={buttonVariants({ size: 'lg' })}>
             Start listening
           </Link>
@@ -144,9 +167,9 @@ async function Below() {
 function Chapter({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (
     <section className="mt-28 gutter md:mt-44">
-      <div className="mb-10 grid gap-x-16 gap-y-4 md:mb-14 lg:grid-cols-[1.3fr_1fr] lg:items-end">
-        <h2 className="max-w-[11em] text-3xl spine">{title}</h2>
-        <p className="max-w-lg text-lg text-dust">{text}</p>
+      <div className="mb-10 grid gap-x-16 gap-y-4 md:mb-14 @4xl:grid-cols-[1.3fr_1fr] @4xl:items-end">
+        <h2 className="max-w-[11em] spine text-3xl">{title}</h2>
+        <p className="max-w-lg text-lg">{text}</p>
       </div>
       {children}
     </section>
@@ -156,25 +179,26 @@ function Chapter({ title, text, children }: { title: string; text: string; child
 function Notes({ track }: { track: Track }) {
   return (
     <section className="mt-28 gutter md:mt-44">
-      <div className="grid items-center gap-12 lg:grid-cols-[1fr_1.55fr] lg:gap-16">
+      <div className="grid items-center gap-12 @4xl:grid-cols-[1fr_1.55fr] @4xl:gap-16">
         <div>
-          <h2 className="text-3xl spine">The credits come with it</h2>
-          <p className="mt-6 max-w-md text-lg text-dust">
+          <h2 className="spine text-3xl">The credits come with it</h2>
+          <p className="mt-6 max-w-md text-lg">
             Every track opens like a sleeve. Inside are the people who made it, the licence it
             carries and a way back to where they posted it.
           </p>
         </div>
-        <div className="grid sm:grid-cols-2">
-          <Cover
-            artwork={track.artwork}
-            title={track.title}
-            alt={`Sleeve of ${track.title}`}
-            sizes="(min-width: 68rem) 26rem, 90vw"
-            className="rounded-cut"
-          />
-          <div className="relative flex flex-col justify-between gap-6 bg-sleeve p-7 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-14 before:bg-linear-to-r before:from-fold before:to-transparent">
-            <h3 className="relative line-clamp-3 text-2xl spine">{track.title}</h3>
-            <div className="relative">
+        <div className="grid gap-10 @2xl:grid-cols-2 @2xl:items-center">
+          <TwoFold>
+            <Cover
+              artwork={track.artwork}
+              title={track.title}
+              alt={`Sleeve of ${track.title}`}
+              sizes="(min-width: 68rem) 26rem, 90vw"
+            />
+          </TwoFold>
+          <div>
+            <h3 className="line-clamp-3 pb-[0.08em] spine text-2xl">{track.title}</h3>
+            <div className="mt-6">
               <LinerNotes track={track} />
             </div>
           </div>
@@ -206,12 +230,12 @@ const PARTS: [string, string][] = [
 function Equipment() {
   return (
     <section className="mt-28 gutter md:mt-44">
-      <h2 className="max-w-[10em] text-3xl spine">A player for people who own headphones</h2>
+      <h2 className="max-w-[10em] spine text-3xl">A player for people who own headphones</h2>
       <dl className="mt-12 grid gap-x-16 md:grid-cols-2">
         {PARTS.map(([name, text]) => (
-          <div key={name} className="border-t border-crease py-7">
-            <dt className="text-xl spine">{name}</dt>
-            <dd className="mt-2 max-w-md text-dust">{text}</dd>
+          <div key={name} className="py-6">
+            <dt className="spine text-2xl">{name}</dt>
+            <dd className="mt-2 max-w-md text-lg">{text}</dd>
           </div>
         ))}
       </dl>
@@ -221,18 +245,18 @@ function Equipment() {
 
 export function Footer() {
   const repository = process.env.NEXT_PUBLIC_REPO_URL;
-  const link = 'text-dust hover:text-ink';
+  const link = 'font-medium underline-offset-4 hover:underline';
   return (
-    <footer className="mt-32 border-t border-crease gutter py-12">
+    <footer className="mt-32 gutter py-12">
       <div className="flex flex-wrap justify-between gap-x-16 gap-y-10">
         <div className="max-w-sm">
           <Logo />
-          <p className="mt-4 text-sm text-dust">
+          <p className="mt-4 text-dust">
             An open-source project. The music belongs to the people who made it and streams from
             Audius and the Internet Archive. Gatefold is not affiliated with either.
           </p>
         </div>
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-14 gap-y-2.5 text-sm">
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-14 gap-y-2.5">
           <Link href="/home" className={link}>
             Listen
           </Link>

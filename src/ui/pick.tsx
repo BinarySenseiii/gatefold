@@ -20,7 +20,7 @@ type Props<Value extends string> = {
   onChange: (value: Value) => void;
   options: readonly (readonly [Value, string])[];
   plain?: Value;
-  inline?: boolean;
+  says?: (value: Value) => string;
 };
 
 export function Pick<Value extends string>({
@@ -29,7 +29,7 @@ export function Pick<Value extends string>({
   onChange,
   options,
   plain,
-  inline,
+  says,
 }: Props<Value>) {
   return (
     <Select value={inward(value)} onValueChange={(next) => onChange(outward(next) as Value)}>
@@ -37,12 +37,12 @@ export function Pick<Value extends string>({
         aria-label={label}
         className={cn(
           plain !== undefined && value !== plain && 'text-label',
-          inline &&
-            'inline h-auto text-left text-[length:inherit] leading-[inherit] whitespace-normal text-label underline decoration-label/40 decoration-2 underline-offset-[5px] hover:text-label hover:decoration-label data-[state=open]:text-label',
+          says &&
+            'inline h-auto text-left text-[length:inherit] leading-[inherit] whitespace-normal decoration-2 underline-offset-[7px] hover:decoration-4',
         )}
       >
-        <SelectValue />
-        {!inline && <SelectArrow />}
+        <SelectValue>{says?.(value)}</SelectValue>
+        {!says && <SelectArrow />}
       </SelectTrigger>
       <SelectContent>
         {options.map(([option, text]) => (

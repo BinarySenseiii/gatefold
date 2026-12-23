@@ -27,10 +27,9 @@ function split(ref: Ref) {
 }
 
 async function ensureProfile(db: PrismaClient, { id, name }: Person) {
-  await db.profile.upsert({
-    where: { id },
-    create: { id, displayName: name.slice(0, 60) || 'Listener' },
-    update: {},
+  await db.profile.createMany({
+    data: [{ id, displayName: name.slice(0, 60) || 'Listener' }],
+    skipDuplicates: true,
   });
 }
 

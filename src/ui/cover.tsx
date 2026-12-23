@@ -64,7 +64,7 @@ export function Cover({ artwork, title, sizes = '200px', eager, className, alt =
       >
         <span
           aria-hidden
-          className="line-clamp-4 w-full p-[7cqw] text-[15cqw] leading-[0.92] spine text-dust"
+          className="line-clamp-4 w-full p-[7cqw] spine text-[15cqw] leading-[0.92] text-dust"
         >
           {title}
         </span>

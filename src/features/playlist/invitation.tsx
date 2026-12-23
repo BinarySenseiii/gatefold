@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { Invite } from '@/modules/library/server';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { Empty } from '@/ui/empty';
 import { count } from '@/ui/format';
 import { useEdits } from '../library/library-provider';
@@ -40,48 +39,42 @@ export function Invitation({
       </Empty>
     );
   return (
-    <div className="max-w-[72rem] pt-6 md:pt-10">
-      <GatefoldFrame cover={<Mosaic refs={invite.first} title={invite.title} />}>
-        <div className="flex h-full flex-col justify-between gap-8 p-6 sm:p-9">
-          <div>
-            <p className="text-lg">
-              {invite.joined
-                ? 'You can already edit this playlist'
-                : `${invite.owner} invited you to`}
-            </p>
-            <h1 className="mt-3 line-clamp-4 pb-[0.1em] text-3xl spine wrap-break-word">
-              {invite.title}
-            </h1>
-            <p className="mt-4 max-w-md text-dust">
-              {invite.tracks ? `${count(invite.tracks, 'track')} so far.` : 'Nothing in it yet.'}{' '}
-              {invite.joined
-                ? 'It is with your own playlists.'
-                : 'Join to add, remove and reorder tracks. The others will see your name beside what you add.'}
-            </p>
-          </div>
-          {invite.joined ? (
-            <Link href={path} className={cn(buttonVariants({ size: 'lg' }), 'self-start')}>
-              Open playlist
-            </Link>
-          ) : (
-            <Button
-              size="lg"
-              className="self-start"
-              disabled={joining}
-              onClick={() =>
-                withAccount('join', async (edits) => {
-                  setJoining(true);
-                  if (await edits.join({ id, title: invite.title }, inviteKey))
-                    router.replace(path);
-                  else setJoining(false);
-                })
-              }
-            >
-              Join playlist
-            </Button>
-          )}
-        </div>
-      </GatefoldFrame>
-    </div>
+    <GatefoldFrame
+      title={invite.title}
+      cover={<Mosaic refs={invite.first} title={invite.title} />}
+      actions={
+        invite.joined ? (
+          <Link href={path} className={buttonVariants({ size: 'lg' })}>
+            Open playlist
+          </Link>
+        ) : (
+          <Button
+            size="lg"
+            disabled={joining}
+            onClick={() =>
+              withAccount('join', async (edits) => {
+                setJoining(true);
+                if (await edits.join({ id, title: invite.title }, inviteKey)) router.replace(path);
+                else setJoining(false);
+              })
+            }
+          >
+            Join playlist
+          </Button>
+        )
+      }
+    >
+      <p className="spine text-2xl">
+        {invite.joined
+          ? 'You can already edit this playlist'
+          : `${invite.owner} invited you to this playlist`}
+      </p>
+      <p className="mt-3 max-w-md text-lg">
+        {invite.tracks ? `${count(invite.tracks, 'track')} so far.` : 'Nothing in it yet.'}{' '}
+        {invite.joined
+          ? 'It is with your own playlists.'
+          : 'Join to add, remove and reorder tracks. The others will see your name beside what you add.'}
+      </p>
+    </GatefoldFrame>
   );
 }

@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/cover.jpg" alt="Gatefold: Discover. Listen. Feel. The home, player and album screens beside the name, with Next.js, Prisma, Tailwind CSS and Supabase badges." width="100%">
+  <img src="docs/cover.jpg" alt="Gatefold: Discover. Listen. Feel. The name runs across a folded sheet, with the home and album screens beside it." width="100%">
 </p>
 
 # Gatefold
 
-An open-source player for independent artists, openly licensed records and live concert tapes. You flip through a crate, a sleeve opens, and the credits come with the music.
+An open-source player for independent artists, openly licensed records and live concert tapes. The whole app is one folded sheet: the page on one side, the song on the other, and every song opens its own wings as it plays.
 
 Gatefold hosts no audio. Songs stream from [Audius](https://audius.co), concerts and netlabel releases from the [Internet Archive](https://archive.org/details/audio).
 
@@ -69,7 +69,7 @@ src/modules/library    what a listener keeps, on a device or in an account
 src/modules/mix        the daily mix
 src/modules/auth       Supabase sign-in
 src/features           screens and the parts they share
-src/ui                 buttons, dialogs, covers
+src/ui                 wings, folding type, dialogs, covers
 ```
 
 ## Licence

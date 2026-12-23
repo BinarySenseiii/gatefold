@@ -3,10 +3,10 @@
 import { X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCurrentTrack } from '@/modules/playback/react';
-import { Cover } from '@/ui/cover';
 import { Drawer } from '@/ui/dialog';
 import { IconButton } from '@/ui/icon-button';
-import { useMedia } from '@/ui/use-media';
+import { useWide } from '@/ui/use-media';
+import { Groove } from '../player/groove';
 import { LinerNotes } from '../player/liner-notes';
 import { QueueView } from '../player/queue';
 import { setUi, useUi } from './ui-store';
@@ -16,7 +16,7 @@ const close = () => setUi({ side: null });
 
 export function SidePanel() {
   const side = useUi((state) => state.side);
-  const wide = useMedia('(min-width: 84rem)');
+  const wide = useWide();
 
   if (!wide) {
     return (
@@ -33,23 +33,21 @@ export function SidePanel() {
     <AnimatePresence initial={false}>
       {side && (
         <motion.aside
-          data-frame="side"
+          key={side}
           aria-label={TITLES[side]}
-          initial={{ width: 0 }}
-          animate={{ width: 352 }}
-          exit={{ width: 0 }}
-          className="sticky top-0 h-dvh shrink-0 overflow-hidden border-l border-crease/70 pb-(--player)"
+          initial={{ opacity: 0, x: 28 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: 28 }}
+          className="on-deep fixed inset-y-0 right-0 z-41 flex w-(--leaf) flex-col bg-deep/92 pt-(--band) pb-(--hem) pl-8"
         >
-          <div className="flex h-full w-88 flex-col">
-            <div className="flex items-center justify-between py-4 pr-3 pl-5">
-              <h2 className="text-xl spine">{TITLES[side]}</h2>
-              <IconButton label="Close panel" onClick={close}>
-                <X className="size-4.5" />
-              </IconButton>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <Body />
-            </div>
+          <div className="flex items-center justify-between pt-1 pr-5 pb-3 pl-5">
+            <h2 className="spine text-xl">{TITLES[side]}</h2>
+            <IconButton label="Close panel" onClick={close}>
+              <X className="size-4.5" />
+            </IconButton>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <Body />
           </div>
         </motion.aside>
       )}
@@ -64,9 +62,9 @@ function Body() {
   if (!track) return <p className="px-5 py-3 text-dust">Play something to read its notes.</p>;
   return (
     <div className="px-5 pb-8">
-      <Cover artwork={track.artwork} title={track.title} sizes="312px" className="rounded-cut" />
-      <h3 className="mt-5 mb-5 text-2xl spine">{track.title}</h3>
+      <h3 className="mb-5 spine text-2xl">{track.title}</h3>
       <LinerNotes track={track} />
+      <Groove className="mt-8 aspect-square w-full max-w-60" />
     </div>
   );
 }

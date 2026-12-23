@@ -4,7 +4,7 @@ import { useReducedMotion } from 'motion/react';
 import { useTheme } from 'next-themes';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { getPlayback, usePlayback } from '@/modules/playback/react';
+import { getPlayback, useCurrentTrack, usePlayback } from '@/modules/playback/react';
 
 const RINGS = 46;
 type View = 'groove' | 'wave';
@@ -15,6 +15,7 @@ export function Groove({ className }: { className?: string }) {
   const playing = usePlayback((state) => state.status === 'playing');
   const still = useReducedMotion();
   const { resolvedTheme } = useTheme();
+  const track = useCurrentTrack()?.ref;
 
   useEffect(() => {
     const element = canvas.current;
@@ -115,7 +116,7 @@ export function Groove({ className }: { className?: string }) {
       cancelAnimationFrame(frame);
       resized.disconnect();
     };
-  }, [playing, still, view, resolvedTheme]);
+  }, [playing, still, view, resolvedTheme, track]);
 
   return (
     <Button

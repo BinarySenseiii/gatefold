@@ -81,7 +81,7 @@ function SmartForm({ playlist, onDone }: { playlist: Playlist | undefined; onDon
           ))}
         </div>
       )}
-      <p className="text-xl leading-[1.75] font-medium text-dust">
+      <p className="text-xl leading-[1.9]">
         Songs{' '}
         <Choice
           label="Which songs"
@@ -172,5 +172,8 @@ function Choice<Value extends string>({
   value: NoInfer<Value>;
   onChange: (value: NoInfer<Value>) => void;
 }) {
-  return <Pick inline options={Object.entries(words) as [Value, string][]} {...props} />;
+  const options = Object.entries(words) as [Value, string][];
+  return (
+    <Pick options={options} says={(value) => new Map(options).get(value) ?? value} {...props} />
+  );
 }

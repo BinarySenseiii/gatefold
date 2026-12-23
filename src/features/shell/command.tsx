@@ -176,7 +176,7 @@ function Palette() {
                   artwork={song.artwork}
                   title={song.title}
                   sizes="36px"
-                  className="w-9! shrink-0 rounded-cut"
+                  className="w-9! shrink-0"
                 />
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{song.title}</span>

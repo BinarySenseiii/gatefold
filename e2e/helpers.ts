@@ -63,3 +63,8 @@ export async function saving(page: Page, act: () => Promise<unknown>) {
   await act();
   expect((await kept).status()).toBe(200);
 }
+
+export async function openPlaylists(page: Page) {
+  await page.getByRole('button', { name: 'Playlists', exact: true }).click();
+  return page.getByRole('dialog', { name: 'Playlists' });
+}

@@ -1,8 +1,5 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
-import { Slider } from '@/components/ui/slider';
-import { cn } from '@/lib/utils';
 import {
   LoaderCircle,
   Pause,
@@ -16,31 +13,35 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Slider } from '@/components/ui/slider';
+import { cn } from '@/lib/utils';
 import { getPlayback, usePlayback } from '@/modules/playback/react';
 import { IconButton } from '@/ui/icon-button';
 import { Swap } from '@/ui/swap';
 import { useCommands } from './use-commands';
 
-export function PlayToggle({ size = 'default' }: { size?: 'default' | 'lg' }) {
+export function PlayToggle({ className }: { className?: string }) {
   const status = usePlayback((state) => state.status);
   const { label, onClick } = useCommands().button('toggle');
   const active = label === 'Pause';
   const Icon = status === 'loading' ? LoaderCircle : active ? Pause : Play;
   return (
     <Button
+      variant="plain"
       size="none"
       aria-label={label}
       onClick={onClick}
       className={cn(
-        'duration-150 hover:scale-105 active:scale-95',
-        size === 'lg' ? 'size-16' : 'size-10',
+        'gem size-19 shrink-0! justify-center! text-deep [--gem:var(--page)] active:scale-95',
+        className,
       )}
     >
       <Swap shown={status === 'loading' ? 'loading' : active ? 'pause' : 'play'}>
         <Icon
           className={cn(
-            size === 'lg' ? 'size-7' : 'size-4.5',
-            status === 'loading' ? 'animate-spin' : 'fill-current',
+            'size-6.5',
+            status === 'loading' ? 'animate-spin' : 'fill-current stroke-1',
           )}
         />
       </Swap>
@@ -48,32 +49,40 @@ export function PlayToggle({ size = 'default' }: { size?: 'default' | 'lg' }) {
   );
 }
 
-export function Transport({ size = 'default' }: { size?: 'default' | 'lg' }) {
+export function ShuffleButton() {
   const { now, button } = useCommands();
-  const { shuffle, repeat } = now.settings;
-  const icon = size === 'lg' ? 'size-6' : 'size-4.5';
-  const RepeatIcon = repeat === 'one' ? Repeat1 : Repeat;
+  const { shuffle } = now.settings;
   return (
-    <div
-      className={cn(
-        'flex items-center',
-        size === 'lg' ? 'justify-between gap-2 sm:justify-start sm:gap-4' : 'gap-1.5',
-      )}
-    >
-      <IconButton {...button('shuffle')} on={shuffle} aria-pressed={shuffle}>
-        <Shuffle className="size-4" />
-      </IconButton>
-      <IconButton {...button('previous')} className="text-ink">
-        <SkipBack className={cn(icon, 'fill-current')} />
-      </IconButton>
-      <PlayToggle size={size} />
-      <IconButton {...button('next')} className="text-ink">
-        <SkipForward className={cn(icon, 'fill-current')} />
-      </IconButton>
-      <IconButton {...button('repeat')} on={repeat !== 'off'}>
-        <RepeatIcon className="size-4" />
-      </IconButton>
-    </div>
+    <IconButton {...button('shuffle')} on={shuffle} aria-pressed={shuffle}>
+      <Shuffle className="size-4.5" />
+    </IconButton>
+  );
+}
+
+export function PreviousButton() {
+  return (
+    <IconButton {...useCommands().button('previous')} className="text-ink">
+      <SkipBack className="size-5 fill-current" />
+    </IconButton>
+  );
+}
+
+export function NextButton() {
+  return (
+    <IconButton {...useCommands().button('next')} className="text-ink">
+      <SkipForward className="size-5 fill-current" />
+    </IconButton>
+  );
+}
+
+export function RepeatButton() {
+  const { now, button } = useCommands();
+  const { repeat } = now.settings;
+  const Icon = repeat === 'one' ? Repeat1 : Repeat;
+  return (
+    <IconButton {...button('repeat')} on={repeat !== 'off'}>
+      <Icon className="size-4.5" />
+    </IconButton>
   );
 }
 
@@ -83,18 +92,22 @@ export function Volume({ className }: { className?: string }) {
   const shown = muted ? 0 : volume;
   const Icon = shown === 0 ? VolumeX : shown < 0.5 ? Volume1 : Volume2;
   return (
-    <div className={cn('flex items-center gap-1', className)}>
-      <IconButton {...button('mute')}>
-        <Icon className="size-4.5" />
+    <div className={cn('group/volume relative', className)}>
+      <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 translate-y-2 bg-deep/90 pt-4 pb-1 opacity-0 transition duration-200 group-focus-within/volume:pointer-events-auto group-focus-within/volume:translate-y-0 group-focus-within/volume:opacity-100 group-hover/volume:pointer-events-auto group-hover/volume:translate-y-0 group-hover/volume:opacity-100">
+        <Slider
+          orientation="vertical"
+          handle
+          label="Volume"
+          valueText={`${Math.round(shown * 100)}%`}
+          value={[Math.round(shown * 100)]}
+          max={100}
+          onValueChange={([value = 0]) => getPlayback().set({ volume: value / 100, muted: false })}
+          className="data-[orientation=vertical]:h-28 data-[orientation=vertical]:w-11"
+        />
+      </div>
+      <IconButton {...button('mute')} tip={false}>
+        <Icon className="size-5" />
       </IconButton>
-      <Slider
-        label="Volume"
-        valueText={`${Math.round(shown * 100)}%`}
-        value={[Math.round(shown * 100)]}
-        max={100}
-        onValueChange={([value = 0]) => getPlayback().set({ volume: value / 100, muted: false })}
-        className="data-[orientation=horizontal]:w-24"
-      />
     </div>
   );
 }

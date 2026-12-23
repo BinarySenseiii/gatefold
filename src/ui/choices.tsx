@@ -45,7 +45,7 @@ export function Choices<Value extends string>({
               layoutId={id}
               aria-hidden
               transition={{ type: 'spring', stiffness: 520, damping: 40 }}
-              className="absolute inset-0 -z-10 rounded-press bg-ink"
+              className="absolute inset-0 -z-10 bg-ink hexagon"
             />
           )}
           {option.label}

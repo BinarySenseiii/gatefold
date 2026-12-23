@@ -38,8 +38,8 @@ export function Providers({ listener, accountReady, children }: Props) {
             </TooltipProvider>
           </MotionConfig>
           <Toaster
-            offset={{ bottom: 'calc(var(--player) + 1rem)' }}
-            mobileOffset={{ bottom: 'calc(var(--tabs) + 5.25rem)' }}
+            offset={{ bottom: 'calc(var(--hem) + 0.5rem)' }}
+            mobileOffset={{ bottom: 'calc(var(--strip) + 3rem)' }}
           />
         </QueryClientProvider>
       </ThemeProvider>

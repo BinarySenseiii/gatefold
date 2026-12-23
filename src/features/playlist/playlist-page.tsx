@@ -1,15 +1,6 @@
 'use client';
 
-import {
-  Copy,
-  GripVertical,
-  Link2,
-  LogOut,
-  MoreHorizontal,
-  Pencil,
-  Trash2,
-  UserRoundPlus,
-} from 'lucide-react';
+import { Copy, GripVertical, Link2, LogOut, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { Reorder, useDragControls } from 'motion/react';
 import Link from 'next/link';
 import { useEffect, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
@@ -26,10 +17,11 @@ import { Dropdown, MenuItem, MenuLine } from '@/ui/menu';
 import { SignInPanel } from '../auth/sign-in-panel';
 import { useEdits, useLibrary, useListener } from '../library/library-provider';
 import { Missing, OutOfReach, allOutOfReach } from '../music/missing';
+import { songType } from '../music/song-type';
 import { TrackRow } from '../music/track-list';
 import { copyLink } from '../music/track-menu';
 import { DeleteDialog, EditDialog, LeaveDialog } from './dialogs';
-import { CORNER, PlaylistFrame, sourceFor } from './frame';
+import { PlaylistFrame, sourceFor } from './frame';
 import { ShareDialog } from './share-dialog';
 import { SmartPage } from './smart-page';
 
@@ -106,6 +98,7 @@ function Open({ playlist }: { playlist: Playlist }) {
   const found = useTracks(playlist.items.map((item) => item.ref));
   const rows = items.map((item) => ({ item, standing: found.of(item.ref) }));
   const tracks = rows.flatMap(({ standing }) => (standing.is === 'here' ? standing.item : []));
+  const type = songType(tracks);
   const source = sourceFor(playlist);
   const path = `/playlist/${playlist.id}`;
   const play = (track: Track) => getPlayback().play(tracks, { at: tracks.indexOf(track), source });
@@ -139,8 +132,8 @@ function Open({ playlist }: { playlist: Playlist }) {
   }
 
   return (
-    <article className="gutter pt-6 md:pt-10">
-      <div className="max-w-[72rem]">
+    <article className="gutter">
+      <div>
         <PlaylistFrame
           playlist={playlist}
           refs={playlist.items.map((item) => item.ref)}
@@ -149,7 +142,7 @@ function Open({ playlist }: { playlist: Playlist }) {
             may.editTracks ? (
               <Dropdown
                 trigger={
-                  <IconButton label="More for this playlist" tip={false} className={CORNER}>
+                  <IconButton label="More for this playlist" tip={false}>
                     <MoreHorizontal className="size-5" />
                   </IconButton>
                 }
@@ -180,26 +173,19 @@ function Open({ playlist }: { playlist: Playlist }) {
                 )}
               </Dropdown>
             ) : (
-              <IconButton label="Copy link" className={CORNER} onClick={() => void copyLink(path)}>
+              <IconButton label="Copy link" onClick={() => void copyLink(path)}>
                 <Link2 className="size-5" />
               </IconButton>
             )
           }
           actions={
             may.share ? (
-              <Button
-                variant="outline"
-                size="lg"
-                className="px-5!"
-                onClick={() => setDialog('share')}
-              >
-                <UserRoundPlus className="size-4.5" />
+              <Button variant="outline" size="lg" onClick={() => setDialog('share')}>
                 Share
               </Button>
             ) : (
               !may.editTracks && (
-                <Button variant="outline" size="lg" className="px-5!" onClick={copy}>
-                  <Copy className="size-4.5" />
+                <Button variant="outline" size="lg" onClick={copy}>
                   {seen.copy.label}
                 </Button>
               )
@@ -207,9 +193,9 @@ function Open({ playlist }: { playlist: Playlist }) {
           }
         >
           {playlist.description && (
-            <p className="mt-4 max-w-md whitespace-pre-line text-dust">{playlist.description}</p>
+            <p className="max-w-xl text-lg whitespace-pre-line">{playlist.description}</p>
           )}
-          {seen.byline && <p className="mt-4 text-lg">{seen.byline}</p>}
+          {seen.byline && <p className="mt-2 text-lg text-dust">{seen.byline}</p>}
         </PlaylistFrame>
 
         <div className="mt-10">
@@ -243,7 +229,8 @@ function Open({ playlist }: { playlist: Playlist }) {
                       <TrackRow
                         track={standing.item}
                         index={index}
-                        plays
+                        art={false}
+                        wide={{ size: type.size, width: type.widthOf(standing.item) }}
                         onPlay={() => play(standing.item)}
                       />
                     </li>
@@ -267,7 +254,8 @@ function Open({ playlist }: { playlist: Playlist }) {
                     <TrackRow
                       track={standing.item}
                       index={index}
-                      plays
+                      art={false}
+                      wide={{ size: type.size, width: type.widthOf(standing.item) }}
                       note={seen.credit(item)}
                       onPlay={() => play(standing.item)}
                       edits={{
@@ -339,7 +327,7 @@ function Row({
       dragControls={controls}
       onDragEnd={onDrop}
       whileDrag={{ backgroundColor: 'var(--lift)', zIndex: 2 }}
-      className="relative flex items-center rounded-cut"
+      className="relative flex items-center"
     >
       <Button
         variant="ghost"

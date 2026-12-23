@@ -1,8 +1,7 @@
 'use client';
 
-import { UserCheck, UserPlus } from 'lucide-react';
 import Link from 'next/link';
-import { refPath, type ArtistSummary, type Ref } from '@/modules/catalog';
+import { refPath, type ArtistSummary, type Ref, type Track } from '@/modules/catalog';
 import { Button } from '@/components/ui/button';
 import { Cover } from '@/ui/cover';
 import { shortNumber } from '@/ui/format';
@@ -19,7 +18,6 @@ export function FollowButton({
 }) {
   const following = useSaved('artist', artistRef);
   const { toggleSaved } = useEdits();
-  const Icon = following ? UserCheck : UserPlus;
   return (
     <Button
       variant="outline"
@@ -27,7 +25,6 @@ export function FollowButton({
       aria-pressed={following}
       onClick={() => void toggleSaved('artist', artistRef, name)}
     >
-      <Icon className="size-4" />
       {following ? 'Following' : 'Follow'}
     </Button>
   );
@@ -35,29 +32,37 @@ export function FollowButton({
 
 export function ArtistRow({ artists }: { artists: ArtistSummary[] }) {
   return (
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-6 gap-y-8">
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-x-8 gap-y-3">
       {artists.map((artist) => (
         <li key={artist.ref} className="min-w-0">
-          <Link href={refPath('artist', artist.ref)} className="group block">
-            <span className="block overflow-hidden rounded-press">
-              <Cover
-                artwork={artist.image}
-                title={artist.name}
-                sizes="180px"
-                className="transition-transform duration-500 ease-out-soft group-hover:scale-105"
-              />
+          <Link href={refPath('artist', artist.ref)} className="group flex items-center gap-4">
+            <span className="block size-24 shrink-0 transition-[scale] duration-500 ease-out-soft lozenge group-hover:scale-110">
+              <Cover artwork={artist.image} title={artist.name} sizes="96px" />
             </span>
-            <span className="mt-3 block truncate font-medium group-hover:text-label">
-              {artist.name}
+            <span className="min-w-0">
+              <span className="wide block truncate pb-[0.08em] spine text-2xl">{artist.name}</span>
+              {artist.followers !== null && (
+                <span className="block text-sm text-dust figures">
+                  {shortNumber(artist.followers)} followers
+                </span>
+              )}
             </span>
-            {artist.followers !== null && (
-              <span className="block text-sm text-dust figures">
-                {shortNumber(artist.followers)} followers
-              </span>
-            )}
           </Link>
         </li>
       ))}
     </ul>
+  );
+}
+
+export function ArtistLink({ track, onClick }: { track: Track; onClick?: () => void }) {
+  if (!track.artist.ref) return track.artist.name;
+  return (
+    <Link
+      href={refPath('artist', track.artist.ref)}
+      onClick={onClick}
+      className="hover:text-label hover:underline"
+    >
+      {track.artist.name}
+    </Link>
   );
 }

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { choose, expectPlaying, openAs, position, row, saving } from './helpers';
+import { choose, expectPlaying, openAs, openPlaylists, position, row, saving } from './helpers';
 
 test('chooses tastes, and the home page follows them', async ({ page }) => {
   await openAs(page, '/home');
@@ -53,7 +53,7 @@ test('builds a playlist, reorders it, and keeps the order', async ({ page }) => 
   for (const title of ['Tarn', 'Cairn'])
     await saving(page, () => choose(page, title, 'Add to playlist', 'Walking home'));
 
-  await page.getByRole('link', { name: 'Walking home' }).click();
+  await (await openPlaylists(page)).getByRole('link', { name: 'Walking home' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Walking home');
   const order = async () =>
     await page
@@ -64,6 +64,9 @@ test('builds a playlist, reorders it, and keeps the order', async ({ page }) => 
   await saving(page, () => page.getByRole('button', { name: /^Move Cairn/ }).press('ArrowUp'));
   await expect.poll(order).toEqual(['Move Ridge', 'Move Cairn', 'Move Tarn']);
 
+  await page
+    .getByRole('button', { name: /^Move Cairn/ })
+    .evaluate((grip) => grip.scrollIntoView({ block: 'center' }));
   await page.waitForTimeout(600);
   const from = await page.getByRole('button', { name: /^Move Tarn/ }).boundingBox();
   const to = await page.getByRole('button', { name: /^Move Ridge/ }).boundingBox();

@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { LoaderCircle, Pause, Play, Shuffle } from 'lucide-react';
+import { LoaderCircle, Pause, Play } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { Track } from '@/modules/catalog';
@@ -65,7 +65,6 @@ export function ShuffleAll({
       disabled={tracks.length < 2}
       onClick={() => getPlayback().play(tracks, { shuffle: true, source })}
     >
-      <Shuffle className="size-4" />
       Shuffle
     </Button>
   );
@@ -107,13 +106,17 @@ export function PlayAlbum({
   const Icon = loading ? LoaderCircle : playing ? Pause : Play;
   return (
     <Button
+      variant="plain"
       size="none"
       onClick={() => void press()}
       aria-label={`${playing ? 'Pause' : 'Play'} ${title}`}
-      className={cn('size-12 hover:scale-105 active:scale-95', className)}
+      className={cn(
+        'gem size-14 shrink-0! justify-center! text-room [--gem:var(--ink)] active:scale-95',
+        className,
+      )}
     >
       <Swap shown={loading ? 'loading' : playing ? 'pause' : 'play'}>
-        <Icon className={cn('size-5', loading ? 'animate-spin' : 'fill-current')} />
+        <Icon className={cn('size-5.5', loading ? 'animate-spin' : 'fill-current')} />
       </Swap>
     </Button>
   );

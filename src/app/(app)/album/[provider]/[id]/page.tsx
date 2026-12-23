@@ -44,18 +44,16 @@ export default async function AlbumPage({ params }: Props) {
     : [];
 
   return (
-    <article className="gutter pt-6 md:pt-10">
+    <article className="gutter">
       <AlbumGatefold album={album} />
-      <div className="mt-10 grid max-w-[72rem] gap-x-14 gap-y-12 lg:grid-cols-[1fr_19rem]">
+      <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-12 @6xl:grid-cols-[minmax(0,1fr)_16rem]">
         <div>
           {album.tracks.length > 0 ? (
             <TrackList
               tracks={album.tracks}
               source={{ label: album.title, key: `album:${album.ref}` }}
               art={false}
-              numbered
               hideArtist={album.artist.name}
-              plays
             />
           ) : (
             <Empty title="Nothing here can be streamed">
@@ -64,14 +62,14 @@ export default async function AlbumPage({ params }: Props) {
             </Empty>
           )}
           {album.withheld > 0 && album.tracks.length > 0 && (
-            <p className="mt-4 text-sm text-dust">
+            <p className="mt-4 text-dust">
               {count(album.withheld, 'more track')} on this album{' '}
               {album.withheld === 1 ? 'is' : 'are'} sold or restricted by the artist, so{' '}
               {album.withheld === 1 ? 'it is' : 'they are'} not listed.
             </p>
           )}
         </div>
-        <aside aria-label="Liner notes" className="space-y-7 text-sm lg:pt-4">
+        <aside aria-label="Liner notes" className="max-w-2xl space-y-7 @6xl:pt-4">
           {album.notes && <p className="whitespace-pre-line text-dust">{album.notes}</p>}
           <dl className="space-y-4">
             <Note term="Licence">
@@ -80,7 +78,7 @@ export default async function AlbumPage({ params }: Props) {
                   href={album.licence.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline decoration-dust underline-offset-3 hover:decoration-label"
+                  className="underline underline-offset-4"
                 >
                   {album.licence.label}
                 </a>
@@ -93,7 +91,7 @@ export default async function AlbumPage({ params }: Props) {
                 href={album.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline decoration-dust underline-offset-3 hover:decoration-label"
+                className="underline underline-offset-4"
               >
                 {sourceOf(album.ref).name}
               </a>
@@ -103,7 +101,7 @@ export default async function AlbumPage({ params }: Props) {
         </aside>
       </div>
       {more.length > 0 && (
-        <div className="-mx-[clamp(1.125rem,3.4vw,3rem)]">
+        <div className="bleed">
           <Section title={`More from ${album.artist.name}`}>
             <SleeveShelf albums={more} />
           </Section>

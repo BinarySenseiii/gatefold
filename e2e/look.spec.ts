@@ -5,21 +5,21 @@ import { player, position } from './helpers';
 const theme = (page: Page) =>
   page.evaluate(() => (document.documentElement.classList.contains('dark') ? 'dark' : 'light'));
 const wall = (page: Page) =>
-  page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  page.evaluate(() => getComputedStyle(document.querySelector('[data-leaf]')!).backgroundColor);
 
-test('the theme is dark until changed, and stays changed', async ({ page }) => {
+test('the theme is light until changed, and stays changed', async ({ page }) => {
   await page.goto('/home');
-  expect(await theme(page)).toBe('dark');
-  const night = await wall(page);
-  await page.getByRole('button', { name: 'Theme' }).click();
-  await page.getByRole('menuitemradio', { name: 'Light' }).click();
-  await expect.poll(() => theme(page)).toBe('light');
-  expect(await wall(page)).not.toBe(night);
-  await page.reload();
   expect(await theme(page)).toBe('light');
+  const day = await wall(page);
+  await page.getByRole('button', { name: 'Theme' }).click();
+  await page.getByRole('menuitemradio', { name: 'Dark' }).click();
+  await expect.poll(() => theme(page)).toBe('dark');
+  expect(await wall(page)).not.toBe(day);
+  await page.reload();
+  expect(await theme(page)).toBe('dark');
 
   await page.goto('/settings');
-  await expect(page.getByRole('radio', { name: 'Light' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
   await page.getByRole('radio', { name: 'Match my device' }).click();
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect.poll(() => theme(page)).toBe('dark');
@@ -29,7 +29,7 @@ test('the theme is dark until changed, and stays changed', async ({ page }) => {
 
 test('the saved theme is there before anything is drawn', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('gatefold-theme', 'light');
+    localStorage.setItem('gatefold-theme', 'dark');
     const seen: string[] = [];
     Object.assign(window, { seen });
     const look = () => {
@@ -41,30 +41,39 @@ test('the saved theme is there before anything is drawn', async ({ page }) => {
   await page.goto('/home');
   const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen);
   expect(seen.length).toBeGreaterThan(0);
-  expect(seen.every((names) => names.split(' ').includes('light'))).toBe(true);
+  expect(seen.every((names) => names.split(' ').includes('dark'))).toBe(true);
 });
 
-async function watchCurtain(page: Page) {
+async function watchPages(page: Page) {
   await page.addInitScript(() => {
-    const drawn: string[] = [];
-    Object.assign(window, { drawn });
+    const turned: string[] = [];
+    Object.assign(window, { turned });
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
       const part = typeof options === 'object' ? options?.pseudoElement : undefined;
-      if (part && frames && 'clipPath' in frames) drawn.push(part);
+      const [first, last] = Array.isArray(frames) ? [frames[0], frames.at(-1)] : [];
+      if (part && first?.transform)
+        turned.push(
+          `${part} ${String(first.transform) < String(last!.transform) ? 'away' : 'back'}`,
+        );
       return animate.call(this, frames, options);
     };
   });
-  return () => page.evaluate(() => (window as unknown as { drawn: string[] }).drawn);
+  return () => page.evaluate(() => (window as unknown as { turned: string[] }).turned);
 }
 
-test('a curtain is drawn between pages, and never holds anyone up', async ({ page }) => {
-  const drawn = await watchCurtain(page);
+test('pages turn, and never hold anyone up', async ({ page }) => {
+  const turned = await watchPages(page);
   await page.goto('/home');
   const menu = page.getByRole('navigation', { name: 'Main' });
   await menu.getByRole('link', { name: 'Explore' }).click();
   await expect(page).toHaveURL(/explore/);
-  await expect.poll(drawn).toEqual(['::view-transition-old(root)', '::view-transition-new(root)']);
+  await expect.poll(turned).toEqual(['::view-transition-old(root) away']);
+  await menu.getByRole('link', { name: 'Home' }).click();
+  await expect(page).toHaveURL(/home/);
+  await expect
+    .poll(turned)
+    .toEqual(['::view-transition-old(root) away', '::view-transition-new(root) back']);
 
   await menu.getByRole('link', { name: 'Library' }).click();
   await menu.getByRole('link', { name: 'Search' }).click();
@@ -72,22 +81,22 @@ test('a curtain is drawn between pages, and never holds anyone up', async ({ pag
   await expect(page).toHaveURL(/home/);
   await expect(page.getByRole('heading', { name: 'Trending this week' })).toBeVisible();
 
-  const before = (await drawn()).length;
+  const before = (await turned()).length;
   await page.goBack();
   await expect(page).toHaveURL(/search/);
-  expect(await drawn()).toHaveLength(before);
+  expect(await turned()).toHaveLength(before);
 });
 
-test('nothing is drawn for people who asked for less motion', async ({ page }) => {
+test('pages do not turn for people who asked for less motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const drawn = await watchCurtain(page);
+  const turned = await watchPages(page);
   await page.goto('/home');
   await page
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Explore' })
     .click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Explore');
-  expect(await drawn()).toEqual([]);
+  expect(await turned()).toEqual([]);
 });
 
 test('the sound card changes the same settings, and closes to where it came from', async ({
@@ -125,7 +134,7 @@ test('dragging through a song lands where it was let go', async ({ page }) => {
   const bar = player(page).locator('[data-slot=slider]').first();
   await expect.poll(() => position(page)).toBeGreaterThan(0);
   const box = (await bar.boundingBox())!;
-  await page.mouse.move(box.x + 10, box.y + box.height / 2);
+  await page.mouse.move(box.x + box.width / 2, box.y + 10);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
   const half = await position(page);

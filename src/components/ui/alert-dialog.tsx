@@ -36,7 +36,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
-      className={cn('text-xl spine', className)}
+      className={cn('pr-6 spine text-2xl', className)}
       {...props}
     />
   );
@@ -49,7 +49,7 @@ function AlertDialogDescription({
   return (
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
-      className={cn('mt-2 text-sm text-dust', className)}
+      className={cn('mt-3 text-dust', className)}
       {...props}
     />
   );

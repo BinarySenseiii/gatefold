@@ -21,3 +21,5 @@ export const useMounted = () =>
     () => true,
     () => false,
   );
+
+export const useWide = () => useMedia('(min-width: 56rem)');

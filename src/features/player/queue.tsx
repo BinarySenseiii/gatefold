@@ -38,15 +38,17 @@ export function QueueView() {
 
   return (
     <div className="px-3 pb-8">
-      <div className="flex items-center gap-3 rounded-cut bg-ink/6 p-2">
+      <div className="flex items-center gap-3 bg-ink/6 p-2">
         <Cover
           artwork={current.track.artwork}
           title={current.track.title}
           sizes="48px"
-          className="w-12! rounded-cut"
+          className="w-12!"
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium text-label">{current.track.title}</p>
+          <p className="truncate pb-[0.08em] spine text-lg leading-tight text-label">
+            {current.track.title}
+          </p>
           <p className="truncate text-sm text-dust">{current.track.artist.name}</p>
         </div>
         <Levels paused={paused} className="mr-2" />
@@ -111,7 +113,7 @@ function QueueRow({
       exit={{ opacity: 0, height: 0 }}
       transition={{ duration: 0.2 }}
       whileDrag={{ backgroundColor: 'var(--lift)', zIndex: 2 }}
-      className="group relative flex h-14 items-center gap-3 rounded-cut px-2 hover:bg-ink/6"
+      className="group relative flex h-14 items-center gap-3 px-2 hover:bg-ink/6"
     >
       <Button
         variant="plain"
@@ -124,10 +126,12 @@ function QueueRow({
           artwork={track.artwork}
           title={track.title}
           sizes="40px"
-          className="w-10! shrink-0 rounded-cut"
+          className="w-10! shrink-0"
         />
         <span className="min-w-0">
-          <span className="block truncate text-sm font-medium">{track.title}</span>
+          <span className="block truncate pb-[0.08em] spine text-lg leading-tight">
+            {track.title}
+          </span>
           <span className="block truncate text-sm text-dust">{track.artist.name}</span>
         </span>
       </Button>

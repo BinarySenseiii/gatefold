@@ -129,30 +129,42 @@ One list says what each command is called, its key, when it applies and what it 
 
 **Two layers.** `src/components/ui` holds shadcn/ui components, drawn in our colours and corners. `components.json` points there, so `npx shadcn add` puts new ones beside them. `src/ui` holds what we build from those: a `Dialog` with a title, one set of menu items for both kinds of menu, a `Pick` that can sit inside a sentence. Screens use either, and do not style a bare `<button>` or `<select>`.
 
-**Two rooms.** Every colour is a token in `globals.css`, named for what it is in a record shop: `room`, `sleeve`, `ink`, `dust`, and `label` for the one accent, ivory at night and brass by day. The shadcn names (`background`, `primary` and so on) point at the same tokens. Anything printed over artwork uses `chalk` or `paper`, which do not change. The theme is kept in the browser by `next-themes` and set before the first paint. Dark is the default.
+**One folded sheet.** The whole app is a sheet of paper with one fold. The page you are reading lies on the left leaf, the song lies on the right one, and the song runs down the fold between them. Opening the player turns the page over that fold. On a phone the fold runs across, above the player.
 
-**The only other colour comes off a sleeve.** At night it lights the room. By day it tints the wall with `mix-blend-mode: color`, which keeps the wall's own lightness, so text stays readable whatever is playing.
+| Part                                       | Where                                            |
+| ------------------------------------------ | ------------------------------------------------ |
+| The two leaves, and where the fold is      | `src/features/shell/fold.tsx` and `stage.tsx`    |
+| The four corners, the name and `Playlists` | `src/features/shell/nav.tsx`                     |
+| Seek bar and controls on the fold          | `src/features/player/dock.tsx`, `scrubber.tsx`   |
+| The listening view                         | `src/features/player/full-player.tsx`            |
+| The sheet for pages outside the app        | `src/features/shell/open-sheet.tsx`, `landing/*` |
+
+**Every song has its own wings.** `src/ui/wings/shape.ts` turns a reference such as `audius:123` into the same pair of wings every time, with no image and nothing stored. `drawWings` draws them open as far as the song has played, so the drawing is the progress bar. `Wings` is a still one for lists, drawn once when it comes into view. `LiveWings` is the moving one: it listens to the sound, runs at 31 frames a second, draws more simply where that is too much, and stops when nothing changes.
+
+**Every song brings its own colours.** `src/ui/wings/worlds.ts` holds ten pairs of colours, and a song always gets the same pair. `World` puts them on `<html>` as `--deep`, `--back`, `--page`, `--night` and `--mark`, and every other colour is mixed from those five in `globals.css`: `room`, `sleeve`, `ink`, `dust`, `label` and the shadcn names. `on-page` and `on-deep` say which leaf an element is printed on. A test holds every pair to a contrast of at least 4.5. When nothing plays, the page can lend its own colours with `LightFrom`.
+
+**Light and dark.** Light prints the page in the pair's pale colour, dark in its night colour. Light is the default. The theme and the last colours are kept in the browser and set before the first paint.
+
+**Type that folds.** Anybody can be anything from half to one and a half times its normal width. `Folded` narrows a heading letter by letter toward the fold, `songType` sets the titles of an album or playlist as wide as the songs are long, and names widen under the pointer. A heading keeps its plain text as its label, so a screen reader reads it as words.
 
 ### Movement
 
-| What                          | Where                          | What it tells you                             |
-| ----------------------------- | ------------------------------ | --------------------------------------------- |
-| The curtain between pages     | `src/ui/curtain`               | Which way you went: along the menu, in or out |
-| A sleeve flying to its page   | `ViewTransition` in `sleeve`   | It is the same record                         |
-| The sleeve in the bar growing | `layoutId` in `dock`           | The full player is the bar, picked up         |
-| The record on the seek bar    | `src/features/player/scrubber` | Where you will land                           |
-| The card out of a button      | `src/ui/fluid`                 | Where it came from, and where it will go back |
-| Marks that slide              | `Choices`, `Underline`, menu   | What was picked before, and what is now       |
+| What                           | Where                        | What it tells you                             |
+| ------------------------------ | ---------------------------- | --------------------------------------------- |
+| The page turning between pages | `src/ui/turn`                | Which way you went: on, or back               |
+| The page turning over the fold | `PageLeaf` in `shell/fold`   | The player was underneath all along           |
+| The wings opening              | `src/ui/wings/live`          | How far the song is, and how it sounds        |
+| A sleeve flying to its page    | `ViewTransition` in `sleeve` | It is the same record                         |
+| A record coming off the shelf  | `src/features/music/shelf`   | Which one you are pointing at                 |
+| The card out of a button       | `src/ui/fluid`               | Where it came from, and where it will go back |
 
-- **The curtain costs no time.** It is a view transition, so the next page is already rendered when it starts. `shape.ts` works out the hems and is tested without a browser. Parts marked `data-frame` stand still. Any press or key finishes it at once, and Back and Forward skip it.
+- **Turning a page costs no time.** It is a view transition, so the next page is already rendered when it starts. `turn.ts` works out the frames and is tested without a browser. The controls on the fold have their own `viewTransitionName` and stand still. Any press or key finishes it at once, and Back and Forward skip it.
 - `<html>` carries `view-transition-name: root` in its own style. Without that, React leaves the page itself out of the transition.
-- People who ask for less motion get none of it.
-
-The curtain, the seek bar and the card were inspired by Motion's Curtains and by Aceternity's Preview Slider and Fluid Notch. Those are paid components, so none of their code is here: these are our own.
+- People who ask for less motion get none of it: the wings hold still and pages change at once.
 
 ## The 3D crate
 
-Three.js loads on its own, after the page is usable, and only where WebGL works, motion is welcome and data saving is off. A CSS crate is already on screen and stays if anything fails. The scene draws on demand, so a still crate costs nothing.
+Three.js loads on its own, after the page is usable, and only where WebGL works, motion is welcome and data saving is off. A CSS crate is already on screen and stays if anything fails. The record at the front lends its colours to the whole page. The scene draws on demand, so a still crate costs nothing.
 
 Archive artwork cannot be read across origins, so only Audius sleeves go in the crate.
 

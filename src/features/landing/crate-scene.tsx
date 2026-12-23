@@ -21,47 +21,33 @@ const FALLEN = 2.6;
 const HEIGHT = 3.35;
 
 type SceneProps = {
-  day: boolean;
+  room: string;
   sleeves: CrateSleeve[];
   index: number;
   onPick: (index: number) => void;
   onReady: () => void;
 };
 
-const NIGHT = {
-  room: '#090909',
-  floor: '#1a1917',
-  card: '#a8a297',
-  ambient: 0.5,
-  lamp: 150,
-  fill: 0.7,
-  glow: 7,
+const light = {
+  card: '#d8cfc4',
+  ambient: 1.05,
+  lamp: 130,
+  fill: 0.9,
+  glow: 5,
   fog: [7.4, 11.5],
-} as const;
-const DAY = {
-  room: '#eceded',
-  floor: '#dfe0df',
-  card: '#f4f3ef',
-  ambient: 1.5,
-  lamp: 110,
-  fill: 1.1,
-  glow: 2.5,
-  fog: [7.6, 11],
 } as const;
 
 export default function CrateScene(props: SceneProps) {
-  const light = props.day ? DAY : NIGHT;
   return (
     <Canvas
       frameloop="demand"
       dpr={[1, 1.75]}
       shadows="percentage"
       camera={{ fov: 30, position: [0, HEIGHT, 6.6], near: 0.1, far: 30 }}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       aria-hidden
     >
-      <color attach="background" args={[light.room]} />
-      <fog attach="fog" args={[light.room, ...light.fog]} />
+      <fog attach="fog" args={[props.room, ...light.fog]} />
       <Crate {...props} />
     </Canvas>
   );
@@ -83,8 +69,7 @@ function averageColour(texture: Texture): Color {
   }
 }
 
-function Crate({ sleeves, index, onPick, onReady, day }: SceneProps) {
-  const light = day ? DAY : NIGHT;
+function Crate({ sleeves, index, onPick, onReady, room }: SceneProps) {
   const invalidate = useThree((state) => state.invalidate);
   const size = useThree((state) => state.size);
   const at = useRef(0);
@@ -137,7 +122,7 @@ function Crate({ sleeves, index, onPick, onReady, day }: SceneProps) {
     return () => window.removeEventListener('pointermove', move);
   }, [invalidate]);
 
-  useEffect(() => invalidate(), [index, textures, size, day, invalidate]);
+  useEffect(() => invalidate(), [index, textures, size, room, invalidate]);
 
   useFrame(({ camera }, rawDelta) => {
     const delta = Math.min(rawDelta, 1 / 20);
@@ -203,7 +188,7 @@ function Crate({ sleeves, index, onPick, onReady, day }: SceneProps) {
       />
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[30, 30]} />
-        <meshStandardMaterial color={light.floor} roughness={0.72} metalness={0.1} />
+        <shadowMaterial transparent opacity={0.42} />
       </mesh>
       {sleeves.map((sleeve, i) => (
         <group

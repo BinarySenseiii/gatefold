@@ -1,6 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { choose, expectPlaying, fillSignIn, newEmail, openAs, row, saving } from './helpers';
+import {
+  choose,
+  expectPlaying,
+  fillSignIn,
+  newEmail,
+  openAs,
+  openPlaylists,
+  row,
+  saving,
+} from './helpers';
 
 test.skip(!process.env.TEST_DATABASE_URL, 'Sharing needs a database');
 
@@ -24,7 +33,7 @@ async function makePlaylist(page: Page, name: string, album: string, tracks: str
   await page.getByLabel('Name').fill(name);
   await page.getByRole('button', { name: 'Create playlist' }).click();
   for (const title of rest) await saving(page, () => choose(page, title, 'Add to playlist', name));
-  await page.getByRole('link', { name }).first().click();
+  await (await openPlaylists(page)).getByRole('link', { name }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
   await expect.poll(() => titles(page)).toEqual(tracks);
   return { email, path: new URL(page.url()).pathname };

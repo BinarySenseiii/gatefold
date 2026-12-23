@@ -24,6 +24,23 @@ test('nothing invisible can be tapped in a track row', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Like Ridge' })).toHaveCount(0);
 });
 
+test('the first tap takes a record off the shelf, the second opens it', async ({ page }) => {
+  await page.goto('/home');
+  const shelf = page
+    .locator('section', { has: page.getByRole('heading', { name: 'Fresh sleeves' }) })
+    .getByRole('list');
+  await expect.poll(() => shelf.evaluate((list) => list.scrollLeft)).toBeGreaterThan(0);
+  const next = shelf.getByRole('link').nth(3);
+  const name = (await next.getAttribute('aria-label'))!;
+  const title = name.slice(0, name.lastIndexOf(' by '));
+  await next.tap();
+  await expect(shelf.getByRole('button', { name: `Play ${title}` })).toBeVisible();
+  await expect(page).toHaveURL(/home/);
+  await expect(next).toBeInViewport({ ratio: 0.98 });
+  await next.tap();
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+});
+
 for (const path of [
   '/',
   '/home',

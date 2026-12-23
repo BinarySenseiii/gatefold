@@ -8,7 +8,7 @@ test('a search can be shared, reloaded and gone back to', async ({ page }) => {
   await pick(page, 'Sort', 'Most played');
   await expect(page).toHaveURL(/q=ridge&length=middle&sort=popular|sort=popular/);
   await page.reload();
-  await expect(page.getByRole('combobox', { name: 'Sort' })).toContainText('Most played');
+  await expect(page.getByRole('combobox', { name: 'Sort' })).toContainText('the most played');
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page).not.toHaveURL(/length/);
   await expect(page).toHaveURL(/q=ridge/);
@@ -46,6 +46,6 @@ test('the library opens the way its address says, and Back returns to it', async
 
 test('an address that makes no sense opens the plain page', async ({ page }) => {
   await page.goto('/search?q=ridge&sort=sideways&genre=nonsense');
-  await expect(page.getByRole('combobox', { name: 'Sort' })).toContainText('Best match');
+  await expect(page.getByRole('combobox', { name: 'Sort' })).toContainText('the best matches');
   await expect(page.getByRole('button', { name: /^Play Ridge by/ })).toBeVisible();
 });

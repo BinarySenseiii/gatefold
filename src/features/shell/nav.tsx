@@ -1,130 +1,206 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import {
-  Compass,
-  House,
-  Library,
-  ListFilter,
-  Plus,
-  Search,
-  Settings,
-  UserRound,
-  UsersRound,
-} from 'lucide-react';
+import { ListFilter, Settings, UsersRound } from 'lucide-react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@/components/ui/popover';
+import { menuSurface } from '@/components/ui/surface';
 import { seenBy, type Playlist } from '@/modules/library';
-import { IconButton } from '@/ui/icon-button';
-import { Logo } from '@/ui/logo';
+import { Letters } from '@/ui/folded';
 import { Levels } from '../music/levels';
 import { useSourcePlaying } from '../music/play-buttons';
+import { useWide } from '@/ui/use-media';
 import { SignInLink } from '../auth/sign-in-link';
 import { useLibrary, useListener, useNewPlaylist } from '../library/library-provider';
-import { useTabs } from '../player/dock';
 import { ThemeMenu } from '../theme/theme';
+import { useFold } from './fold';
+import { useInside } from './inside';
+import { setUi, useUi } from './ui-store';
 
-const PLACES = [
-  { href: '/home', label: 'Home', icon: House, also: [] },
-  { href: '/explore', label: 'Explore', icon: Compass, also: [] },
-  { href: '/search', label: 'Search', icon: Search, also: [] },
-  { href: '/library', label: 'Library', icon: Library, also: ['/playlist'] },
-];
+const CORNERS = {
+  tl: { href: '/home', label: 'Home', also: [] },
+  tr: { href: '/explore', label: 'Explore', also: [] },
+  bl: { href: '/library', label: 'Library', also: ['/playlist'] },
+  br: { href: '/search', label: 'Search', also: [] },
+} as const;
 
-const isHere = (path: string, href: string, also: string[]) =>
+const isHere = (path: string, href: string, also: readonly string[]) =>
   [href, ...also].some((place) => path === place || path.startsWith(`${place}/`));
 
-export function Rail() {
-  const path = usePathname();
-  const playlists = useLibrary((state) => state.snapshot.playlists);
-  const { listener } = useListener();
-  const { newPlaylist } = useNewPlaylist();
-  const foot =
-    'flex h-11 items-center gap-3 rounded-cut px-3 text-sm font-medium text-dust -outline-offset-2 transition-colors hover:text-ink';
-
+function Ear({
+  corner,
+  still,
+  className,
+}: {
+  corner: keyof typeof CORNERS;
+  still?: boolean;
+  className?: string;
+}) {
+  const { href, label, also } = CORNERS[corner];
+  const here = isHere(usePathname(), href, also);
   return (
-    <div
-      data-frame="rail"
-      className="sticky top-0 hidden h-dvh w-(--rail) shrink-0 flex-col border-r border-crease/70 pb-(--player) md:flex"
+    <Link
+      href={href}
+      aria-current={here ? 'page' : undefined}
+      onClick={() => setUi({ fullPlayer: false })}
+      style={still ? { viewTransitionName: `corner-${corner}` } : undefined}
+      className={cn('ear z-45', `ear-${corner}`, className)}
     >
-      <Link href="/home" aria-label="Gatefold home" className="mx-5 mt-6 mb-7 w-fit">
-        <Logo />
-      </Link>
+      <i aria-hidden />
+      <i aria-hidden />
+      <b>{label}</b>
+    </Link>
+  );
+}
+
+export function Corners() {
+  const wide = useWide();
+  const open = useUi((state) => state.fullPlayer) && wide;
+  if (!useInside()) return null;
+  const left = open ? 'on-deep' : 'on-page';
+  return (
+    <>
+      <div
+        aria-hidden
+        className="fixed inset-x-0 top-0 z-20 h-14 bg-linear-to-b from-room from-75% to-room/0 md:hidden"
+      />
+      <div
+        aria-hidden
+        className="fixed inset-x-0 bottom-0 z-35 h-[calc(var(--corners)+var(--safe))] bg-deep md:hidden"
+      />
       <nav aria-label="Main">
-        <ul>
-          {PLACES.map(({ href, label, icon: Icon, also }) => {
-            const here = isHere(path, href, also);
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  aria-current={here ? 'page' : undefined}
-                  className={cn(
-                    'relative flex h-11 items-center gap-3.5 px-6 font-medium -outline-offset-2 transition-colors',
-                    here ? 'text-ink' : 'text-dust hover:text-ink',
-                  )}
-                >
-                  {here && (
-                    <motion.span
-                      layoutId="here"
-                      aria-hidden
-                      transition={{ type: 'spring', stiffness: 480, damping: 38 }}
-                      className="absolute inset-y-2 left-0 w-[3px] bg-label"
-                    />
-                  )}
-                  <Icon className="size-4.5" />
-                  {label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <Ear corner="tl" className={left} />
+        <Ear corner="tr" className="on-deep max-md:hidden" />
+        <Ear corner="tr" className="on-page md:hidden" />
+        <Ear corner="bl" className={cn(left, 'max-md:hidden')} />
+        <Ear corner="bl" still className="on-deep md:hidden" />
+        <Ear corner="br" still className="on-deep" />
       </nav>
+    </>
+  );
+}
 
-      <div className="mt-6 flex items-center justify-between pr-3 pl-6">
-        <h2 className="text-sm text-dust">Playlists</h2>
-        <IconButton label="New playlist" size="sm" onClick={() => newPlaylist()}>
-          <Plus className="size-4" />
-        </IconButton>
-      </div>
-      <ul className="mt-1 min-h-0 flex-1 overflow-y-auto pb-4">
-        {playlists.map((playlist) => (
-          <PlaylistLink
-            key={playlist.id}
-            playlist={playlist}
-            here={path === `/playlist/${playlist.id}`}
-          />
-        ))}
-        {!playlists.length && (
-          <li className="px-6 py-1 text-sm text-dust">
-            {listener
-              ? 'Playlists you make will be listed here.'
-              : 'Sign in to make playlists and find them here.'}
-          </li>
-        )}
-      </ul>
-
-      <div className="border-t border-crease/70 px-3 py-3">
-        {!listener && (
-          <SignInLink className={foot}>
-            <UserRound className="size-4.5" />
-            Sign in
-          </SignInLink>
-        )}
-        <div className="flex items-center">
-          <Link href="/settings" className={cn(foot, 'min-w-0 flex-1')}>
-            <Settings className="size-4.5 shrink-0" />
-            <span className="truncate">{listener ? listener.name : 'Settings'}</span>
+export function PageBands() {
+  const open = useUi((state) => state.fullPlayer);
+  const { listener } = useListener();
+  const left = useFold();
+  const half = 'font-display text-[1.35rem] leading-none font-[800] transition-colors duration-500';
+  const word = 'font-medium text-dust transition-colors hover:text-ink';
+  return (
+    <div className="max-md:hidden">
+      <div
+        inert={open}
+        className={cn('transition-opacity duration-300', open && 'opacity-0', !open && 'delay-500')}
+      >
+        <div
+          aria-hidden
+          className="pointer-events-none fixed top-0 left-0 z-20 h-(--band) w-[calc(100%-var(--leaf))] bg-linear-to-b from-room from-72% to-room/0"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none fixed bottom-0 left-0 z-20 h-(--hem) w-[calc(100%-var(--leaf))] bg-linear-to-t from-room from-72% to-room/0"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-y-0 right-(--leaf) z-20 w-24 bg-linear-to-l from-black/20 to-transparent"
+        />
+        <div className="fixed top-3.5 right-[calc(var(--leaf)+6.5rem)] z-30 flex h-10 items-center gap-1">
+          {!listener && <SignInLink className={cn(word, 'px-3')}>Sign in</SignInLink>}
+          <Link href="/settings" className={cn(word, 'max-w-40 truncate px-2')}>
+            {listener ? listener.name : 'Settings'}
           </Link>
-          <ThemeMenu align="start" />
+          <ThemeMenu />
         </div>
+        <PlaylistsMenu />
       </div>
+      <motion.div style={{ left }} className="fixed top-6 z-45 w-0">
+        <Link
+          href="/home"
+          aria-label="Gatefold home"
+          style={{ viewTransitionName: 'name-on-the-fold' }}
+          onClick={() => setUi({ fullPlayer: false })}
+          className="absolute top-0 left-0 grid w-max -translate-x-1/2 grid-cols-2 whitespace-nowrap"
+        >
+          <span className={cn(half, 'pr-1.5 text-right', open ? 'text-chalk' : 'text-ink')}>
+            <Letters text="Gate" from={135} to={56} />
+          </span>
+          <span className={cn(half, 'pl-1.5 text-chalk')}>
+            <Letters text="fold" from={56} to={135} />
+          </span>
+        </Link>
+      </motion.div>
     </div>
   );
 }
 
-function PlaylistLink({ playlist, here }: { playlist: Playlist; here: boolean }) {
+function PlaylistsMenu() {
+  const [open, setOpen] = useState(false);
+  const path = usePathname();
+  const playlists = useLibrary((state) => state.snapshot.playlists);
+  const { listener } = useListener();
+  const { newPlaylist, newSmartPlaylist } = useNewPlaylist();
+  const close = () => setOpen(false);
+  const make = (start: () => void) => () => {
+    close();
+    start();
+  };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger className="fixed bottom-3.5 left-40 z-46 flex h-11 items-center gap-1.5 px-2 font-medium text-dust transition-colors hover:text-ink data-[state=open]:text-ink">
+        Playlists
+      </PopoverTrigger>
+      <PopoverPortal>
+        <PopoverContent
+          side="top"
+          align="start"
+          aria-label="Playlists"
+          className={cn(menuSurface, 'w-80 p-5')}
+        >
+          {playlists.length > 0 ? (
+            <ul className="-mx-2 mb-3">
+              {playlists.map((playlist) => (
+                <PlaylistLink
+                  key={playlist.id}
+                  playlist={playlist}
+                  here={path === `/playlist/${playlist.id}`}
+                  onPick={close}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="mb-4 text-sm text-dust">
+              {listener
+                ? 'Playlists you make will be listed here.'
+                : 'Sign in to make playlists and find them here.'}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-x-6 gap-y-1">
+            <Button variant="outline" onClick={make(() => newPlaylist())}>
+              New playlist
+            </Button>
+            <Button variant="outline" onClick={make(newSmartPlaylist)}>
+              New smart playlist
+            </Button>
+          </div>
+        </PopoverContent>
+      </PopoverPortal>
+    </Popover>
+  );
+}
+
+function PlaylistLink({
+  playlist,
+  here,
+  onPick,
+}: {
+  playlist: Playlist;
+  here: boolean;
+  onPick: () => void;
+}) {
   const { id, title, rules } = playlist;
   const { active, playing } = useSourcePlaying(`playlist:${id}`);
   return (
@@ -132,12 +208,13 @@ function PlaylistLink({ playlist, here }: { playlist: Playlist; here: boolean })
       <Link
         href={`/playlist/${id}`}
         aria-current={here ? 'page' : undefined}
+        onClick={onPick}
         className={cn(
-          'flex h-9 items-center gap-2 px-6 text-sm -outline-offset-2 transition-colors',
-          here ? 'text-ink' : 'text-dust hover:text-ink',
+          'group flex min-h-10 items-center gap-2 px-2 spine text-lg -outline-offset-2',
+          (active || here) && 'text-label',
         )}
       >
-        <span className={cn('truncate', active && 'text-label')}>{title}</span>
+        <span className="wide truncate">{title}</span>
         {rules && <ListFilter aria-label="Smart playlist" className="size-3.5 shrink-0" />}
         {seenBy(playlist, null).madeTogether && (
           <UsersRound aria-label="Made together" className="size-3.5 shrink-0" />
@@ -148,61 +225,23 @@ function PlaylistLink({ playlist, here }: { playlist: Playlist; here: boolean })
   );
 }
 
-export function TabBar() {
-  const path = usePathname();
-  if (!useTabs()) return null;
-  return (
-    <nav
-      data-frame="tabs"
-      aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-crease/70 bg-room pb-[env(safe-area-inset-bottom)] md:hidden"
-    >
-      <ul className="grid h-(--tabs) grid-cols-4">
-        {PLACES.map(({ href, label, icon: Icon, also }) => {
-          const here = isHere(path, href, also);
-          return (
-            <li key={href}>
-              <Link
-                href={href}
-                aria-current={here ? 'page' : undefined}
-                className={cn(
-                  'flex h-full flex-col items-center justify-center gap-1 text-xs font-medium -outline-offset-2',
-                  here ? 'text-ink' : 'text-dust',
-                )}
-              >
-                <Icon className={cn('size-5', here && 'text-label')} />
-                {label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}
-
 export function PhoneTop() {
   const { listener } = useListener();
   return (
-    <div className="flex items-center justify-between gutter pt-4 md:hidden">
-      <Link href="/home" aria-label="Gatefold home">
-        <Logo />
+    <div className="flex items-center justify-end gutter md:hidden">
+      {!listener && (
+        <SignInLink className="grid h-10 place-items-center px-3 font-medium text-dust">
+          Sign in
+        </SignInLink>
+      )}
+      <ThemeMenu />
+      <Link
+        href="/settings"
+        aria-label="Settings"
+        className="grid size-10 place-items-center text-dust"
+      >
+        <Settings className="size-5" />
       </Link>
-      <div className="flex items-center">
-        {!listener && (
-          <SignInLink className="grid h-10 place-items-center px-3 text-sm font-medium text-dust">
-            Sign in
-          </SignInLink>
-        )}
-        <ThemeMenu />
-        <Link
-          href="/settings"
-          aria-label="Settings"
-          className="grid size-10 place-items-center text-dust"
-        >
-          <Settings className="size-5" />
-        </Link>
-      </div>
     </div>
   );
 }

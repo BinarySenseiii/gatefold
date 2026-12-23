@@ -1,6 +1,5 @@
 'use client';
 
-import { Download } from 'lucide-react';
 import Link from 'next/link';
 import { Fragment, useActionState, useState } from 'react';
 import { toSignUp } from '@/lib/address';
@@ -11,6 +10,7 @@ import { Kbd } from '@/components/ui/kbd';
 import { Choices } from '@/ui/choices';
 import { Confirm } from '@/ui/dialog';
 import { Field } from '@/ui/field';
+import { Folded } from '@/ui/folded';
 import { SettingRow, SwitchRow } from '@/ui/setting';
 import { SignInLink } from '../auth/sign-in-link';
 import { PickTaste } from '../home/hello';
@@ -33,14 +33,17 @@ export function SettingsPage() {
   const { listener } = useListener();
   const places = PLACES.filter(([id]) => listener || id !== 'library');
   return (
-    <div className="gutter pt-8 md:pt-12">
-      <h1 className="text-3xl spine">Settings</h1>
-      <div className="mt-10 grid gap-x-16 lg:grid-cols-[11rem_minmax(0,46rem)]">
-        <nav aria-label="Settings" className="hidden lg:block">
-          <ul className="sticky top-12 space-y-1">
+    <div className="gutter pt-4 md:pt-6">
+      <Folded text="Settings" />
+      <div className="mt-10 grid gap-x-14 @4xl:grid-cols-[10rem_minmax(0,46rem)]">
+        <nav aria-label="Settings" className="hidden @4xl:block">
+          <ul className="sticky top-28 space-y-1">
             {places.map(([id, label]) => (
               <li key={id}>
-                <a href={`#${id}`} className="block py-1.5 text-dust hover:text-ink">
+                <a
+                  href={`#${id}`}
+                  className="block py-1.5 font-semibold underline-offset-4 hover:underline"
+                >
                   {label}
                 </a>
               </li>
@@ -63,8 +66,8 @@ export function SettingsPage() {
 
 function Part({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-10">
-      <h2 className="mb-2 text-2xl spine">{title}</h2>
+    <section id={id} className="scroll-mt-28">
+      <h2 className="mb-2 spine text-3xl">{title}</h2>
       {children}
     </section>
   );
@@ -125,7 +128,7 @@ function Equalizer() {
   return (
     <Part id="equalizer" title="Equalizer">
       {!processed && (
-        <p className="mt-3 text-sm text-dust">
+        <p className="mt-3 text-dust">
           The host of the track playing now blocks audio processing, so these changes start with the
           next one.
         </p>
@@ -184,7 +187,6 @@ function LibraryData() {
     <Part id="library" title="Library">
       <SettingRow title="Take a copy" note="Everything you saved, as one JSON file.">
         <Button variant="outline" onClick={exportLibrary}>
-          <Download className="size-4" />
           Export library
         </Button>
       </SettingRow>
@@ -218,7 +220,7 @@ function AccountSection() {
           title="You are not signed in"
           note="Listening is open to everyone. Sign in to like songs, make playlists and keep your history."
         >
-          <div className="flex gap-3">
+          <div className="flex items-center gap-6">
             <SignInLink className={buttonVariants({ variant: 'outline' })}>Sign in</SignInLink>
             <Link href={toSignUp({ next: '/settings' })} className={buttonVariants()}>
               Make an account
@@ -291,11 +293,8 @@ function Keys() {
     <Part id="keys" title="Keyboard">
       <dl className="mt-3 grid gap-x-12 sm:grid-cols-2">
         {keyList().map(({ what, keys }) => (
-          <div
-            key={what}
-            className="flex items-center justify-between gap-6 border-b border-crease py-2.5"
-          >
-            <dt className="text-sm text-dust">{what}</dt>
+          <div key={what} className="flex items-center justify-between gap-6 py-2">
+            <dt>{what}</dt>
             <dd className="flex items-center gap-1.5 text-sm whitespace-nowrap text-dust">
               {keys.map((together, index) => (
                 <Fragment key={together.join()}>

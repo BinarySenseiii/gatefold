@@ -1,146 +1,71 @@
 'use client';
 
-import {
-  AnimatePresence,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-  useTransform,
-  useVelocity,
-} from 'motion/react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Slider } from '@/components/ui/slider';
 import { cn } from '@/lib/utils';
-import { getPlayback, useClock, useCurrentTrack } from '@/modules/playback/react';
-import { Cover } from '@/ui/cover';
+import { getPlayback, useClock } from '@/modules/playback/react';
 import { clockTime } from '@/ui/format';
-import { useMedia } from '@/ui/use-media';
 
-export function Scrubber({ stacked }: { stacked?: boolean }) {
+export function useSeek() {
   const { position, duration } = useClock((clock) => clock);
   const [held, setHeld] = useState<number | null>(null);
-  const [over, setOver] = useState(false);
-  const pointer = useMedia('(hover: hover)');
   const shown = held ?? position;
-  const length = Math.max(1, duration);
-  const up = held !== null || (stacked === true && over && pointer);
-
-  const slider = (
-    <Slider
-      label="Position"
-      value={[Math.min(shown, duration)]}
-      max={length}
-      step={1}
-      valueText={`${clockTime(shown)} of ${clockTime(duration)}`}
-      onValueChange={([next]) => next !== undefined && setHeld(next)}
-      onValueCommit={([next]) => {
+  return {
+    shown,
+    duration,
+    slider: {
+      label: 'Position',
+      value: [Math.min(shown, duration)],
+      max: Math.max(1, duration),
+      step: 1,
+      valueText: `${clockTime(shown)} of ${clockTime(duration)}`,
+      onValueChange: ([next]: number[]) => next !== undefined && setHeld(next),
+      onValueCommit: ([next]: number[]) => {
         if (next !== undefined) getPlayback().seek(next);
         setHeld(null);
-      }}
-      onPointerEnter={() => setOver(true)}
-      onPointerLeave={() => setOver(false)}
-    >
-      <AnimatePresence>
-        {up && <Drawn key="record" seconds={shown} share={shown / length} />}
-      </AnimatePresence>
-    </Slider>
-  );
-  const time = 'figures text-xs text-dust';
-  if (stacked) {
-    return (
-      <div>
-        {slider}
-        <div className="flex justify-between">
-          <span className={time}>{clockTime(shown)}</span>
-          <span className={time}>{clockTime(duration)}</span>
-        </div>
-      </div>
-    );
-  }
+      },
+    },
+  };
+}
+
+export function CreaseSeek({ quiet, between }: { quiet?: boolean; between?: boolean }) {
+  const { shown, duration, slider } = useSeek();
   return (
-    <div className="flex w-full items-center gap-3">
-      <span className={cn(time, 'w-10 text-right')}>{clockTime(shown)}</span>
-      {slider}
-      <span className={cn(time, 'w-10')}>{clockTime(duration)}</span>
-    </div>
+    <>
+      <Slider
+        {...slider}
+        orientation="vertical"
+        inverted
+        className="absolute! top-0 left-0 h-full! w-12! -translate-x-1/2 cursor-row-resize [&_[data-slot=slider-range]]:bg-chalk/70 [&_[data-slot=slider-track]]:w-px! [&_[data-slot=slider-track]]:bg-chalk/45"
+        thumb="size-px outline-none before:size-3.5 before:scale-100 before:bg-chalk before:shadow-[0_0_0_5px_var(--deep)] group-hover/slider:before:bg-chalk group-hover/slider:before:scale-125 focus-visible:before:shadow-[0_0_0_3px_var(--deep),0_0_0_6px_var(--page)] active:before:scale-140"
+      >
+        <span
+          className={cn(
+            'pointer-events-none absolute bg-deep px-1.5 text-[0.9375rem] leading-6 font-semibold text-chalk figures',
+            between ? 'bottom-4 left-1/2 -translate-x-1/2' : 'left-5',
+            quiet &&
+              'opacity-0 group-focus-within/slider:opacity-100 group-hover/slider:opacity-100',
+          )}
+        >
+          {clockTime(shown)}
+        </span>
+      </Slider>
+      {!quiet && (
+        <span className="absolute top-full left-3 mt-2 text-sm font-medium text-chalk figures">
+          {clockTime(duration)}
+        </span>
+      )}
+    </>
   );
 }
 
-const RISE = -52;
-const lift = { type: 'spring', stiffness: 380, damping: 22 } as const;
-
-function Drawn({ seconds, share }: { seconds: number; share: number }) {
-  const track = useCurrentTrack();
-  const still = useReducedMotion();
-  const goo = `goo-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const anchor = useRef<HTMLSpanElement>(null);
-  const across = useMotionValue(0);
-  const swing = useSpring(useTransform(useVelocity(across), [-1400, 0, 1400], [26, 0, -26]), {
-    stiffness: 260,
-    damping: 14,
-  });
-
-  useEffect(() => {
-    const width = anchor.current?.closest('[data-slot=slider]')?.clientWidth ?? 0;
-    across.set(share * width);
-  }, [share, across]);
-
-  const move = still
-    ? { initial: { opacity: 0, y: RISE }, animate: { opacity: 1, y: RISE }, exit: { opacity: 0 } }
-    : {
-        initial: { y: 0, scale: 0.12 },
-        animate: { y: RISE, scale: 1 },
-        exit: { y: 0, scale: 0.12, transition: { duration: 0.16, ease: 'easeIn' as const } },
-      };
-
+export function StripSeek() {
+  const { slider } = useSeek();
   return (
-    <motion.span
-      ref={anchor}
-      aria-hidden
-      style={{ rotate: still ? 0 : swing }}
-      className="pointer-events-none absolute bottom-1/2 left-1/2 z-10 block size-0 origin-bottom"
-    >
-      <svg className="absolute size-0">
-        <filter id={goo} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="5" />
-          <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" />
-        </filter>
-      </svg>
-      <span
-        className="absolute -bottom-3 -left-16 block h-28 w-32"
-        style={{ filter: `url(#${goo})` }}
-      >
-        <span className="absolute bottom-2 left-1/2 block h-2.5 w-9 -translate-x-1/2 rounded-press bg-label" />
-        <motion.span
-          exit={{ scaleY: 0 }}
-          initial={{ scaleY: 0 }}
-          animate={{ scaleY: 1 }}
-          transition={lift}
-          className="absolute bottom-3 left-1/2 block h-12 w-2 origin-bottom -translate-x-1/2 bg-label"
-        />
-        <motion.span
-          {...move}
-          transition={lift}
-          className="absolute bottom-0 left-[calc(50%-1.625rem)] block size-13 rounded-press bg-label"
-        />
-      </span>
-      <motion.span
-        {...move}
-        transition={lift}
-        className="absolute -bottom-3 -left-[1.625rem] block size-13 p-[3px]"
-      >
-        <motion.span
-          style={{ rotate: still ? 0 : seconds * 24 }}
-          className="relative block size-full overflow-hidden rounded-press"
-        >
-          <Cover artwork={track?.artwork ?? null} title="" sizes="52px" eager />
-          <span className="absolute inset-[38%] rounded-press bg-label" />
-        </motion.span>
-        <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 rounded-cut bg-ink px-1.5 text-xs font-medium text-room figures">
-          {clockTime(seconds)}
-        </span>
-      </motion.span>
-    </motion.span>
+    <Slider
+      {...slider}
+      className="absolute! inset-x-0 top-0 z-1 h-5! -translate-y-1/2 [&_[data-slot=slider-range]]:bg-chalk [&_[data-slot=slider-track]]:bg-chalk/25"
+      thumb="before:bg-chalk group-hover/slider:before:bg-chalk"
+    />
   );
 }

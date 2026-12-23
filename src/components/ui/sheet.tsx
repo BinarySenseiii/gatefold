@@ -20,7 +20,7 @@ function SheetContent({ className, ...props }: ComponentProps<typeof SheetPrimit
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          'fixed inset-y-0 right-0 z-60 flex w-full max-w-sm flex-col border-l border-crease bg-board shadow-pop outline-none data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=closed]:slide-out-to-right data-[state=open]:animate-in data-[state=open]:duration-350 data-[state=open]:ease-out-soft data-[state=open]:slide-in-from-right',
+          'on-deep fixed inset-y-0 right-0 z-60 flex w-full max-w-sm flex-col bg-deep shadow-pop outline-none data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=closed]:slide-out-to-right data-[state=open]:animate-in data-[state=open]:duration-350 data-[state=open]:ease-out-soft data-[state=open]:slide-in-from-right',
           className,
         )}
         {...props}
@@ -33,7 +33,7 @@ function SheetTitle({ className, ...props }: ComponentProps<typeof SheetPrimitiv
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
-      className={cn('text-xl spine', className)}
+      className={cn('spine text-xl', className)}
       {...props}
     />
   );

@@ -8,10 +8,11 @@ type SliderProps = Omit<ComponentProps<typeof SliderPrimitive.Root>, 'children'>
   label: string;
   valueText?: string;
   handle?: boolean;
+  thumb?: string;
   children?: ReactNode;
 };
 
-function Slider({ className, label, valueText, handle, children, ...props }: SliderProps) {
+function Slider({ className, label, valueText, handle, thumb, children, ...props }: SliderProps) {
   return (
     <SliderPrimitive.Root
       data-slot="slider"
@@ -35,10 +36,11 @@ function Slider({ className, label, valueText, handle, children, ...props }: Sli
         aria-label={label}
         aria-valuetext={valueText}
         className={cn(
-          'relative block rounded-press outline-offset-4 before:block before:rounded-press before:bg-ink before:transition-[scale,background-color] group-hover/slider:before:bg-label active:before:scale-125',
+          'relative block outline-offset-4 before:absolute before:top-1/2 before:left-1/2 before:block before:-translate-1/2 before:rotate-45 before:bg-ink before:transition-[scale,background-color] group-hover/slider:before:bg-label active:before:scale-125',
           handle
-            ? 'before:size-3.5'
-            : 'before:size-3 before:scale-0 group-hover/slider:before:scale-100 focus-visible:before:scale-100 [@media(hover:none)]:before:scale-100',
+            ? 'size-3.5 before:size-3.5'
+            : 'size-3 before:size-3 before:scale-0 group-hover/slider:before:scale-100 focus-visible:before:scale-100 [@media(hover:none)]:before:scale-100',
+          thumb,
         )}
       >
         {children}

@@ -21,19 +21,19 @@ export function SettingRow({
   return (
     <div
       className={cn(
-        'flex items-center justify-between gap-x-8 gap-y-3 border-crease py-5',
-        joined ? 'border-t' : 'flex-wrap border-b',
+        'flex items-center justify-between gap-x-8 gap-y-3 border-crease py-4',
+        !joined && 'flex-wrap',
       )}
     >
       <div className="max-w-md min-w-0">
         {htmlFor ? (
-          <Label htmlFor={htmlFor} className="font-medium">
+          <Label htmlFor={htmlFor} className="text-lg font-semibold">
             {title}
           </Label>
         ) : (
-          <p className="font-medium">{title}</p>
+          <p className="text-lg font-semibold">{title}</p>
         )}
-        {note && <p className="mt-0.5 text-sm text-dust">{note}</p>}
+        {note && <p className="mt-0.5 text-dust">{note}</p>}
       </div>
       {children}
     </div>

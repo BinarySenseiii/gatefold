@@ -14,14 +14,15 @@ import { toSignIn, toSignUp } from '@/lib/address';
 import { googleEnabled } from '@/modules/auth/env';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/ui/field';
+import { Folded } from '@/ui/folded';
 import { stopAsking } from './ask';
 
 const START: FormState = { status: 'idle' };
-const link = 'text-ink underline decoration-dust underline-offset-3 hover:decoration-label';
+const link = 'font-semibold text-ink underline underline-offset-4 hover:decoration-2';
 
 function Problem({ children }: { children?: ReactNode }) {
   return children ? (
-    <p role="alert" className="border-l-2 border-fault pl-4 text-fault">
+    <p role="alert" className="font-semibold text-fault">
       {children}
     </p>
   ) : null;
@@ -52,11 +53,11 @@ function Sent({
 }) {
   return (
     <div role="status">
-      <Heading className={Heading === 'h1' ? 'text-3xl spine' : 'text-2xl spine'}>{title}</Heading>
+      <Folded as={Heading} text={title} max={Heading === 'h1' ? 7 : 3} />
       <p className="mt-5 text-lg text-dust">
         {children} <span className="text-ink">{address}</span>
       </p>
-      <p className="mt-4 text-dust">
+      <p className="mt-5 text-lg">
         It can take a few minutes. Check your spam folder if it does not turn up.
       </p>
     </div>
@@ -121,7 +122,7 @@ export function SignInFields({ next, problem, onDone, onSwap }: AccountFormProps
         </Button>
       </form>
       <Google next={next} />
-      <p className="mt-8 flex flex-wrap justify-between gap-3 text-sm text-dust">
+      <p className="mt-8 flex flex-wrap justify-between gap-3 text-base">
         <Link href="/forgot-password" onClick={stopAsking} className={link}>
           Forgot your password?
         </Link>
@@ -139,8 +140,8 @@ export function SignInFields({ next, problem, onDone, onSwap }: AccountFormProps
 export function SignInForm({ note, ...props }: AccountFormProps & { note?: string }) {
   return (
     <>
-      <h1 className="text-3xl spine">Sign in</h1>
-      {note && <p className="mt-4 text-dust">{note}</p>}
+      <Folded text="Sign in" max={7} />
+      {note && <p className="mt-5 text-lg">{note}</p>}
       <div className="mt-9">
         <SignInFields {...props} />
       </div>
@@ -194,7 +195,7 @@ export function SignUpFields({ next, problem, onDone, onSwap }: AccountFormProps
         </Button>
       </form>
       <Google next={next} />
-      <p className="mt-8 text-sm text-dust">
+      <p className="mt-8 text-base">
         Already have one?{' '}
         <Swap href={toSignIn({ next })} onSwap={onSwap}>
           Sign in
@@ -207,8 +208,8 @@ export function SignUpFields({ next, problem, onDone, onSwap }: AccountFormProps
 export function SignUpForm(props: AccountFormProps) {
   return (
     <>
-      <h1 className="text-3xl spine">Make an account</h1>
-      <p className="mt-4 text-dust">Free. Like songs, make playlists and keep your history.</p>
+      <Folded text="Make an account" max={7} />
+      <p className="mt-5 text-lg">Free. Like songs, make playlists and keep your history.</p>
       <div className="mt-8">
         <SignUpFields {...props} />
       </div>
@@ -227,8 +228,8 @@ export function ForgotForm() {
   }
   return (
     <>
-      <h1 className="text-3xl spine">Reset your password</h1>
-      <p className="mt-4 text-dust">We will email you a link to choose a new one.</p>
+      <Folded text="Reset your password" max={7} />
+      <p className="mt-5 text-lg">We will email you a link to choose a new one.</p>
       <form action={action} className="mt-8 space-y-7" noValidate>
         <Problem>{state.message}</Problem>
         <Field
@@ -244,7 +245,7 @@ export function ForgotForm() {
           {pending ? 'Sending' : 'Send reset link'}
         </Button>
       </form>
-      <p className="mt-8 text-sm text-dust">
+      <p className="mt-8 text-base">
         <Link href="/sign-in" className={link}>
           Back to sign in
         </Link>
@@ -257,7 +258,7 @@ export function ResetForm() {
   const [state, action, pending] = useActionState(resetPassword, START);
   return (
     <>
-      <h1 className="text-3xl spine">Choose a new password</h1>
+      <Folded text="Choose a new password" max={7} />
       <form action={action} className="mt-9 space-y-7" noValidate>
         <Problem>{state.message}</Problem>
         <Field

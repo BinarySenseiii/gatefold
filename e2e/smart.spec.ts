@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { expectPlaying, openAs, pick, row, saving } from './helpers';
+import { expectPlaying, openAs, openPlaylists, pick, row, saving } from './helpers';
 
 async function like(page: Page, album: string, titles: string[]) {
   await page.goto(`/album/audius/${album}`);
@@ -63,7 +63,7 @@ test('a smart playlist fills itself, and follows new likes', async ({ page }) =>
 
 test('starting points fill in the rules and a name', async ({ page }) => {
   await openAs(page, '/home');
-  await page.getByRole('button', { name: 'New playlist' }).click();
+  await (await openPlaylists(page)).getByRole('button', { name: 'New playlist' }).click();
   await page.getByRole('button', { name: 'Make a smart one' }).click();
   const dialog = page.getByRole('dialog', { name: 'New smart playlist' });
   await dialog.getByRole('button', { name: 'Forgotten favourites' }).click();
@@ -87,23 +87,35 @@ test('a guest who wants a smart playlist signs in first', async ({ page }) => {
 test('the daily mix says why, stays put and can be saved', async ({ page }) => {
   await page.goto('/home');
   await expect(page.getByRole('heading', { name: 'Trending this week' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Made for you' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: "Today's mix" })).toHaveCount(0);
 
   await openAs(page, '/home');
-  await expect(page.getByRole('heading', { name: 'Made for you' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: "Today's mix" })).toHaveCount(0);
   await like(page, 'al1', ['Ridge', 'Tarn']);
   await like(page, 'al5', ['Steam']);
   await page.goto('/home');
-  const mix = page.locator('section', { has: page.getByRole('heading', { name: 'Made for you' }) });
-  await expect(mix.getByRole('listitem').first()).toContainText(/close to (Ridge|Tarn|Steam)/);
-  const order = () => mix.getByRole('listitem').allInnerTexts();
+  const mix = page.locator('section', { has: page.getByRole('heading', { name: "Today's mix" }) });
+  await expect(mix.locator('ol').getByRole('listitem').first()).toContainText(
+    /close to (Ridge|Tarn|Steam)/,
+  );
+  const order = () => mix.locator('ol').getByRole('listitem').allInnerTexts();
   const before = await order();
   for (const liked of ['Ridge', 'Tarn', 'Steam'])
-    await expect(mix.getByRole('button', { name: new RegExp(`^Play ${liked} by`) })).toHaveCount(0);
+    await expect(
+      mix.locator('ol').getByRole('button', { name: new RegExp(`^Play ${liked} by`) }),
+    ).toHaveCount(0);
 
   await page.reload();
-  await expect(mix.getByRole('listitem')).toHaveCount(before.length);
+  await expect(mix.locator('ol').getByRole('listitem')).toHaveCount(before.length);
   expect(await order()).toEqual(before);
+
+  const spine = mix.locator('ul').getByRole('button').nth(5);
+  const title = (await spine.getAttribute('aria-label'))!.match(
+    /^Play (.+) from today's mix$/,
+  )![1]!;
+  await spine.click();
+  await expectPlaying(page, title);
+
   await mix.getByRole('button', { name: 'Save mix' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Mix from /);
   await expect(page.getByRole('button', { name: /^Move / }).first()).toBeVisible();

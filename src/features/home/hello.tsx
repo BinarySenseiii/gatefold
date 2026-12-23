@@ -4,18 +4,22 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 import { findCategory } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
 import { useTracks } from '@/modules/catalog/react';
 import { getPlayback, useCurrentTrack } from '@/modules/playback/react';
 import { BlankRows } from '@/ui/blank';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Cover } from '@/ui/cover';
+import { Folded } from '@/ui/folded';
 import { Section } from '@/ui/section';
 import { useMounted } from '@/ui/use-media';
+import { Wings } from '@/ui/wings/wings';
 import { useLibrary, useEdits, useListener } from '../library/library-provider';
 import { PlayAll } from '../music/play-buttons';
 import { TrackList } from '../music/track-list';
+
+const LONGEST = 'Good afternoon'.length;
 
 function greeting(hour: number) {
   if (hour < 5) return 'Still up';
@@ -31,11 +35,19 @@ export function Hello() {
   const ready = useLibrary((state) => state.status === 'ready');
   const words = mounted ? greeting(new Date().getHours()) : 'Hello';
   const name = listener?.name.split(' ')[0];
+  const says = name ? `${words}, ${name}` : words;
   return (
-    <header className="flex flex-wrap items-end justify-between gap-6 gutter pt-8 md:pt-12">
-      <h1 className="text-3xl spine">{name ? `${words}, ${name}` : words}</h1>
-      {ready && !taste.onboardedAt && recent.length < 5 && (
-        <PickTaste>Pick what you like</PickTaste>
+    <header className="gutter pt-4 md:pt-6">
+      {listener ? (
+        <h1 className="text-lg font-semibold">{says}</h1>
+      ) : (
+        <Folded text={says} atLeast={LONGEST} />
+      )}
+      {(!listener || (ready && !taste.onboardedAt && recent.length < 5)) && (
+        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-1">
+          <p className="text-lg">Tell Gatefold your taste and this page follows it.</p>
+          <PickTaste>Pick what you like</PickTaste>
+        </div>
       )}
     </header>
   );
@@ -62,10 +74,11 @@ export function PickUp() {
   const { here } = useTracks(refs);
   if (!here.length) return null;
   return (
-    <section aria-label="Played recently" className="mt-8 gutter">
-      <ul className="grid gap-x-4 gap-y-2.5 sm:grid-cols-2 xl:grid-cols-3">
+    <section aria-label="Played recently" className="mt-14 gutter">
+      <h2 className="text-lg font-semibold">Played recently</h2>
+      <ul className="mt-3 grid grid-cols-3 gap-3 @2xl:grid-cols-6">
         {here.map((track, index) => (
-          <li key={track.ref}>
+          <li key={track.ref} className={cn('min-w-0', index > 2 && 'max-sm:hidden')}>
             <Button
               variant="plain"
               size="none"
@@ -78,17 +91,17 @@ export function PickUp() {
                       source: { label: 'Played recently', key: 'recent' },
                     })
               }
-              className="w-full gap-4 bg-ink/6 hover:bg-ink/12"
+              className="group block! w-full text-center"
             >
-              <Cover
-                artwork={track.artwork}
-                title={track.title}
-                sizes="64px"
-                className="w-16! shrink-0"
+              <Wings
+                seed={track.ref}
+                className="h-32 w-full transition-transform duration-500 ease-out-soft group-hover:-translate-y-2 group-hover:-rotate-3"
               />
-              <span className="min-w-0 pr-4">
-                <span className="block truncate font-medium">{track.title}</span>
-                <span className="block truncate text-sm text-dust">{track.artist.name}</span>
+              <span className="wide mt-1 block truncate pb-[0.08em] spine text-lg leading-tight">
+                {track.title}
+              </span>
+              <span className="block truncate text-sm font-medium text-dust">
+                {track.artist.name}
               </span>
             </Button>
           </li>

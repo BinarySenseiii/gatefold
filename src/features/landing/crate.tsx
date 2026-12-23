@@ -3,15 +3,18 @@
 import { cn } from '@/lib/utils';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
-import { useTheme } from 'next-themes';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { refPath, type AlbumSummary } from '@/modules/catalog';
+import { useCurrentTrack } from '@/modules/playback/react';
 import { IconButton } from '@/ui/icon-button';
 import { useMounted } from '@/ui/use-media';
+import { WORLDS, worldOf } from '@/ui/wings/worlds';
 import { PlayAlbum } from '../music/play-buttons';
+import { FoldShade } from '../shell/open-sheet';
 import { setUi } from '../shell/ui-store';
+import { LightFrom } from '../shell/world';
 
 export type CrateSleeve = { id: string; src: string; fallback: string; album: AlbumSummary | null };
 
@@ -45,7 +48,6 @@ function canRender3d(): boolean {
 export function Crate({ sleeves }: { sleeves: CrateSleeve[] }) {
   const mounted = useMounted();
   const still = useReducedMotion();
-  const { resolvedTheme } = useTheme();
   const [index, setIndex] = useState(0);
   const [ready, setReady] = useState(false);
   const [wants3d, setWants3d] = useState(false);
@@ -53,6 +55,7 @@ export function Crate({ sleeves }: { sleeves: CrateSleeve[] }) {
   const swipe = useRef<number | null>(null);
   const last = sleeves.length - 1;
   const front = sleeves[index];
+  const track = useCurrentTrack();
 
   useEffect(() => {
     if (still !== false) return;
@@ -83,7 +86,7 @@ export function Crate({ sleeves }: { sleeves: CrateSleeve[] }) {
     <section
       aria-roledescription="crate"
       aria-label="Records to flip through"
-      className="absolute inset-x-0 top-0 h-[54svh] md:inset-y-0 md:right-0 md:left-auto md:h-auto md:w-[68%]"
+      className="on-deep relative h-[54svh] overflow-hidden bg-deep md:h-svh"
       onKeyDown={(event) => {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
         event.preventDefault();
@@ -111,7 +114,7 @@ export function Crate({ sleeves }: { sleeves: CrateSleeve[] }) {
               )}
             >
               <CrateScene
-                day={resolvedTheme === 'light'}
+                room={WORLDS[worldOf(track?.ref ?? front?.id ?? null)].deep}
                 sleeves={sleeves}
                 index={index}
                 onPick={go}
@@ -121,23 +124,15 @@ export function Crate({ sleeves }: { sleeves: CrateSleeve[] }) {
           </Guard>
         )}
       </div>
-      <div
+      <LightFrom seed={front?.id ?? null} />
+      <FoldShade />
+      <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-room to-transparent md:h-2/5"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-linear-to-t from-deep via-deep/80 via-45% to-transparent md:h-80"
       />
 
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/4 bg-linear-to-r from-room to-transparent md:block"
-      />
-
-      <div className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-2 px-4 md:bottom-[calc(var(--player)+1.5rem)] md:justify-end md:pr-12">
-        <IconButton
-          label="Previous record"
-          disabled={index === 0}
-          onClick={() => go(index - 1)}
-          className="bg-room/60 text-ink!"
-        >
+      <div className="absolute inset-x-0 bottom-5 flex items-center justify-center gap-1.5 px-4 md:bottom-28">
+        <IconButton label="Previous record" disabled={index === 0} onClick={() => go(index - 1)}>
           <ChevronLeft className="size-5" />
         </IconButton>
         <div aria-live="polite" className="w-56 min-w-0 text-center sm:w-64">
@@ -145,23 +140,18 @@ export function Crate({ sleeves }: { sleeves: CrateSleeve[] }) {
             <Link
               href={refPath('album', front.album.ref)}
               onClick={() => front.album && setUi({ picked: front.album })}
-              className="block hover:text-label"
+              className="group block hover:text-label"
             >
-              <span className="block truncate text-lg leading-tight spine">
+              <span className="block truncate pb-[0.08em] spine text-xl leading-tight">
                 {front.album.title}
               </span>
-              <span className="block truncate text-sm text-dust">{front.album.artist.name}</span>
+              <span className="block truncate text-sm font-medium">{front.album.artist.name}</span>
             </Link>
           ) : (
-            <span className="block text-sm text-dust">House sleeve {index + 1}</span>
+            <span className="block text-sm font-medium">House sleeve {index + 1}</span>
           )}
         </div>
-        <IconButton
-          label="Next record"
-          disabled={index === last}
-          onClick={() => go(index + 1)}
-          className="bg-room/60 text-ink!"
-        >
+        <IconButton label="Next record" disabled={index === last} onClick={() => go(index + 1)}>
           <ChevronRight className="size-5" />
         </IconButton>
         {front?.album && (
@@ -211,11 +201,11 @@ function PlainCrate({
                   event.currentTarget.src = sleeve.fallback;
               }}
               onClick={() => onPick(i)}
-              className="crate-depth absolute inset-0 size-full origin-bottom cursor-pointer rounded-cut object-cover shadow-sleeve transition-[transform,opacity,filter] duration-500 ease-out-soft"
+              className="crate-depth absolute inset-0 size-full origin-bottom cursor-pointer object-cover shadow-sleeve transition-[transform,opacity,filter] duration-500 ease-out-soft"
               style={{
                 zIndex: 20 - d,
                 opacity: d < 0 ? 0 : 1,
-                ['--back' as string]: Math.max(0, d),
+                ['--far' as string]: Math.max(0, d),
                 transform:
                   d < 0
                     ? 'rotateX(-78deg)'

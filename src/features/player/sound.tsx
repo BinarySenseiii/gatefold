@@ -131,7 +131,7 @@ export function SoundCard() {
     >
       <div className="space-y-5 p-5">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-xl spine">Sound</h2>
+          <h2 className="spine text-xl">Sound</h2>
           <Link
             href="/settings#equalizer"
             className="text-sm text-dust hover:text-ink hover:underline"

@@ -12,9 +12,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Choices } from '@/ui/choices';
-import { iris } from '@/ui/curtain';
+import { iris } from '@/ui/turn';
 import { IconButton } from '@/ui/icon-button';
 import { useMounted } from '@/ui/use-media';
+import { WORLDS, worldOf } from '@/ui/wings/worlds';
+import { useCurrentTrack } from '@/modules/playback/react';
 import { THEME_KEY } from './first-paint';
 
 export type Theme = 'light' | 'dark' | 'system';
@@ -29,7 +31,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     <NextThemes
       attribute="class"
       storageKey={THEME_KEY}
-      defaultTheme="dark"
+      defaultTheme="light"
       disableTransitionOnChange
     >
       {children}
@@ -40,13 +42,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 function BrowserBar() {
   const { resolvedTheme } = useTheme();
+  const seed = useCurrentTrack()?.ref ?? null;
   useEffect(() => {
     if (!resolvedTheme) return;
-    const colour = getComputedStyle(document.documentElement).getPropertyValue('--room').trim();
+    const { page, night } = WORLDS[worldOf(seed)];
     document
       .querySelectorAll('meta[name="theme-color"]')
-      .forEach((tag) => tag.setAttribute('content', colour));
-  }, [resolvedTheme]);
+      .forEach((tag) => tag.setAttribute('content', resolvedTheme === 'dark' ? night : page));
+  }, [resolvedTheme, seed]);
   return null;
 }
 

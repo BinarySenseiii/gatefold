@@ -1,16 +1,18 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ListPlus } from 'lucide-react';
 import { useState } from 'react';
 import { catalogClient } from '@/modules/catalog/client';
 import { tracksByRef } from '@/modules/catalog/react';
 import { dailyMix, mixKey, mixReady, type MixCatalog } from '@/modules/mix';
-import { BlankRows } from '@/ui/blank';
+import { getPlayback } from '@/modules/playback/react';
+import { Blank, BlankRows } from '@/ui/blank';
 import { Button } from '@/components/ui/button';
-import { Section } from '@/ui/section';
+import { Folded } from '@/ui/folded';
+import { clockTime } from '@/ui/format';
 import { useEdits, useLibrary, useListener } from '../library/library-provider';
 import { PlayAll, ShuffleAll } from '../music/play-buttons';
+import { Shelf } from '../music/shelf';
 import { TrackList } from '../music/track-list';
 
 const SHOWN = 10;
@@ -42,7 +44,7 @@ export function MadeForYou() {
   const picks = data ?? [];
   const tracks = picks.map((pick) => pick.track);
   const reasons = new Map(picks.map((pick) => [pick.track.ref, pick.because.title]));
-  const source = { label: 'Made for you', key: 'mix' };
+  const source = { label: 'Today’s mix', key: 'mix' };
 
   function save() {
     const day = new Date(now).toLocaleDateString('en', { day: 'numeric', month: 'long' });
@@ -55,20 +57,36 @@ export function MadeForYou() {
   }
 
   return (
-    <Section
-      title="Made for you"
-      note="Music close to what you like and play. There is a new mix every day."
-      action={
-        <>
-          <PlayAll tracks={tracks} source={source} />
-          <ShuffleAll tracks={tracks} source={source} />
-          <Button variant="outline" disabled={!tracks.length} onClick={save}>
-            <ListPlus className="size-4" />
-            Save mix
-          </Button>
-        </>
-      }
-    >
+    <section className="mt-3 gutter">
+      <Folded as="h2" text="Today's mix" />
+      <div className="mt-6 md:mt-8">
+        {!data ? (
+          <div className="bleed">
+            <Blank className="h-(--shelf)" />
+          </div>
+        ) : (
+          <Shelf
+            records={picks.slice(0, SHOWN + 2).map(({ track, because }, at) => ({
+              key: track.ref,
+              title: track.title,
+              by: track.artist.name,
+              artwork: track.artwork,
+              edge: clockTime(track.duration),
+              note: `Because of ${because.title}`,
+              label: `Play ${track.title} from today's mix`,
+              onPress: () => getPlayback().play(tracks, { at, source }),
+            }))}
+          />
+        )}
+      </div>
+      <div className="mt-7 mb-8 flex flex-wrap items-center gap-x-6 gap-y-1">
+        <PlayAll tracks={tracks} source={source} />
+        <ShuffleAll tracks={tracks} source={source} />
+        <Button variant="outline" disabled={!tracks.length} onClick={save}>
+          Save mix
+        </Button>
+        <p className="text-dust">Close to what you play, new every morning.</p>
+      </div>
       {!data ? (
         <BlankRows rows={6} />
       ) : (
@@ -91,6 +109,6 @@ export function MadeForYou() {
           )}
         </>
       )}
-    </Section>
+    </section>
   );
 }

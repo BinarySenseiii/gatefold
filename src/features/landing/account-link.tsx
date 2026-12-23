@@ -7,7 +7,7 @@ import { useListener } from '../library/library-provider';
 export function AccountLink() {
   const { listener } = useListener();
   return (
-    <Link href={listener ? '/library' : '/sign-in'} className="text-ink/80 hover:text-ink">
+    <Link href={listener ? '/library' : '/sign-in'} className="underline-offset-4 hover:underline">
       {listener ? 'Your library' : 'Sign in'}
     </Link>
   );

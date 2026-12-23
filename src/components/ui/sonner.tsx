@@ -11,8 +11,8 @@ function Toaster(props: ComponentProps<typeof Sonner>) {
         unstyled: true,
         classNames: {
           toast:
-            'mx-auto flex w-fit max-w-[92vw] items-center gap-3 rounded-press bg-ink px-5 py-3 text-sm font-medium text-room shadow-pop',
-          error: 'bg-destructive!',
+            'mx-auto flex w-fit max-w-[92vw] items-center gap-3 hex text-room px-8 py-3 text-base font-medium',
+          error: '[--hex:var(--fault)]',
           icon: 'hidden',
         },
       }}

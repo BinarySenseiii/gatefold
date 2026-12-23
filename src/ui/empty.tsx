@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Wings } from './wings/wings';
 
 export function Empty({
   title,
@@ -10,14 +11,11 @@ export function Empty({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-start gap-4 py-14">
-      <span aria-hidden className="relative block h-20 w-28">
-        <span className="disc absolute top-1 right-0 size-18 opacity-70" />
-        <span className="absolute inset-y-0 left-0 w-20 rounded-cut border border-crease bg-sleeve" />
-      </span>
-      <div className="max-w-md">
-        <h2 className="text-xl spine">{title}</h2>
-        {children && <p className="mt-2 text-dust">{children}</p>}
+    <div className="flex flex-col items-start gap-6 py-12">
+      <Wings seed={title} className="h-36 w-44" />
+      <div className="max-w-xl">
+        <h2 className="spine text-3xl">{title}</h2>
+        {children && <p className="mt-4 text-lg text-dust">{children}</p>}
       </div>
       {action}
     </div>

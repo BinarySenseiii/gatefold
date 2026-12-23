@@ -2,42 +2,40 @@
 
 import { usePathname } from 'next/navigation';
 import { ViewTransition, useEffect } from 'react';
-export { dyeCurtain } from './dye';
-import { curtainFrames, isInside, wayBetween, type Box } from './shape';
+import { isInside, turnFrames, turnsBack, type Hinge } from './turn';
 
-const TIME = 580;
+export { isInside } from './turn';
+
+const TIME = 760;
 const PSEUDO = '::view-transition';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let last = '';
 
-function pageBox(framed: boolean): Box {
-  const rect = (name: string) =>
-    [...document.querySelectorAll(`[data-frame="${name}"]`)]
-      .map((element) => element.getBoundingClientRect())
-      .find((one) => one.width > 0 && one.height > 0);
-  return {
-    left: (framed && rect('rail')?.right) || 0,
-    top: 0,
-    right: (framed && rect('side')?.left) || innerWidth,
-    bottom: Math.min(innerHeight, rect('dock')?.top ?? Infinity, rect('tabs')?.top ?? Infinity),
-  };
+function hinge(inside: boolean): Hinge {
+  const leaf = inside && document.querySelector('[data-leaf]')?.getBoundingClientRect();
+  if (!leaf) return { along: 'side', at: innerWidth };
+  if (leaf.right < innerWidth - 1) return { along: 'side', at: leaf.right };
+  const strip = document.querySelector('[data-strip]')?.getBoundingClientRect();
+  return { along: 'foot', at: strip?.top ?? innerHeight };
 }
 
-function drawCurtain(from: string, to: string) {
+function turnThePage(from: string, to: string) {
   if (calm()) return;
   const screen = { width: innerWidth, height: innerHeight };
-  const box = pageBox(isInside(from) && isInside(to));
-  const { leaving, arriving } = curtainFrames(screen, box, wayBetween(from, to));
-  const steady = { opacity: [1, 1], mixBlendMode: ['normal', 'normal'] };
+  const frames = turnFrames(screen, hinge(isInside(from) && isInside(to)));
+  const back = turnsBack(from, to);
+  const flat = { opacity: 1, mixBlendMode: 'normal', zIndex: 1 };
   const root = document.documentElement;
-  const play = (part: 'old' | 'new', clipPath: string[]) =>
-    root.animate(
-      { clipPath, ...steady },
-      { duration: TIME, fill: 'both', pseudoElement: `${PSEUDO}-${part}(root)` },
-    );
-  play('old', leaving);
-  play('new', arriving);
+  const play = (part: 'old' | 'new', turning: boolean) =>
+    root.animate(turning ? (back ? frames.toReversed() : frames) : [flat, flat], {
+      duration: TIME,
+      easing: back ? 'cubic-bezier(0.2, 0.8, 0.3, 1)' : 'cubic-bezier(0.55, 0.05, 0.4, 1)',
+      fill: 'both',
+      pseudoElement: `${PSEUDO}-${part}(root)`,
+    });
+  play('old', !back);
+  play('new', back);
 }
 
 function hurry() {
@@ -48,7 +46,7 @@ function hurry() {
   }
 }
 
-export function Curtain() {
+export function PageTurn() {
   const path = usePathname();
 
   useEffect(() => {
@@ -70,7 +68,7 @@ export function Curtain() {
       enter="page-mark"
       exit="page-mark"
       default="none"
-      onEnter={() => drawCurtain(last, path)}
+      onEnter={() => turnThePage(last, path)}
     >
       <span aria-hidden className="pointer-events-none fixed top-0 left-0 size-px" />
     </ViewTransition>

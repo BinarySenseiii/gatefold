@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Footer } from '@/features/landing/landing';
+import { Folded } from '@/ui/folded';
 import { Logo } from '@/ui/logo';
 
 export const metadata: Metadata = {
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
   description: 'Where the music on Gatefold comes from and the terms it carries.',
 };
 
-const link = 'text-ink underline decoration-dust underline-offset-3 hover:decoration-label';
+const link = 'font-semibold underline underline-offset-4 hover:decoration-2';
 
 const SOURCES = [
   {
@@ -33,26 +34,28 @@ const SOURCES = [
 
 export default function CreditsPage() {
   return (
-    <div className="pb-(--player)">
+    <div className="pb-(--strip)">
       <main id="main" className="gutter">
         <header className="py-6">
           <Link href="/" aria-label="Gatefold front page">
             <Logo />
           </Link>
         </header>
-        <h1 className="mt-12 max-w-[9em] text-4xl spine">Where the music comes from</h1>
-        <p className="mt-8 max-w-xl text-lg text-dust">
+        <div className="mt-10">
+          <Folded text="Where the music comes from" max={9} />
+        </div>
+        <p className="mt-8 max-w-xl text-xl">
           Gatefold hosts no audio. Each track plays straight from the service that holds it, and its
           page shows the licence and a link back.
         </p>
         {SOURCES.map((source) => (
           <section
             key={source.name}
-            className="mt-14 grid gap-x-16 gap-y-4 border-t border-crease pt-8 md:grid-cols-[1fr_1.6fr]"
+            className="mt-16 grid gap-x-16 gap-y-4 md:grid-cols-[1fr_1.6fr]"
           >
-            <h2 className="text-2xl spine">{source.name}</h2>
+            <h2 className="spine text-3xl">{source.name}</h2>
             <div>
-              <p className="max-w-xl text-dust">{source.text}</p>
+              <p className="max-w-xl text-lg">{source.text}</p>
               <p className="mt-5 flex flex-wrap gap-x-7 gap-y-2">
                 {source.links.map(([label, url]) => (
                   <a
@@ -69,18 +72,18 @@ export default function CreditsPage() {
             </div>
           </section>
         ))}
-        <section className="mt-14 grid gap-x-16 gap-y-4 border-t border-crease pt-8 md:grid-cols-[1fr_1.6fr]">
-          <h2 className="text-2xl spine">What we keep</h2>
-          <p className="max-w-xl text-dust">
+        <section className="mt-16 grid gap-x-16 gap-y-4 md:grid-cols-[1fr_1.6fr]">
+          <h2 className="spine text-3xl">What we keep</h2>
+          <p className="max-w-xl text-lg">
             For people with an account: references to the music they save, their playlists and their
             listening history. Titles and artwork are read from the source each time. For everyone
             else, only the player’s own settings and place in the queue, in the browser. There is no
             advertising and no tracking.
           </p>
         </section>
-        <section className="mt-14 grid gap-x-16 gap-y-4 border-t border-crease pt-8 md:grid-cols-[1fr_1.6fr]">
-          <h2 className="text-2xl spine">Your music is here by mistake?</h2>
-          <p className="max-w-xl text-dust">
+        <section className="mt-16 grid gap-x-16 gap-y-4 md:grid-cols-[1fr_1.6fr]">
+          <h2 className="spine text-3xl">Your music is here by mistake?</h2>
+          <p className="max-w-xl text-lg">
             Change or remove it at the source and it disappears here too. Audius also lets artists
             switch off access for players like this one in their account settings.
           </p>

@@ -8,17 +8,26 @@ import { SmartPlaylistDialog } from '@/features/playlist/smart-dialog';
 import { Providers } from '@/features/providers';
 import { FIRST_PAINT } from '@/features/theme/first-paint';
 import { CommandPalette } from '@/features/shell/command';
-import { TabBar } from '@/features/shell/nav';
+import { Corners } from '@/features/shell/nav';
+import { World } from '@/features/shell/world';
 import { supabaseEnv } from '@/modules/auth/env';
 import { getAccount } from '@/modules/auth/server';
-import { Curtain } from '@/ui/curtain';
+import { PageTurn } from '@/ui/turn';
 import './globals.css';
 
-const archivo = localFont({
-  src: '../../node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2',
+const anybody = localFont({
+  src: '../../node_modules/@fontsource-variable/anybody/files/anybody-latin-standard-normal.woff2',
   weight: '100 900',
-  declarations: [{ prop: 'font-stretch', value: '62% 125%' }],
-  variable: '--font-archivo',
+  declarations: [{ prop: 'font-stretch', value: '50% 150%' }],
+  variable: '--font-anybody',
+  display: 'swap',
+});
+
+const instrument = localFont({
+  src: '../../node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-standard-normal.woff2',
+  weight: '400 700',
+  declarations: [{ prop: 'font-stretch', value: '75% 100%' }],
+  variable: '--font-instrument',
   display: 'swap',
 });
 
@@ -31,8 +40,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#090909',
-  colorScheme: 'dark light',
+  themeColor: '#CFE3EE',
+  colorScheme: 'light dark',
   viewportFit: 'cover',
 };
 
@@ -41,7 +50,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html
       lang="en"
-      className={archivo.variable}
+      className={`${anybody.variable} ${instrument.variable}`}
       suppressHydrationWarning
       style={{ viewTransitionName: 'root' }}
     >
@@ -57,8 +66,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </a>
         <Providers listener={account} accountReady={Boolean(process.env.DATABASE_URL)}>
           {children}
-          <Curtain />
-          <TabBar />
+          <World />
+          <PageTurn />
+          <Corners />
           <Dock />
           <CommandPalette />
           <NewPlaylistDialog />

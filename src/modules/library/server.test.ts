@@ -32,6 +32,17 @@ describe.skipIf(!url)('library in Postgres', () => {
     expect((await me.load()).saved.map((item) => item.ref)).toEqual(['archive:Some Band']);
   });
 
+  it('welcomes someone new even when their first requests arrive together', async () => {
+    const home = databaseHome(db, { id: randomUUID(), name: 'New here' });
+    await Promise.all([
+      home.load(),
+      home.apply({ type: 'save', kind: 'track', ref: ref('a') }),
+      home.load(),
+      home.apply({ type: 'save', kind: 'track', ref: ref('b') }),
+    ]);
+    expect((await home.load()).saved).toHaveLength(2);
+  });
+
   it('orders a playlist the same way the browser does', async () => {
     const me = await listener();
     const id = randomUUID();

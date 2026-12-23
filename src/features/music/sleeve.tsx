@@ -2,10 +2,12 @@
 
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { ViewTransition, useState } from 'react';
+import { ViewTransition, useState, type CSSProperties } from 'react';
 import { refPath, type AlbumSummary } from '@/modules/catalog';
 import { Cover } from '@/ui/cover';
 import { year } from '@/ui/format';
+import { Wings } from '@/ui/wings/wings';
+import { WORLDS, worldOf } from '@/ui/wings/worlds';
 import { setUi } from '../shell/ui-store';
 import { PlayAlbum, useSourcePlaying } from './play-buttons';
 
@@ -27,9 +29,13 @@ export function Sleeve({
 
   return (
     <article className={cn('min-w-0', className)}>
-      <div className="sleeve group relative aspect-square" data-playing={playing}>
-        <span aria-hidden className="sleeve-disc absolute inset-[4%]">
-          <span data-paused={!playing} className="disc spin block size-full" />
+      <div
+        className="door group relative aspect-square"
+        data-playing={playing}
+        style={{ '--front': WORLDS[worldOf(ref)].deep } as CSSProperties}
+      >
+        <span aria-hidden className="absolute inset-0 bg-(--front)">
+          <Wings seed={ref} on="deep" className="absolute inset-[6%] size-[88%]" />
         </span>
         <Link
           href={href}
@@ -38,27 +44,29 @@ export function Sleeve({
             setOpening(true);
             setUi({ picked: { ref, title, artist, artwork } });
           }}
-          className="relative block shadow-sleeve"
+          className="absolute inset-0 block perspective-[900px]"
         >
-          <ViewTransition name={opening ? OPENING : undefined} share="sleeve-move" default="none">
-            <Cover artwork={artwork} title={title} sizes={sizes} className="rounded-cut" />
-          </ViewTransition>
+          <span className="door-front block shadow-sleeve">
+            <ViewTransition name={opening ? OPENING : undefined} share="sleeve-move" default="none">
+              <Cover artwork={artwork} title={title} sizes={sizes} />
+            </ViewTransition>
+          </span>
         </Link>
         <PlayAlbum
           albumRef={ref}
           title={title}
           className={cn(
-            'absolute! right-3 bottom-3 translate-y-1 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100',
-            playing && 'translate-y-0! opacity-100!',
+            'absolute! right-1.5 bottom-1.5 opacity-0 transition-opacity [--gem:var(--chalk)] group-hover:opacity-100 focus-visible:opacity-100',
+            playing && 'opacity-100!',
             '[@media(hover:none)]:hidden',
           )}
         />
       </div>
-      <h3 className="mt-3.5 truncate text-lg leading-tight spine">
+      <h3 className="mt-4 truncate pb-[0.08em] spine text-xl">
         <Link
           href={href}
           tabIndex={-1}
-          className="hover:text-label"
+          className="wide hover:text-label"
           onClick={() => setUi({ picked: { ref, title, artist, artwork } })}
         >
           {title}
@@ -84,7 +92,7 @@ export function Sleeve({
 
 export function SleeveShelf({ albums }: { albums: AlbumSummary[] }) {
   return (
-    <div className="-mx-[clamp(1.125rem,3.4vw,3rem)] no-scrollbar snap-x scroll-px-[clamp(1.125rem,3.4vw,3rem)] overflow-x-auto shelf-fade px-[clamp(1.125rem,3.4vw,3rem)] pb-2">
+    <div className="bleed no-scrollbar snap-x scroll-px-(--margin) overflow-x-auto shelf-fade gutter pb-2">
       <ul className="flex gap-7 pr-16 md:gap-9">
         {albums.map((album) => (
           <li key={album.ref} className="w-40 shrink-0 snap-start sm:w-48 lg:w-54">
@@ -96,9 +104,14 @@ export function SleeveShelf({ albums }: { albums: AlbumSummary[] }) {
   );
 }
 
-export function SleeveGrid({ albums }: { albums: AlbumSummary[] }) {
+export function SleeveGrid({ albums, narrow }: { albums: AlbumSummary[]; narrow?: boolean }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-7 gap-y-10 sm:grid-cols-3 md:gap-x-9 lg:grid-cols-4 xl:grid-cols-5">
+    <ul
+      className={cn(
+        'grid grid-cols-2 gap-x-6 gap-y-10 @2xl:grid-cols-3',
+        !narrow && '@4xl:grid-cols-4 @6xl:grid-cols-5',
+      )}
+    >
       {albums.map((album) => (
         <li key={album.ref} className="min-w-0">
           <Sleeve album={album} sizes="(min-width: 68rem) 18vw, 42vw" />

@@ -14,8 +14,8 @@ export default function HomePage() {
     <>
       <PhoneTop />
       <Hello />
-      <PickUp />
       <MadeForYou />
+      <PickUp />
       <Suspense fallback={<FrontPending />}>
         <Front />
       </Suspense>

@@ -2,13 +2,12 @@ import Link from 'next/link';
 import { MOODS, sourceNames, sourcesThat } from '@/modules/catalog';
 import { capital } from '@/ui/format';
 import { catalog } from '@/modules/catalog/server';
-import { Blank, BlankRows, BlankSleeves } from '@/ui/blank';
+import { Blank, BlankRows } from '@/ui/blank';
 import { buttonVariants } from '@/components/ui/button';
 import { Empty } from '@/ui/empty';
 import { Section } from '@/ui/section';
 import { PlayAll, ShuffleAll } from '../music/play-buttons';
 import { ProviderNote } from '../music/provider-note';
-import { SleeveShelf } from '../music/sleeve';
 import { Spines } from '../music/spines';
 import { Tapes } from '../music/tapes';
 import { Chart } from './chart';
@@ -42,7 +41,7 @@ export async function Front() {
           title="Fresh sleeves"
           note={`Albums people on ${sourcesThat((source) => source.albums === 'playing')} have been playing this month.`}
         >
-          <SleeveShelf albums={albums} />
+          <Spines albums={albums} />
         </Section>
       )}
       {charts.length > 0 && (
@@ -83,12 +82,12 @@ export async function Front() {
 export function MoodLine() {
   return (
     <Section title="What is it for?">
-      <ul className="-mx-2 flex flex-wrap items-baseline gap-y-1">
+      <ul className="-mx-3 flex flex-wrap items-baseline">
         {MOODS.map((mood) => (
           <li key={mood.slug}>
             <Link
               href={`/explore/${mood.slug}`}
-              className="block px-2 text-3xl spine text-dust transition-colors duration-200 hover:text-label"
+              className="wide block px-3 pb-[0.08em] spine text-[clamp(2.4rem,7cqw,4.6rem)] leading-[1.02] hover:text-label"
             >
               {mood.name}
             </Link>
@@ -102,11 +101,13 @@ export function MoodLine() {
 export function FrontPending() {
   return (
     <>
-      <div className="mt-16 gutter md:mt-20">
+      <div className="mt-20 gutter md:mt-24">
         <Blank className="mb-7 h-9 w-56" />
-        <BlankSleeves />
+        <div className="bleed">
+          <Blank className="h-(--shelf)" />
+        </div>
       </div>
-      <div className="mt-16 gutter">
+      <div className="mt-20 gutter">
         <Blank className="mb-7 h-9 w-72" />
         <BlankRows />
       </div>

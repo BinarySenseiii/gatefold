@@ -1,6 +1,6 @@
 # Roadmap
 
-Phases 0 to 3 are built, with light and dark themes and movement between pages added after them.
+Phases 0 to 3 are built. The look was then redrawn as one folded sheet.
 
 | Phase | What                                                                                        | State |
 | ----- | ------------------------------------------------------------------------------------------- | ----- |
