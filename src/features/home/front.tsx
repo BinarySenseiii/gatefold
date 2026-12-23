@@ -1,0 +1,112 @@
+import Link from 'next/link';
+import { MOODS } from '@/modules/catalog';
+import { catalog } from '@/modules/catalog/server';
+import { Blank, BlankRows, BlankSleeves } from '@/ui/blank';
+import { buttonStyle } from '@/ui/button';
+import { Empty } from '@/ui/empty';
+import { Section } from '@/ui/section';
+import { PlayAll, ShuffleAll } from '../music/play-buttons';
+import { ProviderNote } from '../music/provider-note';
+import { SleeveShelf } from '../music/sleeve';
+import { Spines } from '../music/spines';
+import { Tapes } from '../music/tapes';
+import { Chart } from './chart';
+import { TasteSections } from './hello';
+
+export async function Front() {
+  const front = await catalog.front();
+  const { charts, albums, releases, tapes, unavailable } = front;
+  if (!charts.length && !albums.length && !releases.length && !tapes.length) {
+    return (
+      <div className="gutter">
+        <Empty
+          title="No music is reaching us"
+          action={
+            <a href="/home" className={buttonStyle('solid')}>
+              Try again
+            </a>
+          }
+        >
+          Audius and the Internet Archive are both out of reach. Check your connection, then try
+          again.
+        </Empty>
+      </div>
+    );
+  }
+  const chart = { label: 'Trending this week', key: 'chart' };
+  return (
+    <>
+      <ProviderNote unavailable={unavailable} />
+      {albums.length > 0 && (
+        <Section title="Fresh sleeves" note="Albums people on Audius have been playing this month.">
+          <SleeveShelf albums={albums} />
+        </Section>
+      )}
+      {charts.length > 0 && (
+        <Section
+          title="Trending this week"
+          action={
+            <>
+              <PlayAll tracks={charts} source={chart} />
+              <ShuffleAll tracks={charts} source={chart} />
+            </>
+          }
+        >
+          <Chart tracks={charts} />
+        </Section>
+      )}
+      <TasteSections />
+      <MoodLine />
+      {releases.length > 0 && (
+        <Section
+          title="The open shelf"
+          note="Label releases under Creative Commons licences, kept by the Internet Archive."
+        >
+          <Spines albums={releases} />
+        </Section>
+      )}
+      {tapes.length > 0 && (
+        <Section
+          title="Live tapes"
+          note="Concerts recorded from the crowd and shared with the band’s permission."
+        >
+          <Tapes tapes={tapes.slice(0, 8)} />
+        </Section>
+      )}
+    </>
+  );
+}
+
+export function MoodLine() {
+  return (
+    <Section title="What is it for?">
+      <ul className="-mx-2 flex flex-wrap items-baseline gap-y-1">
+        {MOODS.map((mood) => (
+          <li key={mood.slug}>
+            <Link
+              href={`/explore/${mood.slug}`}
+              className="block px-2 text-3xl spine text-dust transition-colors duration-200 hover:text-ivory"
+            >
+              {mood.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+export function FrontPending() {
+  return (
+    <>
+      <div className="mt-16 gutter md:mt-20">
+        <Blank className="mb-7 h-9 w-56" />
+        <BlankSleeves />
+      </div>
+      <div className="mt-16 gutter">
+        <Blank className="mb-7 h-9 w-72" />
+        <BlankRows />
+      </div>
+    </>
+  );
+}
