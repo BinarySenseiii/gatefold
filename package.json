@@ -13,6 +13,7 @@
     "e2e": "playwright test",
     "postinstall": "prisma generate",
     "prepare": "husky || true",
+    "db:connect": "node scripts/connect-db.mjs",
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "check": "npm run typecheck && npm run lint && npm run test"
