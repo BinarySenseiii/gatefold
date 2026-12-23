@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: 'Where the music on Gatefold comes from and the terms it carries.',
 };
 
-const link = 'text-ink underline decoration-dust underline-offset-3 hover:decoration-ivory';
+const link = 'text-ink underline decoration-dust underline-offset-3 hover:decoration-label';
 
 const SOURCES = [
   {

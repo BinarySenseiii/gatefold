@@ -1,13 +1,13 @@
 'use client';
 
 import { useQueries } from '@tanstack/react-query';
-import { clsx } from 'clsx';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { GENRES, MOODS, type Category, type Track } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
 import { Blank } from '@/ui/blank';
-import { Button } from '@/ui/button';
+import { Button } from '@/components/ui/button';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Cover } from '@/ui/cover';
 import { useLibrary, useLibraryActions } from '../library/library-provider';
 import { FollowButton } from '../music/artists';
@@ -27,8 +27,6 @@ function Steps({ genres: startGenres, moods: startMoods }: { genres: string[]; m
   const [step, setStep] = useState<Step>('genres');
   const [genres, setGenres] = useState(startGenres);
   const [moods, setMoods] = useState(startMoods);
-  const flip = (list: string[], slug: string) =>
-    list.includes(slug) ? list.filter((other) => other !== slug) : [...list, slug];
 
   const save = () => void change({ type: 'taste', genres, moods });
   const leave = () => {
@@ -44,7 +42,7 @@ function Steps({ genres: startGenres, moods: startMoods }: { genres: string[]; m
           note="Pick as many as you like. You can change them later in settings."
           options={GENRES}
           chosen={genres}
-          onFlip={(slug) => setGenres(flip(genres, slug))}
+          onChange={setGenres}
         />
       )}
       {step === 'moods' && (
@@ -53,19 +51,19 @@ function Steps({ genres: startGenres, moods: startMoods }: { genres: string[]; m
           note="We will keep something ready for each one."
           options={MOODS}
           chosen={moods}
-          onFlip={(slug) => setMoods(flip(moods, slug))}
+          onChange={setMoods}
         />
       )}
       {step === 'artists' && <Artists slugs={[...genres, ...moods].slice(0, 3)} />}
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-crease pt-6">
-        <Button tone="quiet" onClick={leave}>
+        <Button variant="ghost" onClick={leave}>
           {step === 'artists' ? 'Skip following' : 'Skip this'}
         </Button>
         <div className="flex gap-3">
           {step !== 'genres' && (
             <Button
-              tone="line"
+              variant="outline"
               size="lg"
               onClick={() => setStep(step === 'artists' ? 'moods' : 'genres')}
             >
@@ -105,41 +103,37 @@ function Words({
   note,
   options,
   chosen,
-  onFlip,
+  onChange,
 }: {
   title: string;
   note: string;
   options: Category[];
   chosen: string[];
-  onFlip: (slug: string) => void;
+  onChange: (chosen: string[]) => void;
 }) {
   return (
     <fieldset>
       <legend className="text-3xl spine">{title}</legend>
       <p className="mt-4 text-dust">{note}</p>
-      <div className="-mx-3 mt-10 flex flex-wrap gap-y-1">
-        {options.map(({ slug, name }) => {
-          const on = chosen.includes(slug);
-          return (
-            <label key={slug} className="cursor-pointer">
-              <input
-                type="checkbox"
-                checked={on}
-                onChange={() => onFlip(slug)}
-                className="peer sr-only"
-              />
-              <span
-                className={clsx(
-                  'block rounded-cut px-3 py-1 text-3xl spine transition-colors duration-200 peer-focus-visible:outline-2 peer-focus-visible:outline-ivory',
-                  on ? 'bg-ivory text-room' : 'text-dust hover:text-ink',
-                )}
-              >
-                {name}
-              </span>
-            </label>
-          );
-        })}
-      </div>
+      <ToggleGroup
+        type="multiple"
+        value={chosen}
+        onValueChange={onChange}
+        aria-label={title}
+        className="-mx-3 mt-10 gap-x-0 gap-y-1"
+      >
+        {options.map(({ slug, name }) => (
+          <ToggleGroupItem
+            key={slug}
+            value={slug}
+            variant="word"
+            size="word"
+            className="active:scale-[0.97]"
+          >
+            {name}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
     </fieldset>
   );
 }

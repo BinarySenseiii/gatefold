@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { expectPlaying, openAs, row, saving } from './helpers';
+import { expectPlaying, openAs, pick, row, saving } from './helpers';
 
 async function like(page: Page, album: string, titles: string[]) {
   await page.goto(`/album/audius/${album}`);
@@ -24,7 +24,7 @@ test('a smart playlist fills itself, and follows new likes', async ({ page }) =>
   await expect(dialog.getByRole('status')).toContainText('3 tracks right now');
   const axe = await new AxeBuilder({ page }).include('[role=dialog]').analyze();
   expect(axe.violations).toEqual([]);
-  await dialog.getByLabel('Genre').selectOption('ambient');
+  await pick(dialog, 'Genre', 'in Ambient');
   await expect(dialog.getByRole('status')).toContainText('1 track right now, starting with Ridge');
   await dialog.getByRole('button', { name: 'Create playlist' }).click();
   await expect(dialog.getByText('Give it a name')).toBeVisible();
@@ -47,8 +47,8 @@ test('a smart playlist fills itself, and follows new likes', async ({ page }) =>
 
   await page.getByRole('button', { name: 'Change rules' }).click();
   const change = page.getByRole('dialog', { name: 'Change the rules' });
-  await change.getByLabel('Genre').selectOption('');
-  await change.getByLabel('Order').selectOption('shuffled');
+  await pick(change, 'Genre', 'in any genre');
+  await pick(change, 'Order', 'Shuffled every day');
   await saving(page, () => change.getByRole('button', { name: 'Save rules' }).click());
   await expect(page.getByText('4 tracks now')).toBeVisible();
   await page.reload();
@@ -68,7 +68,9 @@ test('starting points fill in the rules and a name', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'New smart playlist' });
   await dialog.getByRole('button', { name: 'Forgotten favourites' }).click();
   await expect(dialog.getByLabel('Name')).toHaveValue('Forgotten favourites');
-  await expect(dialog.getByLabel('Last heard')).toHaveValue('not-month');
+  await expect(dialog.getByRole('combobox', { name: 'Last heard' })).toHaveText(
+    'not heard for a month',
+  );
   await expect(dialog.getByRole('status')).toContainText('Nothing matches yet');
   await dialog.getByRole('button', { name: 'Create playlist' }).click();
   await expect(page.getByRole('heading', { name: 'Nothing matches yet' })).toBeVisible();

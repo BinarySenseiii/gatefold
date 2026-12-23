@@ -29,7 +29,7 @@ function Index({ title, categories }: { title: string; categories: Category[] })
         {categories.map(({ slug, name, line }) => (
           <li key={slug}>
             <Link href={`/explore/${slug}`} className="group block border-t border-crease py-3">
-              <span className="block text-3xl spine transition-[color,translate] duration-300 ease-out-soft group-hover:translate-x-3 group-hover:text-ivory">
+              <span className="block text-3xl spine transition-[color,translate] duration-300 ease-out-soft group-hover:translate-x-3 group-hover:text-label">
                 {name}
               </span>
               <span className="mt-1.5 block text-dust">{line}</span>

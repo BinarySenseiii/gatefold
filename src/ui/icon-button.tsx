@@ -1,8 +1,9 @@
 'use client';
 
-import { clsx } from 'clsx';
-import { Tooltip } from 'radix-ui';
 import type { ComponentProps, ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
 
 type Props = Omit<ComponentProps<'button'>, 'aria-label'> & {
   label: string;
@@ -14,7 +15,7 @@ type Props = Omit<ComponentProps<'button'>, 'aria-label'> & {
   children: ReactNode;
 };
 
-const sizes = { sm: 'size-8', md: 'size-10', lg: 'size-12' };
+const sizes = { sm: 'icon-sm', md: 'icon', lg: 'icon-lg' } as const;
 
 export function IconButton({
   label,
@@ -27,35 +28,24 @@ export function IconButton({
   ...props
 }: Props) {
   const button = (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size={sizes[size]}
       aria-label={label}
-      className={clsx(
-        'relative inline-grid shrink-0 place-items-center rounded-press transition duration-150 active:scale-90',
-        'disabled:pointer-events-none disabled:opacity-35',
-        on ? 'text-ivory' : 'text-dust hover:text-ink',
-        sizes[size],
-        className,
-      )}
+      className={cn('relative duration-150 active:scale-90', on && 'text-label', className)}
       {...props}
     >
       {children}
-    </button>
+    </Button>
   );
   if (!tip) return button;
   return (
-    <Tooltip.Root>
-      <Tooltip.Trigger asChild>{button}</Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Content
-          sideOffset={6}
-          collisionPadding={10}
-          className="pop z-80 flex items-center gap-2 rounded-cut bg-ink px-2.5 py-1 text-xs font-medium text-room"
-        >
-          {label}
-          {keys && <kbd className="font-sans text-room/55">{keys}</kbd>}
-        </Tooltip.Content>
-      </Tooltip.Portal>
-    </Tooltip.Root>
+    <Tooltip>
+      <TooltipTrigger asChild>{button}</TooltipTrigger>
+      <TooltipContent>
+        {label}
+        {keys && <kbd className="font-sans text-room/65">{keys}</kbd>}
+      </TooltipContent>
+    </Tooltip>
   );
 }

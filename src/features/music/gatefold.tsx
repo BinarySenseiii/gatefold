@@ -4,7 +4,7 @@ import { Check, Plus, Share2 } from 'lucide-react';
 import Link from 'next/link';
 import { ViewTransition, type ReactNode } from 'react';
 import { refPath, type Album, type AlbumSummary } from '@/modules/catalog';
-import { Button } from '@/ui/button';
+import { Button } from '@/components/ui/button';
 import { Cover } from '@/ui/cover';
 import { count, longDate, runningTime } from '@/ui/format';
 import { IconButton } from '@/ui/icon-button';
@@ -52,7 +52,7 @@ export function GatefoldPending() {
                 eager
               />
             ) : (
-              <span className="blank block size-full" />
+              <span className="glint block size-full" />
             )
           }
         />
@@ -98,7 +98,7 @@ export function AlbumGatefold({ album }: { album: Album }) {
               {artist.ref ? (
                 <Link
                   href={refPath('artist', artist.ref)}
-                  className="hover:text-ivory hover:underline"
+                  className="hover:text-label hover:underline"
                 >
                   {artist.name}
                 </Link>
@@ -119,13 +119,13 @@ export function AlbumGatefold({ album }: { album: Album }) {
             <PlayAll tracks={tracks} source={source} size="lg" />
             <ShuffleAll tracks={tracks} source={source} size="lg" />
             <Button
-              tone="line"
+              variant="outline"
               size="lg"
               aria-pressed={saved}
               onClick={() => void toggleSaved('album', ref, title)}
               className="px-5!"
             >
-              {saved ? <Check className="size-4.5 text-ivory" /> : <Plus className="size-4.5" />}
+              {saved ? <Check className="size-4.5 text-label" /> : <Plus className="size-4.5" />}
               {saved ? 'On your shelf' : 'Add to shelf'}
             </Button>
           </div>

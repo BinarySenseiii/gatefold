@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const player = (page: Page) => page.getByRole('region', { name: 'Player' });
 
@@ -28,6 +28,13 @@ export async function choose(page: Page, title: string, ...path: string[]) {
     .first()
     .click();
   for (const label of path) await page.getByRole('menuitem', { name: label, exact: true }).click();
+}
+
+/** Answers one of our select menus. */
+export async function pick(within: Page | Locator, label: string, answer: string) {
+  await within.getByRole('combobox', { name: label }).click();
+  const page = 'page' in within ? within.page() : within;
+  await page.getByRole('option', { name: answer, exact: true }).click();
 }
 
 /** The stand-in accepts any address with this password. */

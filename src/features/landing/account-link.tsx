@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { buttonStyle } from '@/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { useListener } from '../library/library-provider';
 
 export function AccountLink() {
@@ -17,7 +17,7 @@ export function JoinLink() {
   const { listener } = useListener();
   if (listener) return null;
   return (
-    <Link href="/sign-up" className={buttonStyle('line', 'lg')}>
+    <Link href="/sign-up" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
       Make an account
     </Link>
   );

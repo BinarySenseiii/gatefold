@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Button } from '@/ui/button';
+import { Button } from '@/components/ui/button';
 import { Empty } from '@/ui/empty';
 
 export default function PageError({ error, reset }: { error: Error; reset: () => void }) {

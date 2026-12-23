@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import type { Playlist, SmartRules } from '@/modules/library';
 import { BlankRows } from '@/ui/blank';
-import { Button } from '@/ui/button';
+import { Button } from '@/components/ui/button';
 import { Empty } from '@/ui/empty';
 import { count, runningTime } from '@/ui/format';
 import { IconButton } from '@/ui/icon-button';
@@ -81,7 +81,7 @@ export function SmartPage({ playlist, rules }: { playlist: Playlist; rules: Smar
             <div className="flex flex-wrap items-center gap-3">
               <PlayAll tracks={tracks} source={source} size="lg" />
               <ShuffleAll tracks={tracks} source={source} size="lg" />
-              <Button tone="line" size="lg" className="px-5!" onClick={change}>
+              <Button variant="outline" size="lg" className="px-5!" onClick={change}>
                 <ListFilter className="size-4.5" />
                 Change rules
               </Button>

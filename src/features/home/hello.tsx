@@ -8,7 +8,7 @@ import { findCategory } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
 import { getPlayback, useCurrentTrack } from '@/modules/playback/react';
 import { BlankRows } from '@/ui/blank';
-import { Button, buttonStyle } from '@/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Cover } from '@/ui/cover';
 import { Section } from '@/ui/section';
 import { useMounted } from '@/ui/use-media';
@@ -44,7 +44,10 @@ export function PickTaste({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { withAccount } = useLibraryActions();
   return (
-    <Button tone="line" onClick={() => withAccount('taste', () => router.push('/onboarding'))}>
+    <Button
+      variant="outline"
+      onClick={() => withAccount('taste', () => router.push('/onboarding'))}
+    >
       {children}
     </Button>
   );
@@ -67,8 +70,9 @@ export function PickUp() {
       <ul className="grid gap-x-4 gap-y-2.5 sm:grid-cols-2 xl:grid-cols-3">
         {data.map((track, index) => (
           <li key={track.ref}>
-            <button
-              type="button"
+            <Button
+              variant="plain"
+              size="none"
               onClick={() =>
                 current?.ref === track.ref
                   ? getPlayback().toggle()
@@ -78,7 +82,7 @@ export function PickUp() {
                       source: { label: 'Played recently', key: 'recent' },
                     })
               }
-              className="flex w-full items-center gap-4 rounded-cut bg-ink/6 text-left transition-colors hover:bg-ink/12"
+              className="w-full gap-4 bg-ink/6 hover:bg-ink/12"
             >
               <Cover
                 artwork={track.artwork}
@@ -90,7 +94,7 @@ export function PickUp() {
                 <span className="block truncate font-medium">{track.title}</span>
                 <span className="block truncate text-sm text-dust">{track.artist.name}</span>
               </span>
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
@@ -126,7 +130,7 @@ function TasteSection({ slug }: { slug: string }) {
       action={
         <>
           <PlayAll tracks={data?.tracks ?? []} source={source} />
-          <Link href={`/explore/${slug}`} className={buttonStyle('line')}>
+          <Link href={`/explore/${slug}`} className={buttonVariants({ variant: 'outline' })}>
             See all
           </Link>
         </>

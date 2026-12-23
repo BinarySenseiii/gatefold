@@ -1,8 +1,9 @@
 'use client';
 
-import { clsx } from 'clsx';
-import { Switch as Radix } from 'radix-ui';
 import { useId, type ReactNode } from 'react';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { cn } from '@/lib/utils';
 
 export function SettingRow({
   title,
@@ -19,15 +20,19 @@ export function SettingRow({
 }) {
   return (
     <div
-      className={clsx(
+      className={cn(
         'flex items-center justify-between gap-x-8 gap-y-3 border-crease py-5',
         joined ? 'border-t' : 'flex-wrap border-b',
       )}
     >
       <div className="max-w-md min-w-0">
-        <label htmlFor={htmlFor} className="font-medium">
-          {title}
-        </label>
+        {htmlFor ? (
+          <Label htmlFor={htmlFor} className="font-medium">
+            {title}
+          </Label>
+        ) : (
+          <p className="font-medium">{title}</p>
+        )}
         {note && <p className="mt-0.5 text-sm text-dust">{note}</p>}
       </div>
       {children}
@@ -52,14 +57,7 @@ export function SwitchRow({
   const id = useId();
   return (
     <SettingRow title={title} note={note} htmlFor={id} joined={joined}>
-      <Radix.Root
-        id={id}
-        checked={on}
-        onCheckedChange={onChange}
-        className="h-7 w-12 shrink-0 rounded-press border border-crease bg-lift p-[3px] transition-colors data-[state=checked]:border-ivory data-[state=checked]:bg-ivory"
-      >
-        <Radix.Thumb className="block size-5 rounded-press bg-dust transition-transform duration-200 data-[state=checked]:translate-x-5 data-[state=checked]:bg-room" />
-      </Radix.Root>
+      <Switch id={id} checked={on} onCheckedChange={onChange} />
     </SettingRow>
   );
 }

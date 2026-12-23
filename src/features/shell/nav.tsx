@@ -1,6 +1,6 @@
 'use client';
 
-import { clsx } from 'clsx';
+import { cn } from '@/lib/utils';
 import {
   Compass,
   House,
@@ -12,6 +12,7 @@ import {
   UserRound,
   UsersRound,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Playlist } from '@/modules/library';
@@ -22,6 +23,7 @@ import { useSourcePlaying } from '../music/play-buttons';
 import { SignInLink } from '../auth/sign-in-link';
 import { useLibrary, useLibraryActions, useListener } from '../library/library-provider';
 import { useTabs } from '../player/dock';
+import { ThemeMenu } from '../theme/theme';
 
 const PLACES = [
   { href: '/home', label: 'Home', icon: House, also: [] },
@@ -42,7 +44,10 @@ export function Rail() {
     'flex h-11 items-center gap-3 rounded-cut px-3 text-sm font-medium text-dust -outline-offset-2 transition-colors hover:text-ink';
 
   return (
-    <div className="sticky top-0 hidden h-dvh w-(--rail) shrink-0 flex-col border-r border-crease/70 pb-(--player) md:flex">
+    <div
+      data-frame="rail"
+      className="sticky top-0 hidden h-dvh w-(--rail) shrink-0 flex-col border-r border-crease/70 pb-(--player) md:flex"
+    >
       <Link href="/home" aria-label="Gatefold home" className="mx-5 mt-6 mb-7 w-fit">
         <Logo />
       </Link>
@@ -55,13 +60,18 @@ export function Rail() {
                 <Link
                   href={href}
                   aria-current={here ? 'page' : undefined}
-                  className={clsx(
+                  className={cn(
                     'relative flex h-11 items-center gap-3.5 px-6 font-medium -outline-offset-2 transition-colors',
                     here ? 'text-ink' : 'text-dust hover:text-ink',
                   )}
                 >
                   {here && (
-                    <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] bg-ivory" />
+                    <motion.span
+                      layoutId="here"
+                      aria-hidden
+                      transition={{ type: 'spring', stiffness: 480, damping: 38 }}
+                      className="absolute inset-y-2 left-0 w-[3px] bg-label"
+                    />
                   )}
                   <Icon className="size-4.5" />
                   {label}
@@ -102,10 +112,13 @@ export function Rail() {
             Sign in
           </SignInLink>
         )}
-        <Link href="/settings" className={foot}>
-          <Settings className="size-4.5" />
-          <span className="truncate">{listener ? listener.name : 'Settings'}</span>
-        </Link>
+        <div className="flex items-center">
+          <Link href="/settings" className={cn(foot, 'min-w-0 flex-1')}>
+            <Settings className="size-4.5 shrink-0" />
+            <span className="truncate">{listener ? listener.name : 'Settings'}</span>
+          </Link>
+          <ThemeMenu align="start" />
+        </div>
       </div>
     </div>
   );
@@ -121,12 +134,12 @@ function PlaylistLink({ playlist, here }: { playlist: Playlist; here: boolean })
       <Link
         href={`/playlist/${id}`}
         aria-current={here ? 'page' : undefined}
-        className={clsx(
+        className={cn(
           'flex h-9 items-center gap-2 px-6 text-sm -outline-offset-2 transition-colors',
           here ? 'text-ink' : 'text-dust hover:text-ink',
         )}
       >
-        <span className={clsx('truncate', active && 'text-ivory')}>{title}</span>
+        <span className={cn('truncate', active && 'text-label')}>{title}</span>
         {rules && <ListFilter aria-label="Smart playlist" className="size-3.5 shrink-0" />}
         {together(playlist) && (
           <UsersRound aria-label="Made together" className="size-3.5 shrink-0" />
@@ -142,6 +155,7 @@ export function TabBar() {
   if (!useTabs()) return null;
   return (
     <nav
+      data-frame="tabs"
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-crease/70 bg-room pb-[env(safe-area-inset-bottom)] md:hidden"
     >
@@ -153,12 +167,12 @@ export function TabBar() {
               <Link
                 href={href}
                 aria-current={here ? 'page' : undefined}
-                className={clsx(
+                className={cn(
                   'flex h-full flex-col items-center justify-center gap-1 text-xs font-medium -outline-offset-2',
                   here ? 'text-ink' : 'text-dust',
                 )}
               >
-                <Icon className={clsx('size-5', here && 'text-ivory')} />
+                <Icon className={cn('size-5', here && 'text-label')} />
                 {label}
               </Link>
             </li>
@@ -177,12 +191,13 @@ export function PhoneTop() {
       <Link href="/home" aria-label="Gatefold home">
         <Logo />
       </Link>
-      <div className="flex">
+      <div className="flex items-center">
         {!listener && (
           <SignInLink className="grid h-10 place-items-center px-3 text-sm font-medium text-dust">
             Sign in
           </SignInLink>
         )}
+        <ThemeMenu />
         <Link
           href="/settings"
           aria-label="Settings"

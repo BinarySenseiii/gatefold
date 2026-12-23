@@ -20,14 +20,7 @@ import { toast } from 'sonner';
 import { parseRef, refPath, type Track } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
 import { getPlayback } from '@/modules/playback/react';
-import {
-  MenuItem,
-  MenuLine,
-  dropdownKit,
-  menuItemStyle,
-  subSurface,
-  type MenuKit,
-} from '@/ui/menu';
+import { MenuItem, MenuLine, dropdownKit, type MenuKit } from '@/ui/menu';
 import { useLibrary, useLibraryActions, useSaved } from '../library/library-provider';
 
 export const PROVIDER_NAMES = { audius: 'Audius', archive: 'the Internet Archive' } as const;
@@ -100,33 +93,31 @@ export function TrackMenuItems({
       <MenuLine kit={kit} />
       <MenuItem
         {...item}
-        icon={<Heart className={liked ? 'fill-ivory text-ivory!' : ''} />}
+        icon={<Heart className={liked ? 'fill-label text-label' : ''} />}
         onSelect={() => void toggleSaved('track', track.ref, track.title)}
       >
         {liked ? 'Remove from liked songs' : 'Like'}
       </MenuItem>
       <kit.Sub>
-        <kit.SubTrigger className={menuItemStyle}>
+        <kit.SubTrigger>
           <ListPlus />
           Add to playlist
         </kit.SubTrigger>
-        <kit.Portal>
-          <kit.SubContent className={subSurface} sideOffset={4} collisionPadding={12}>
-            <MenuItem {...item} icon={<Plus />} onSelect={() => newPlaylist([track.ref])}>
-              New playlist
+        <kit.SubContent>
+          <MenuItem {...item} icon={<Plus />} onSelect={() => newPlaylist([track.ref])}>
+            New playlist
+          </MenuItem>
+          {playlists.length > 0 && <MenuLine kit={kit} />}
+          {playlists.map((playlist) => (
+            <MenuItem
+              key={playlist.id}
+              {...item}
+              onSelect={() => addToPlaylist(playlist, [track.ref])}
+            >
+              <span className="max-w-52 truncate">{playlist.title}</span>
             </MenuItem>
-            {playlists.length > 0 && <MenuLine kit={kit} />}
-            {playlists.map((playlist) => (
-              <MenuItem
-                key={playlist.id}
-                {...item}
-                onSelect={() => addToPlaylist(playlist, [track.ref])}
-              >
-                <span className="max-w-52 truncate">{playlist.title}</span>
-              </MenuItem>
-            ))}
-          </kit.SubContent>
-        </kit.Portal>
+          ))}
+        </kit.SubContent>
       </kit.Sub>
       {edits && (
         <>

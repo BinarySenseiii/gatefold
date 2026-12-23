@@ -39,7 +39,7 @@ test('likes a song, saves an album and follows an artist', async ({ page }) => {
   await expect(row(page, 'Steam')).toBeVisible();
   await page.getByRole('tab', { name: 'Albums' }).click();
   await expect(page.getByRole('link', { name: 'Pink Hours by Yuki Aramaki' })).toBeVisible();
-  await page.getByRole('button', { name: 'Show spines' }).click();
+  await page.getByRole('radio', { name: 'Show spines' }).click();
   await expect(page.getByRole('link', { name: 'Pink Hours by Yuki Aramaki' })).toBeVisible();
   await page.getByRole('tab', { name: 'Artists' }).click();
   await expect(page.getByRole('link', { name: /Yuki Aramaki/ })).toBeVisible();
@@ -103,7 +103,7 @@ test('edits, duplicates and deletes a playlist', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Final copy');
   await menu();
   await page.getByRole('menuitem', { name: 'Delete playlist' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete playlist' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete playlist' }).click();
   await expect(page).toHaveURL(/tab=playlists/);
   await expect(page.getByRole('link', { name: 'Final copy' })).toHaveCount(0);
   await expect(page.getByRole('main').getByRole('link', { name: /Final/ })).toHaveCount(1);

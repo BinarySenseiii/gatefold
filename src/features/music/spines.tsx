@@ -1,6 +1,6 @@
 'use client';
 
-import { clsx } from 'clsx';
+import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { refPath, type AlbumSummary } from '@/modules/catalog';
@@ -23,7 +23,7 @@ export function Spines({ albums }: { albums: AlbumSummary[] }) {
         return (
           <li
             key={ref}
-            className={clsx(
+            className={cn(
               'relative h-full shrink-0 overflow-hidden transition-[width] duration-500 ease-out-soft',
               open ? 'w-64 sm:w-80' : 'w-11 sm:w-12',
             )}
@@ -49,14 +49,14 @@ export function Spines({ albums }: { albums: AlbumSummary[] }) {
               </span>
               <span
                 aria-hidden
-                className={clsx(
-                  'absolute inset-0 border-r border-black/70 bg-room/62 backdrop-blur-[14px] transition-opacity duration-300',
+                className={cn(
+                  'absolute inset-0 border-r border-crease bg-room/62 backdrop-blur-[14px] transition-opacity duration-300',
                   open && 'opacity-0',
                 )}
               />
               <span
                 aria-hidden
-                className={clsx(
+                className={cn(
                   'absolute top-4 left-1/2 flex max-h-[calc(100%-2rem)] -translate-x-1/2 gap-3 text-[0.95rem] spine whitespace-nowrap transition-opacity duration-200 [writing-mode:vertical-rl]',
                   open && 'opacity-0',
                 )}

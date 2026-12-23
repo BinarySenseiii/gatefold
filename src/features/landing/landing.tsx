@@ -3,7 +3,7 @@ import { Suspense, type ReactNode } from 'react';
 import type { AlbumSummary, Track } from '@/modules/catalog';
 import { catalog } from '@/modules/catalog/server';
 import { BlankRows } from '@/ui/blank';
-import { buttonStyle } from '@/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Cover } from '@/ui/cover';
 import { Logo } from '@/ui/logo';
 import { MoodLine } from '../home/front';
@@ -11,6 +11,7 @@ import { Spines } from '../music/spines';
 import { Tapes } from '../music/tapes';
 import { TrackList } from '../music/track-list';
 import { LinerNotes } from '../player/liner-notes';
+import { ThemeMenu } from '../theme/theme';
 import { AccountLink, JoinLink } from './account-link';
 import { Crate, type CrateSleeve } from './crate';
 
@@ -48,6 +49,7 @@ export function Landing() {
                 Explore
               </Link>
               <AccountLink />
+              <ThemeMenu className="-mr-2.5 text-ink/80" />
             </nav>
           </header>
           <div className="pointer-events-none relative z-10 mt-auto gutter pt-[48svh] pb-10 md:pt-0 md:pb-[calc(var(--player)+1.5rem)]">
@@ -57,10 +59,10 @@ export function Landing() {
               is free, and you do not need an account to listen.
             </p>
             <div className="pointer-events-auto mt-8 flex w-fit flex-wrap gap-3">
-              <Link href="/home" className={buttonStyle('solid', 'lg')}>
+              <Link href="/home" className={buttonVariants({ size: 'lg' })}>
                 Start listening
               </Link>
-              <Link href="/explore" className={buttonStyle('line', 'lg')}>
+              <Link href="/explore" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
                 Explore music
               </Link>
             </div>
@@ -129,7 +131,7 @@ async function Below() {
       <section className="mt-28 gutter md:mt-44">
         <h2 className="max-w-[8em] text-4xl spine">The crate is open</h2>
         <div className="mt-10 flex flex-wrap gap-3">
-          <Link href="/home" className={buttonStyle('solid', 'lg')}>
+          <Link href="/home" className={buttonVariants({ size: 'lg' })}>
             Start listening
           </Link>
           <JoinLink />
@@ -170,7 +172,7 @@ function Notes({ track }: { track: Track }) {
             sizes="(min-width: 68rem) 26rem, 90vw"
             className="rounded-cut"
           />
-          <div className="relative flex flex-col justify-between gap-6 bg-sleeve p-7 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-14 before:bg-linear-to-r before:from-black/55 before:to-transparent">
+          <div className="relative flex flex-col justify-between gap-6 bg-sleeve p-7 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-14 before:bg-linear-to-r before:from-fold before:to-transparent">
             <h3 className="relative line-clamp-3 text-2xl spine">{track.title}</h3>
             <div className="relative">
               <LinerNotes track={track} />

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { MOODS } from '@/modules/catalog';
 import { catalog } from '@/modules/catalog/server';
 import { Blank, BlankRows, BlankSleeves } from '@/ui/blank';
-import { buttonStyle } from '@/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Empty } from '@/ui/empty';
 import { Section } from '@/ui/section';
 import { PlayAll, ShuffleAll } from '../music/play-buttons';
@@ -22,7 +22,7 @@ export async function Front() {
         <Empty
           title="No music is reaching us"
           action={
-            <a href="/home" className={buttonStyle('solid')}>
+            <a href="/home" className={buttonVariants()}>
               Try again
             </a>
           }
@@ -85,7 +85,7 @@ export function MoodLine() {
           <li key={mood.slug}>
             <Link
               href={`/explore/${mood.slug}`}
-              className="block px-2 text-3xl spine text-dust transition-colors duration-200 hover:text-ivory"
+              className="block px-2 text-3xl spine text-dust transition-colors duration-200 hover:text-label"
             >
               {mood.name}
             </Link>

@@ -1,19 +1,110 @@
 @import 'tailwindcss';
+/* How shadcn/ui components come and go. */
+@import 'tw-animate-css';
 @import '@fontsource-variable/archivo/wdth.css';
 
-@theme {
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Two rooms, one shop. At night the room is nearly black, sleeves are the
+ * lightest thing in it and the paper label glows ivory. By day the walls are
+ * pale, sleeves are white card and the label is brass. Neither is the other
+ * turned inside out: each step of depth was chosen for its own light.
+ */
+:root {
+  color-scheme: light;
+  --room: #eceded;
+  --board: #f6f6f5;
+  --sleeve: #ffffff;
+  --lift: #e2e3e2;
+  --crease: #d3d5d5;
+  --edge: #828383;
+  --track: #c3c5c5;
+  --phone: #ffffff;
+  --dust: #5c5d5e;
+  --ink: #161616;
+  --label: #7a5210;
+  --fault: #a5311c;
+  /* Over whatever a dialog is keeping you from. */
+  --veil: rgb(38 42 46 / 0.42);
+  /* The shadow a leaf keeps in its fold. */
+  --fold: rgb(20 24 28 / 0.13);
+  --curtain: oklch(from var(--dye, #a08a5c) 0.84 min(calc(c * 1.1), 0.07) h);
+  --pleat: rgb(40 34 24 / 0.07);
+  --shadow-near: 0 1px 2px rgb(24 28 32 / 0.1), 0 10px 26px -8px rgb(24 28 32 / 0.28);
+  --shadow-far: 0 2px 6px rgb(24 28 32 / 0.08), 0 24px 60px -12px rgb(24 28 32 / 0.34);
+}
+
+.dark {
+  color-scheme: dark;
+  --room: #090909;
+  --board: #111111;
+  --sleeve: #181818;
+  --lift: #222222;
+  --crease: #292929;
+  --edge: #4a4a4a;
+  --track: #3a3a3a;
+  --phone: #222222;
+  --dust: #929292;
+  --ink: #f5f5f5;
+  --label: #ece1c8;
+  --fault: #eb9a86;
+  --veil: rgb(0 0 0 / 0.65);
+  --fold: rgb(0 0 0 / 0.55);
+  --curtain: oklch(from var(--dye, #a08a5c) 0.32 min(calc(c * 1.1), 0.08) h);
+  --pleat: rgb(0 0 0 / 0.2);
+  --shadow-near: 0 10px 30px rgb(0 0 0 / 0.45);
+  --shadow-far: 0 18px 50px rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
   --color-*: initial;
   --color-black: #000;
-  --color-room: #090909;
-  --color-board: #111111;
-  --color-sleeve: #181818;
-  --color-lift: #222222;
-  --color-crease: #292929;
-  --color-dust: #929292;
-  --color-ink: #f5f5f5;
-  --color-ivory: #ece1c8;
-  --color-fault: #eb9a86;
+  --color-white: #fff;
+  --color-room: var(--room);
+  --color-board: var(--board);
+  --color-sleeve: var(--sleeve);
+  --color-lift: var(--lift);
+  --color-crease: var(--crease);
+  --color-edge: var(--edge);
+  --color-track: var(--track);
+  --color-dust: var(--dust);
+  --color-ink: var(--ink);
+  --color-label: var(--label);
+  --color-fault: var(--fault);
+  --color-veil: var(--veil);
+  --color-fold: var(--fold);
+  /* Marks printed over artwork, which is as dark by day as it is at night. */
+  /* The small player on a phone floats, so it is card by day and lifted by night. */
+  --color-phone: var(--phone);
+  --color-chalk: #f5f5f5;
+  --color-paper: #ece1c8;
 
+  /* The names shadcn/ui components ask for. */
+  --color-background: var(--room);
+  --color-foreground: var(--ink);
+  --color-card: var(--sleeve);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--sleeve);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--ink);
+  --color-primary-foreground: var(--room);
+  --color-secondary: var(--lift);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--lift);
+  --color-muted-foreground: var(--dust);
+  --color-accent: var(--lift);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--fault);
+  --color-border: var(--crease);
+  --color-input: var(--edge);
+  --color-ring: var(--label);
+
+  --shadow-sleeve: var(--shadow-near);
+  --shadow-pop: var(--shadow-far);
+}
+
+@theme {
   --font-sans:
     var(--font-archivo), 'Archivo Variable', ui-sans-serif, system-ui, 'Segoe UI', 'Noto Sans',
     sans-serif;
@@ -51,18 +142,22 @@
 }
 
 :root {
-  color-scheme: dark;
   --rail: 15rem;
   --player: 5.25rem;
   --tabs: 3.75rem;
 }
 
 @layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--crease);
+  }
   html {
-    background: var(--color-room);
-    color: var(--color-ink);
+    background: var(--room);
+    color: var(--ink);
     -webkit-tap-highlight-color: transparent;
-    scrollbar-color: #3a3a3a transparent;
+    scrollbar-color: var(--track) transparent;
   }
   body {
     font-family: var(--font-sans);
@@ -73,11 +168,11 @@
     -webkit-font-smoothing: antialiased;
   }
   ::selection {
-    background: var(--color-ivory);
-    color: var(--color-room);
+    background: var(--label);
+    color: var(--room);
   }
   :focus-visible {
-    outline: 2px solid var(--color-ivory);
+    outline: 2px solid var(--label);
     outline-offset: 3px;
   }
   button:not(:disabled),
@@ -129,7 +224,7 @@
   border-radius: 50%;
   background:
     radial-gradient(circle, #090909 0 1.6%, transparent 1.9%),
-    radial-gradient(circle, var(--label, #ece1c8) 0 16%, transparent 16.4%),
+    radial-gradient(circle, #ece1c8 0 16%, transparent 16.4%),
     repeating-radial-gradient(circle, transparent 0 1.4px, rgb(255 255 255 / 0.05) 1.8px 2.2px),
     conic-gradient(
       from 20deg,
@@ -182,7 +277,7 @@
     position: absolute;
     inset: 0 auto 0 0;
     width: 3.5rem;
-    background: linear-gradient(to right, rgb(0 0 0 / 0.55), transparent);
+    background: linear-gradient(to right, var(--fold), transparent);
     pointer-events: none;
   }
 }
@@ -222,13 +317,8 @@
   }
 }
 
-.blank {
-  background: linear-gradient(
-    100deg,
-    var(--color-sleeve) 35%,
-    var(--color-lift) 50%,
-    var(--color-sleeve) 65%
-  );
+.glint {
+  background: linear-gradient(100deg, var(--sleeve) 35%, var(--lift) 50%, var(--sleeve) 65%);
   background-size: 260% 100%;
   animation: glint 1.8s linear infinite;
 }
@@ -241,55 +331,92 @@
   }
 }
 
-/* ── Menus and dialogs ──────────────────────────────────────────────────── */
-.pop {
-  transform-origin: var(
-    --radix-dropdown-menu-content-transform-origin,
-    var(--radix-context-menu-content-transform-origin, center)
-  );
+/* ── Colour off a sleeve ────────────────────────────────────────────────── */
+/*
+ * At night a sleeve is a lamp, dimmed so a white one cannot wash out grey text.
+ * By day it only tints the wall: "color" keeps the wall's own lightness, so text
+ * reads the same whatever is playing.
+ */
+.room-light {
+  filter: blur(90px) saturate(1.2);
+  mix-blend-mode: color;
+  opacity: 0.6;
 }
-.pop[data-state='open'],
-.pop[data-state='delayed-open'] {
-  animation: pop-in 0.16s var(--ease-out-soft);
+.player-light {
+  filter: blur(90px) saturate(1.2);
+  mix-blend-mode: color;
+  opacity: 0.8;
 }
-.veil[data-state='open'] {
-  animation: veil-in 0.2s linear;
+.dark .room-light {
+  filter: blur(90px) brightness(0.17) saturate(2);
+  mix-blend-mode: normal;
 }
-.panel[data-state='open'] {
-  animation: panel-in 0.32s var(--ease-out-soft);
+.dark .player-light {
+  filter: blur(90px) saturate(1.5);
+  mix-blend-mode: normal;
+  opacity: 0.3;
 }
-.drawer[data-state='open'] {
-  animation: drawer-in 0.36s var(--ease-out-soft);
+
+/* Sleeves further back in the crate go towards the wall behind them. */
+.crate-depth {
+  filter: contrast(calc(1 - var(--back) * 0.11)) brightness(calc(1 + var(--back) * 0.09));
 }
-.drawer[data-state='closed'] {
-  animation: drawer-in 0.2s ease-in reverse forwards;
+.dark .crate-depth {
+  filter: brightness(max(0.2, calc(1 - var(--back) * 0.17)));
 }
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
+
+/* ── Small things that answer a press ───────────────────────────────────── */
+.heart-beat svg {
+  animation: heart-beat 0.42s var(--ease-out-soft);
+}
+.heart-beat::after {
+  content: '';
+  position: absolute;
+  inset: 22%;
+  border: 1.5px solid var(--label);
+  border-radius: 50%;
+  animation: heart-ring 0.45s var(--ease-out-soft) forwards;
+}
+@keyframes heart-beat {
+  30% {
+    transform: scale(0.7);
+  }
+  62% {
+    transform: scale(1.24);
   }
 }
-@keyframes veil-in {
+@keyframes heart-ring {
   from {
-    opacity: 0;
+    opacity: 0.9;
+    transform: scale(0.5);
   }
-}
-@keyframes panel-in {
-  from {
+  to {
     opacity: 0;
-    transform: translateY(14px);
-  }
-}
-@keyframes drawer-in {
-  from {
-    transform: translateX(100%);
+    transform: scale(1.7);
   }
 }
 
 /* ── Moving between pages ───────────────────────────────────────────────── */
+/* src/ui/curtain draws the hems. What shows between them is painted here. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(root) {
+  background:
+    repeating-linear-gradient(
+      96deg,
+      var(--pleat) 0,
+      transparent 3.5rem,
+      transparent 5rem,
+      var(--pleat) 8rem
+    ),
+    var(--curtain);
+}
+::view-transition-group(.page-mark) {
+  display: none;
+}
 ::view-transition-group(.sleeve-move) {
-  animation-duration: 0.42s;
+  animation-duration: 0.5s;
   animation-timing-function: var(--ease-hinge);
 }
 ::view-transition-old(root),

@@ -1,7 +1,8 @@
 'use client';
 
-import { clsx } from 'clsx';
-import { Heart, MoreHorizontal, Pause, Play } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { MoreHorizontal, Pause, Play } from 'lucide-react';
 import Link from 'next/link';
 import { memo } from 'react';
 import { refPath, type Track } from '@/modules/catalog';
@@ -11,8 +12,9 @@ import { Cover } from '@/ui/cover';
 import { clockTime, shortNumber } from '@/ui/format';
 import { IconButton } from '@/ui/icon-button';
 import { Context, Dropdown, contextKit } from '@/ui/menu';
-import { useLibraryActions, useSaved } from '../library/library-provider';
+import { useSaved } from '../library/library-provider';
 import { Levels } from './levels';
+import { LikeButton } from './like-button';
 import { TrackMenuItems, type ListEdits } from './track-menu';
 
 type ListProps = {
@@ -32,7 +34,7 @@ type ListProps = {
 
 export function TrackList({ tracks, source, columns, className, note, ...row }: ListProps) {
   return (
-    <ol className={clsx(columns && 'lg:columns-2 lg:gap-x-12', className)}>
+    <ol className={cn(columns && 'lg:columns-2 lg:gap-x-12', className)}>
       {tracks.map((track, index) => (
         <li key={track.ref} className="break-inside-avoid">
           <TrackRow
@@ -72,7 +74,6 @@ export const TrackRow = memo(function TrackRow({
     (state) => current && (state.status === 'playing' || state.status === 'loading'),
   );
   const liked = useSaved('track', track.ref);
-  const { toggleSaved } = useLibraryActions();
   const press = () => (current ? getPlayback().toggle() : onPlay());
   const showArtist = track.artist.name !== hideArtist;
 
@@ -81,15 +82,16 @@ export const TrackRow = memo(function TrackRow({
       data-current={current || undefined}
       className="group relative flex h-15 items-center gap-3 rounded-cut pr-1 transition-colors hover:bg-ink/6 has-[:focus-visible]:bg-ink/6 sm:gap-4 sm:pr-2"
     >
-      <button
-        type="button"
+      <Button
+        variant="plain"
+        size="none"
         onClick={press}
         aria-label={`${playing ? 'Pause' : 'Play'} ${track.title} by ${track.artist.name}`}
-        className="absolute inset-0 rounded-cut -outline-offset-2"
+        className="absolute inset-0 -outline-offset-2"
       />
       <span
         aria-hidden
-        className={clsx(
+        className={cn(
           'pointer-events-none relative grid shrink-0 place-items-center',
           art ? 'size-11' : 'w-8',
         )}
@@ -98,9 +100,9 @@ export const TrackRow = memo(function TrackRow({
           <Cover artwork={track.artwork} title={track.title} sizes="44px" className="rounded-cut" />
         )}
         <span
-          className={clsx(
+          className={cn(
             'grid place-items-center',
-            art && 'absolute inset-0 rounded-cut bg-black/55 transition-opacity',
+            art && 'absolute inset-0 rounded-cut bg-black/55 text-chalk transition-opacity',
             art &&
               !current &&
               'opacity-0 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100',
@@ -108,7 +110,7 @@ export const TrackRow = memo(function TrackRow({
         >
           {current ? (
             <>
-              <Levels paused={!playing} className="group-hover:hidden" />
+              <Levels paused={!playing} className={cn('group-hover:hidden', art && 'text-paper')} />
               {playing ? (
                 <Pause className="hidden size-4 fill-current group-hover:block" />
               ) : (
@@ -134,7 +136,7 @@ export const TrackRow = memo(function TrackRow({
         </span>
       )}
       <span className="pointer-events-none min-w-0 flex-1">
-        <span className={clsx('block truncate font-medium', current && 'text-ivory')}>
+        <span className={cn('block truncate font-medium', current && 'text-label')}>
           {track.title}
         </span>
         {showArtist && (
@@ -158,21 +160,18 @@ export const TrackRow = memo(function TrackRow({
           {shortNumber(track.plays)} plays
         </span>
       )}
-      <IconButton
-        label={liked ? `Unlike ${track.title}` : `Like ${track.title}`}
-        aria-pressed={liked}
+      <LikeButton
+        track={track}
+        named
         tip={false}
-        on={liked}
-        onClick={() => void toggleSaved('track', track.ref, track.title)}
-        className={clsx(
+        icon="size-4"
+        className={cn(
           'max-sm:hidden',
           !liked && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100',
         )}
-      >
-        <Heart className={clsx('size-4', liked && 'fill-current')} />
-      </IconButton>
+      />
       <span
-        className={clsx(
+        className={cn(
           'pointer-events-none w-11 text-right text-sm text-dust figures',
           art && 'hidden sm:block',
         )}

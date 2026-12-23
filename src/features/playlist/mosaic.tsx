@@ -1,6 +1,6 @@
 'use client';
 
-import { clsx } from 'clsx';
+import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { catalogClient } from '@/modules/catalog/client';
 import { Cover } from '@/ui/cover';
@@ -35,11 +35,11 @@ export function Mosaic({
         artwork={sleeves[0]?.artwork ?? null}
         title={title}
         sizes="(min-width: 68rem) 20vw, 45vw"
-        className={clsx('rounded-cut', className)}
+        className={cn('rounded-cut', className)}
       />
     );
   return (
-    <span className={clsx('grid aspect-square grid-cols-2 overflow-hidden rounded-cut', className)}>
+    <span className={cn('grid aspect-square grid-cols-2 overflow-hidden rounded-cut', className)}>
       {sleeves.slice(0, 4).map((track) => (
         <Cover key={track.ref} artwork={track.artwork} title={track.title} sizes="160px" />
       ))}

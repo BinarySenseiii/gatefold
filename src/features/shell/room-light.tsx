@@ -4,17 +4,23 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect } from 'react';
 import type { Artwork } from '@/modules/catalog';
 import { useCurrentTrack } from '@/modules/playback/react';
+import { dyeCurtain } from '@/ui/curtain';
 import { setUi, useUi } from './ui-store';
 
 /** The only colour in the room comes off a sleeve: this page's, or the one playing. */
 export function RoomLight() {
   const page = useUi((state) => state.light);
   const track = useCurrentTrack();
-  const source = (page ?? track?.artwork)?.small;
+  const artwork = page ?? track?.artwork;
+  const source = artwork?.small;
+  const dye = artwork?.readable ? artwork.small : null;
+
+  useEffect(() => void dyeCurtain(dye), [dye]);
+
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[78vh] overflow-hidden mask-[linear-gradient(to_bottom,#000,transparent)]"
+      className="pointer-events-none fixed inset-x-0 top-0 isolate -z-10 h-[78vh] overflow-hidden bg-room mask-[linear-gradient(to_bottom,#000,transparent)]"
     >
       <AnimatePresence>
         {source && (
@@ -23,12 +29,11 @@ export function RoomLight() {
             src={source}
             alt=""
             initial={{ opacity: 0 }}
-            animate={{ opacity: 0.34 }}
+            animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 1.4, ease: 'linear' }}
-            // Half brightness, so a white sleeve cannot wash out the grey text above it.
             onError={(event) => (event.currentTarget.style.display = 'none')}
-            className="absolute -top-1/4 left-[-10%] h-[150%] w-[120%] object-cover blur-[90px] brightness-50 saturate-200"
+            className="room-light absolute -top-1/4 left-[-10%] h-[150%] w-[120%] object-cover"
           />
         )}
       </AnimatePresence>

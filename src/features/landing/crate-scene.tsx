@@ -22,13 +22,37 @@ const FALLEN = 2.6;
 const HEIGHT = 3.35;
 
 type SceneProps = {
+  /** Lit by the window rather than by a lamp. */
+  day: boolean;
   sleeves: CrateSleeve[];
   index: number;
   onPick: (index: number) => void;
   onReady: () => void;
 };
 
+const NIGHT = {
+  room: '#090909',
+  floor: '#1a1917',
+  card: '#a8a297',
+  ambient: 0.5,
+  lamp: 150,
+  fill: 0.7,
+  glow: 7,
+  fog: [7.4, 11.5],
+} as const;
+const DAY = {
+  room: '#eceded',
+  floor: '#dfe0df',
+  card: '#f4f3ef',
+  ambient: 1.5,
+  lamp: 110,
+  fill: 1.1,
+  glow: 2.5,
+  fog: [7.6, 11],
+} as const;
+
 export default function CrateScene(props: SceneProps) {
+  const light = props.day ? DAY : NIGHT;
   return (
     <Canvas
       frameloop="demand"
@@ -38,8 +62,8 @@ export default function CrateScene(props: SceneProps) {
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       aria-hidden
     >
-      <color attach="background" args={['#090909']} />
-      <fog attach="fog" args={['#090909', 7.4, 11.5]} />
+      <color attach="background" args={[light.room]} />
+      <fog attach="fog" args={[light.room, ...light.fog]} />
       <Crate {...props} />
     </Canvas>
   );
@@ -62,7 +86,8 @@ function averageColour(texture: Texture): Color {
   }
 }
 
-function Crate({ sleeves, index, onPick, onReady }: SceneProps) {
+function Crate({ sleeves, index, onPick, onReady, day }: SceneProps) {
+  const light = day ? DAY : NIGHT;
   const invalidate = useThree((state) => state.invalidate);
   const size = useThree((state) => state.size);
   const at = useRef(0);
@@ -115,7 +140,7 @@ function Crate({ sleeves, index, onPick, onReady }: SceneProps) {
     return () => window.removeEventListener('pointermove', move);
   }, [invalidate]);
 
-  useEffect(() => invalidate(), [index, textures, size, invalidate]);
+  useEffect(() => invalidate(), [index, textures, size, day, invalidate]);
 
   useFrame(({ camera }, rawDelta) => {
     const delta = Math.min(rawDelta, 1 / 20);
@@ -160,22 +185,28 @@ function Crate({ sleeves, index, onPick, onReady }: SceneProps) {
 
   return (
     <>
-      <ambientLight intensity={0.5} />
+      <ambientLight intensity={light.ambient} />
       <spotLight
         position={[-2.6, 5.2, 4.2]}
         angle={0.5}
         penumbra={0.9}
-        intensity={150}
+        intensity={light.lamp}
         color="#fff4e2"
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0006}
       />
-      <directionalLight position={[3, 2.5, 5]} intensity={0.7} color="#dfe8ff" />
-      <pointLight ref={glow} position={[0, 0.9, 2.1]} intensity={7} distance={7} color="#ece1c8" />
+      <directionalLight position={[3, 2.5, 5]} intensity={light.fill} color="#dfe8ff" />
+      <pointLight
+        ref={glow}
+        position={[0, 0.9, 2.1]}
+        intensity={light.glow}
+        distance={7}
+        color="#ece1c8"
+      />
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[30, 30]} />
-        <meshStandardMaterial color="#1a1917" roughness={0.72} metalness={0.1} />
+        <meshStandardMaterial color={light.floor} roughness={0.72} metalness={0.1} />
       </mesh>
       {sleeves.map((sleeve, i) => (
         <group
@@ -184,7 +215,7 @@ function Crate({ sleeves, index, onPick, onReady }: SceneProps) {
             groups.current[i] = node;
           }}
         >
-          <SleeveMesh texture={textures[i] ?? null} onClick={() => onPick(i)} />
+          <SleeveMesh card={light.card} texture={textures[i] ?? null} onClick={() => onPick(i)} />
         </group>
       ))}
     </>
@@ -193,7 +224,15 @@ function Crate({ sleeves, index, onPick, onReady }: SceneProps) {
 
 const geometry = new BoxGeometry(SIZE, SIZE, THICK);
 
-function SleeveMesh({ texture, onClick }: { texture: Texture | null; onClick: () => void }) {
+function SleeveMesh({
+  card,
+  texture,
+  onClick,
+}: {
+  card: string;
+  texture: Texture | null;
+  onClick: () => void;
+}) {
   return (
     <mesh
       geometry={geometry}
@@ -211,12 +250,7 @@ function SleeveMesh({ texture, onClick }: { texture: Texture | null; onClick: ()
       onPointerOut={() => (document.body.style.cursor = '')}
     >
       {[0, 1, 2, 3].map((side) => (
-        <meshStandardMaterial
-          key={side}
-          attach={`material-${side}`}
-          color="#a8a297"
-          roughness={0.9}
-        />
+        <meshStandardMaterial key={side} attach={`material-${side}`} color={card} roughness={0.9} />
       ))}
       <meshStandardMaterial
         key={texture?.uuid ?? 'blank'}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { clsx } from 'clsx';
+import { cn } from '@/lib/utils';
 import { Search as SearchIcon, X } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -9,9 +9,11 @@ import { useEffect, useRef, useState } from 'react';
 import { GENRES, MOODS, type SearchFilters } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
 import { BlankRows } from '@/ui/blank';
-import { Button } from '@/ui/button';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Empty } from '@/ui/empty';
 import { IconButton } from '@/ui/icon-button';
+import { Pick } from '@/ui/pick';
 import { useSettled } from '@/ui/use-settled';
 import { ArtistRow } from '../music/artists';
 import { PlayAll } from '../music/play-buttons';
@@ -82,9 +84,9 @@ export function SearchPage() {
           input.current?.blur();
         }}
       >
-        <div className="flex items-center gap-4 border-b border-[#4a4a4a] transition-colors focus-within:border-ivory hover:border-dust">
+        <div className="flex items-center gap-4 border-b border-input transition-colors focus-within:border-label hover:border-dust">
           <SearchIcon aria-hidden className="size-6 shrink-0 text-dust md:size-8" />
-          <input
+          <Input
             ref={input}
             type="search"
             name="q"
@@ -96,7 +98,7 @@ export function SearchPage() {
             placeholder="Songs, albums, artists, venues"
             onChange={(event) => setText(event.target.value)}
             onBlur={() => query.length > 2 && found?.tracks.length && remember(query)}
-            className="h-20 w-full min-w-0 bg-transparent text-2xl spine outline-none placeholder:text-dust/60 md:h-24 md:text-3xl [&::-webkit-search-cancel-button]:hidden"
+            className="h-20 border-0 py-0 text-2xl spine placeholder:text-dust/75 md:h-24 md:text-3xl [&::-webkit-search-cancel-button]:hidden"
           />
           {text && (
             <IconButton
@@ -118,20 +120,21 @@ export function SearchPage() {
             <section>
               <div className="mb-3 flex items-baseline justify-between">
                 <h2 className="text-lg text-dust">Recent searches</h2>
-                <Button tone="quiet" onClick={() => forget()}>
+                <Button variant="ghost" onClick={() => forget()}>
                   Clear all
                 </Button>
               </div>
               <ul>
                 {searches.map((search) => (
                   <li key={search} className="flex items-center border-t border-crease">
-                    <button
-                      type="button"
+                    <Button
+                      variant="plain"
+                      size="none"
                       onClick={() => setText(search)}
-                      className="flex-1 truncate py-2.5 text-left text-xl spine hover:text-ivory"
+                      className="min-w-0 flex-1 py-2.5 text-xl spine hover:text-label"
                     >
-                      {search}
-                    </button>
+                      <span className="truncate">{search}</span>
+                    </Button>
                     <IconButton
                       label={`Forget ${search}`}
                       tip={false}
@@ -152,7 +155,7 @@ export function SearchPage() {
                 <li key={slug}>
                   <Link
                     href={`/explore/${slug}`}
-                    className="block px-1.5 py-0.5 text-2xl spine text-ink/80 transition-colors hover:text-ivory"
+                    className="block px-1.5 py-0.5 text-2xl spine text-ink/80 transition-colors hover:text-label"
                   >
                     {name}
                   </Link>
@@ -172,12 +175,13 @@ export function SearchPage() {
           <Pick
             label="Sort"
             value={sort}
-            onChange={(value) => setSort(value as keyof typeof SORTS)}
-            options={Object.entries(SORTS)}
+            onChange={setSort}
+            options={Object.entries(SORTS) as [keyof typeof SORTS, string][]}
             plain="relevant"
           />
           <Pick
             label="Genre"
+            plain=""
             value={genre}
             onChange={setGenre}
             options={[
@@ -187,6 +191,7 @@ export function SearchPage() {
           />
           <Pick
             label="Mood"
+            plain=""
             value={mood}
             onChange={setMood}
             options={[
@@ -197,13 +202,16 @@ export function SearchPage() {
           <Pick
             label="Length"
             value={length}
-            onChange={(value) => setLength(value as keyof typeof LENGTHS)}
-            options={Object.entries(LENGTHS).map(([value, { label }]) => [value, label])}
+            onChange={setLength}
+            options={(Object.keys(LENGTHS) as (keyof typeof LENGTHS)[]).map((key) => [
+              key,
+              LENGTHS[key].label,
+            ])}
             plain="any"
           />
           {narrowed && (
             <Button
-              tone="quiet"
+              variant="ghost"
               onClick={() => {
                 setGenre('');
                 setMood('');
@@ -248,7 +256,7 @@ export function SearchPage() {
       )}
       {found && !nothing && (
         <div
-          className={clsx('transition-opacity', isFetching && 'opacity-60')}
+          className={cn('transition-opacity', isFetching && 'opacity-60')}
           aria-busy={isFetching}
         >
           <ProviderNote unavailable={found.unavailable} />
@@ -290,39 +298,5 @@ function Results({
       </div>
       {children}
     </section>
-  );
-}
-
-function Pick({
-  label,
-  value,
-  onChange,
-  options,
-  plain = '',
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: [string, string][];
-  plain?: string;
-}) {
-  return (
-    <label className="relative flex h-10 items-center gap-2 text-sm text-dust hover:text-ink">
-      <span className="sr-only">{label}</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={clsx(
-          'h-full cursor-pointer appearance-none bg-transparent bg-[url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2010%206%27%3E%3Cpath%20d=%27m1%201%204%204%204-4%27%20fill=%27none%27%20stroke=%27%23929292%27%20stroke-width=%271.5%27/%3E%3C/svg%3E")] bg-[length:10px_6px] bg-[right_2px_center] bg-no-repeat pr-6 font-medium *:bg-sleeve *:text-ink',
-          value !== plain && 'text-ivory',
-        )}
-      >
-        {options.map(([option, text]) => (
-          <option key={option} value={option}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }

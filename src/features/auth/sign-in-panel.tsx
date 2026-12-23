@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { buttonStyle } from '@/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Empty } from '@/ui/empty';
 import type { Reason } from './ask';
 import { SignInLink } from './sign-in-link';
@@ -20,7 +20,7 @@ export function SignInPanel({
     <Empty
       title={title}
       action={
-        <SignInLink reason={reason} className={buttonStyle('solid')}>
+        <SignInLink reason={reason} className={buttonVariants()}>
           Sign in
         </SignInLink>
       }

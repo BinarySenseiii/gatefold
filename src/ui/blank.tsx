@@ -1,8 +1,6 @@
-import { clsx } from 'clsx';
+import { Skeleton } from '@/components/ui/skeleton';
 
-export const Blank = ({ className }: { className?: string }) => (
-  <span aria-hidden className={clsx('blank block rounded-cut', className)} />
-);
+export const Blank = Skeleton;
 
 export function BlankRows({ rows = 6 }: { rows?: number }) {
   return (

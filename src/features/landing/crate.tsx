@@ -1,8 +1,9 @@
 'use client';
 
-import { clsx } from 'clsx';
+import { cn } from '@/lib/utils';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
+import { useTheme } from 'next-themes';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -45,6 +46,7 @@ function canRender3d(): boolean {
 export function Crate({ sleeves }: { sleeves: CrateSleeve[] }) {
   const mounted = useMounted();
   const still = useReducedMotion();
+  const { resolvedTheme } = useTheme();
   const [index, setIndex] = useState(0);
   const [ready, setReady] = useState(false);
   const [wants3d, setWants3d] = useState(false);
@@ -105,12 +107,18 @@ export function Crate({ sleeves }: { sleeves: CrateSleeve[] }) {
         {mounted && wants3d && (
           <Guard onFail={() => setReady(false)}>
             <div
-              className={clsx(
+              className={cn(
                 'absolute inset-0 transition-opacity duration-700',
                 ready ? 'opacity-100' : 'pointer-events-none opacity-0',
               )}
             >
-              <CrateScene sleeves={sleeves} index={index} onPick={go} onReady={onReady} />
+              <CrateScene
+                day={resolvedTheme === 'light'}
+                sleeves={sleeves}
+                index={index}
+                onPick={go}
+                onReady={onReady}
+              />
             </div>
           </Guard>
         )}
@@ -139,7 +147,7 @@ export function Crate({ sleeves }: { sleeves: CrateSleeve[] }) {
             <Link
               href={refPath('album', front.album.ref)}
               onClick={() => front.album && setUi({ picked: front.album })}
-              className="block hover:text-ivory"
+              className="block hover:text-label"
             >
               <span className="block truncate text-lg leading-tight spine">
                 {front.album.title}
@@ -186,7 +194,7 @@ function PlainCrate({
   return (
     <div
       aria-hidden
-      className={clsx(
+      className={cn(
         'absolute inset-0 grid place-items-center transition-opacity duration-700 perspective-[1400px]',
         hidden && 'pointer-events-none opacity-0',
       )}
@@ -206,11 +214,11 @@ function PlainCrate({
                   event.currentTarget.src = sleeve.fallback;
               }}
               onClick={() => onPick(i)}
-              className="absolute inset-0 size-full origin-bottom cursor-pointer rounded-cut object-cover shadow-[0_-6px_30px_rgb(0_0_0/0.55)] transition-[transform,opacity,filter] duration-500 ease-out-soft"
+              className="crate-depth absolute inset-0 size-full origin-bottom cursor-pointer rounded-cut object-cover shadow-sleeve transition-[transform,opacity,filter] duration-500 ease-out-soft"
               style={{
                 zIndex: 20 - d,
                 opacity: d < 0 ? 0 : 1,
-                filter: `brightness(${Math.max(0.2, 1 - Math.max(0, d) * 0.17)})`,
+                ['--back' as string]: Math.max(0, d),
                 transform:
                   d < 0
                     ? 'rotateX(-78deg)'

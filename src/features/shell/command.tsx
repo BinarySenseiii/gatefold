@@ -1,7 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Command as Cmdk } from 'cmdk';
 import {
   Compass,
   Disc3,
@@ -23,36 +22,36 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { Dialog } from 'radix-ui';
 import { useState } from 'react';
+import {
+  Command,
+  CommandDialog,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
 import { CATEGORIES, refPath } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
 import { getPlayback, useCurrentTrack, usePlayback } from '@/modules/playback/react';
 import { Cover } from '@/ui/cover';
 import { useSettled } from '@/ui/use-settled';
 import { useLibrary, useLibraryActions } from '../library/library-provider';
+import { THEMES, useThemeSwitch } from '../theme/theme';
 import { setUi, toggleSide, useUi } from './ui-store';
 
 type Entry = { id: string; label: string; icon: LucideIcon; run: () => void; words?: string };
 
-const itemStyle =
-  'flex min-h-12 cursor-pointer items-center gap-3.5 px-5 py-1.5 text-sm outline-none select-none data-[selected=true]:bg-lift';
-
 export function CommandPalette() {
   const open = useUi((state) => state.command);
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => setUi({ command: next })}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="veil fixed inset-0 z-60 bg-black/65" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className="panel fixed inset-x-3 top-[max(1rem,12vh)] z-60 mx-auto max-w-xl overflow-hidden rounded-cut border border-crease bg-sleeve outline-none"
-        >
-          <Dialog.Title className="sr-only">Search and commands</Dialog.Title>
-          <Palette />
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <CommandDialog
+      open={open}
+      onOpenChange={(next) => setUi({ command: next })}
+      title="Search and commands"
+    >
+      <Palette />
+    </CommandDialog>
   );
 }
 
@@ -66,6 +65,7 @@ function Palette() {
   const playlists = useLibrary((state) => state.snapshot.playlists);
   const { toggleSaved, newPlaylist, newSmartPlaylist } = useLibraryActions();
   const playback = getPlayback();
+  const theme = useThemeSwitch();
 
   const search = useQuery({
     queryKey: ['search', query, 'palette'],
@@ -148,6 +148,13 @@ function Palette() {
       run: () => newSmartPlaylist(),
       words: 'rules automatic filter',
     },
+    ...THEMES.filter(({ value }) => value !== theme.theme).map(({ value, name, icon }) => ({
+      id: `theme-${value}`,
+      label: value === 'system' ? 'Match my device’s theme' : `Switch to ${name.toLowerCase()}`,
+      icon,
+      run: () => theme.change(value),
+      words: 'theme appearance mode colour color night day',
+    })),
   ];
   const places: Entry[] = [
     { id: 'home', label: 'Home', icon: House, run: go('/home') },
@@ -199,21 +206,17 @@ function Palette() {
   const found = query.length > 1 && needle ? search.data : undefined;
 
   return (
-    <Cmdk shouldFilter={false} loop>
-      <div className="flex items-center gap-3 border-b border-crease px-5">
-        <Search aria-hidden className="size-4.5 text-dust" />
-        <Cmdk.Input
-          value={text}
-          onValueChange={setText}
-          placeholder="Search music, or type a command"
-          className="h-14 w-full bg-transparent text-base outline-none placeholder:text-dust"
-        />
-      </div>
-      <Cmdk.List className="max-h-[min(60vh,28rem)] overflow-y-auto py-2 **:[[cmdk-group-heading]]:px-5 **:[[cmdk-group-heading]]:pt-3 **:[[cmdk-group-heading]]:pb-1.5 **:[[cmdk-group-heading]]:text-xs **:[[cmdk-group-heading]]:text-dust">
+    <Command shouldFilter={false} loop>
+      <CommandInput
+        value={text}
+        onValueChange={setText}
+        placeholder="Search music, or type a command"
+      />
+      <CommandList>
         {found && found.tracks.length > 0 && (
-          <Cmdk.Group heading="Songs">
+          <CommandGroup heading="Songs">
             {found.tracks.slice(0, 4).map((song) => (
-              <Cmdk.Item
+              <CommandItem
                 key={song.ref}
                 value={song.ref}
                 onSelect={done(() =>
@@ -222,7 +225,6 @@ function Palette() {
                     source: { label: `“${query}”`, key: `search:${query}` },
                   }),
                 )}
-                className={itemStyle}
               >
                 <Cover
                   artwork={song.artwork}
@@ -235,51 +237,48 @@ function Palette() {
                   <span className="block truncate text-dust">{song.artist.name}</span>
                 </span>
                 <Play className="ml-auto size-4 text-dust" />
-              </Cmdk.Item>
+              </CommandItem>
             ))}
-          </Cmdk.Group>
+          </CommandGroup>
         )}
         {found && found.albums.length + found.artists.length > 0 && (
-          <Cmdk.Group heading="Albums and artists">
+          <CommandGroup heading="Albums and artists">
             {found.artists.slice(0, 2).map((artist) => (
-              <Cmdk.Item
+              <CommandItem
                 key={artist.ref}
                 value={artist.ref}
                 onSelect={done(go(refPath('artist', artist.ref)))}
-                className={itemStyle}
               >
                 <UserRound className="mx-2.5 size-4 text-dust" />
                 <span className="truncate font-medium">{artist.name}</span>
-              </Cmdk.Item>
+              </CommandItem>
             ))}
             {found.albums.slice(0, 3).map((album) => (
-              <Cmdk.Item
+              <CommandItem
                 key={album.ref}
                 value={album.ref}
                 onSelect={done(go(refPath('album', album.ref)))}
-                className={itemStyle}
               >
                 <Disc3 className="mx-2.5 size-4 text-dust" />
                 <span className="truncate font-medium">{album.title}</span>
                 <span className="truncate text-dust">{album.artist.name}</span>
-              </Cmdk.Item>
+              </CommandItem>
             ))}
-          </Cmdk.Group>
+          </CommandGroup>
         )}
         {needle && (
-          <Cmdk.Item
+          <CommandItem
             value={`all ${needle}`}
             onSelect={done(go(`/search?q=${encodeURIComponent(text.trim())}`))}
-            className={itemStyle}
           >
             <Search className="mx-2.5 size-4 text-dust" />
             Search everything for “{text.trim()}”
-          </Cmdk.Item>
+          </CommandItem>
         )}
         {shownPlaces.length > 0 && <Entries heading="Go to" entries={shownPlaces} done={done} />}
         {shownCommands.length > 0 && <Entries heading="Do" entries={shownCommands} done={done} />}
-      </Cmdk.List>
-    </Cmdk>
+      </CommandList>
+    </Command>
   );
 }
 
@@ -293,13 +292,13 @@ function Entries({
   done: (run: () => void) => () => void;
 }) {
   return (
-    <Cmdk.Group heading={heading}>
+    <CommandGroup heading={heading}>
       {entries.map(({ id, label, icon: Icon, run }) => (
-        <Cmdk.Item key={id} value={id} onSelect={done(run)} className={itemStyle}>
+        <CommandItem key={id} value={id} onSelect={done(run)}>
           <Icon className="mx-2.5 size-4 shrink-0 text-dust" />
           <span className="truncate">{label}</span>
-        </Cmdk.Item>
+        </CommandItem>
       ))}
-    </Cmdk.Group>
+    </CommandGroup>
   );
 }

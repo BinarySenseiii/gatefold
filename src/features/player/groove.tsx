@@ -1,7 +1,9 @@
 'use client';
 
 import { useReducedMotion } from 'motion/react';
+import { useTheme } from 'next-themes';
 import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { getPlayback, usePlayback } from '@/modules/playback/react';
 
 const RINGS = 46;
@@ -13,11 +15,19 @@ export function Groove({ className }: { className?: string }) {
   const [view, setView] = useState<View>('groove');
   const playing = usePlayback((state) => state.status === 'playing');
   const still = useReducedMotion();
+  const { resolvedTheme } = useTheme();
 
   useEffect(() => {
     const element = canvas.current;
     const pen = element?.getContext('2d');
     if (!element || !pen) return;
+    const colours = getComputedStyle(element);
+    const token = (name: string) => colours.getPropertyValue(name).trim();
+    const [inkColour, labelColour, roomColour] = [
+      token('--ink'),
+      token('--label'),
+      token('--room'),
+    ];
     let frame = 0;
     let turn = 0;
     let bins: Uint8Array<ArrayBuffer> | null = null;
@@ -57,7 +67,8 @@ export function Groove({ className }: { className?: string }) {
         const radius = outer - ((outer - inner) * ring) / (RINGS - 1);
         const swing = held * size * 0.011;
         const waves = 5 + (ring % 7);
-        ink.strokeStyle = `rgba(245,245,245,${0.1 + held * 0.72})`;
+        ink.globalAlpha = 0.2 + held * 0.72;
+        ink.strokeStyle = inkColour;
         ink.beginPath();
         for (let step = 0; step <= 120; step++) {
           const angle = (step / 120) * Math.PI * 2;
@@ -69,11 +80,12 @@ export function Groove({ className }: { className?: string }) {
         }
         ink.stroke();
       }
-      ink.fillStyle = '#ece1c8';
+      ink.globalAlpha = 1;
+      ink.fillStyle = labelColour;
       ink.beginPath();
       ink.arc(centre, centre, size * 0.12, 0, Math.PI * 2);
       ink.fill();
-      ink.fillStyle = '#090909';
+      ink.fillStyle = roomColour;
       ink.beginPath();
       ink.arc(centre, centre, size * 0.012, 0, Math.PI * 2);
       ink.fill();
@@ -82,7 +94,7 @@ export function Groove({ className }: { className?: string }) {
     function drawWave(ink: CanvasRenderingContext2D, size: number, analyser: AnalyserNode | null) {
       const samples = bins?.subarray(0, 720);
       if (analyser && samples) analyser.getByteTimeDomainData(samples);
-      ink.strokeStyle = '#f5f5f5';
+      ink.strokeStyle = inkColour;
       ink.lineWidth = 1.5;
       ink.beginPath();
       const length = samples?.length ?? 2;
@@ -104,16 +116,17 @@ export function Groove({ className }: { className?: string }) {
       cancelAnimationFrame(frame);
       resized.disconnect();
     };
-  }, [playing, still, view]);
+  }, [playing, still, view, resolvedTheme]);
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="plain"
+      size="none"
       onClick={() => setView(view === 'groove' ? 'wave' : 'groove')}
       aria-label={view === 'groove' ? 'Show the waveform' : 'Show the record'}
       className={className}
     >
       <canvas ref={canvas} aria-hidden className="block size-full" />
-    </button>
+    </Button>
   );
 }

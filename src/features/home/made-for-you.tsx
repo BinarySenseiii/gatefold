@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { catalogClient } from '@/modules/catalog/client';
 import { dailyMix, mixReady } from '@/modules/mix';
 import { BlankRows } from '@/ui/blank';
-import { Button } from '@/ui/button';
+import { Button } from '@/components/ui/button';
 import { Section } from '@/ui/section';
 import { useLibrary, useLibraryActions, useListener } from '../library/library-provider';
 import { PlayAll, ShuffleAll } from '../music/play-buttons';
@@ -58,7 +58,7 @@ export function MadeForYou() {
         <>
           <PlayAll tracks={tracks} source={source} />
           <ShuffleAll tracks={tracks} source={source} />
-          <Button tone="line" disabled={!tracks.length} onClick={save}>
+          <Button variant="outline" disabled={!tracks.length} onClick={save}>
             <ListPlus className="size-4" />
             Save mix
           </Button>
@@ -76,7 +76,12 @@ export function MadeForYou() {
             columns
           />
           {tracks.length > SHOWN && (
-            <Button tone="line" className="mt-5" aria-expanded={all} onClick={() => setAll(!all)}>
+            <Button
+              variant="outline"
+              className="mt-5"
+              aria-expanded={all}
+              onClick={() => setAll(!all)}
+            >
               {all ? 'Show the first ten' : `Show all ${tracks.length}`}
             </Button>
           )}

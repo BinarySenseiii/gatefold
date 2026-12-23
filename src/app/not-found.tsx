@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { buttonStyle } from '@/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 
 export const metadata: Metadata = { title: 'Not found' };
 
@@ -12,10 +12,10 @@ export default function NotFound() {
         The page does not exist, or the music was taken down at its source.
       </p>
       <div className="mt-9 flex gap-3">
-        <Link href="/home" className={buttonStyle('solid', 'lg')}>
+        <Link href="/home" className={buttonVariants({ size: 'lg' })}>
           Go home
         </Link>
-        <Link href="/search" className={buttonStyle('line', 'lg')}>
+        <Link href="/search" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
           Search
         </Link>
       </div>

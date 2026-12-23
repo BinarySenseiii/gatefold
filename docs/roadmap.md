@@ -1,6 +1,6 @@
 # Roadmap
 
-Phases 0 to 3 are built.
+Phases 0 to 3 are built, with light and dark themes and movement between pages added after them.
 
 | Phase | What                                                                                        | State |
 | ----- | ------------------------------------------------------------------------------------------- | ----- |
@@ -21,4 +21,3 @@ Phases 0 to 3 are built.
 - **Lyrics:** no free source with clear rights to the text turned up. Build the adapter with an honest "not available" state first.
 - **Jamendo:** a good third provider for a non-commercial project. It needs a free client ID.
 - **Payments:** stay out while the project depends on non-commercial licences.
-- **Light theme:** colours are already tokens in `globals.css`. The room light needs its own treatment on a pale ground.

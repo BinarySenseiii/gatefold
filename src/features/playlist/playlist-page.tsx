@@ -19,8 +19,8 @@ import type { Track } from '@/modules/catalog';
 import { drop, type Playlist } from '@/modules/library';
 import { getPlayback } from '@/modules/playback/react';
 import { BlankRows } from '@/ui/blank';
-import { Button, buttonStyle } from '@/ui/button';
-import { Dialog } from '@/ui/dialog';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Confirm, Dialog } from '@/ui/dialog';
 import { Empty } from '@/ui/empty';
 import { Field } from '@/ui/field';
 import { count, runningTime } from '@/ui/format';
@@ -72,7 +72,7 @@ export function PlaylistPage({ id, shared }: { id: string; shared: Playlist | nu
       <Empty
         title="That playlist is not in your library"
         action={
-          <Link href="/library?tab=playlists" className={buttonStyle('solid')}>
+          <Link href="/library?tab=playlists" className={buttonVariants()}>
             See your playlists
           </Link>
         }
@@ -250,13 +250,18 @@ function Open({ playlist }: { playlist: Playlist }) {
               <PlayAll tracks={tracks} source={source} size="lg" />
               <ShuffleAll tracks={tracks} source={source} size="lg" />
               {role === 'owner' && (
-                <Button tone="line" size="lg" className="px-5!" onClick={() => setDialog('share')}>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="px-5!"
+                  onClick={() => setDialog('share')}
+                >
                   <UserRoundPlus className="size-4.5" />
                   Share
                 </Button>
               )}
               {role === 'listener' && (
-                <Button tone="line" size="lg" className="px-5!" onClick={copy}>
+                <Button variant="outline" size="lg" className="px-5!" onClick={copy}>
                   <Copy className="size-4.5" />
                   Save a copy
                 </Button>
@@ -273,7 +278,7 @@ function Open({ playlist }: { playlist: Playlist }) {
               <Empty
                 title="Nothing in here yet"
                 action={
-                  <Link href="/search" className={buttonStyle('solid')}>
+                  <Link href="/search" className={buttonVariants()}>
                     Search for music
                   </Link>
                 }
@@ -359,18 +364,18 @@ function Open({ playlist }: { playlist: Playlist }) {
         open={dialog === 'delete'}
         onOpenChange={(open) => !open && setDialog(null)}
       />
-      <Dialog
+      <Confirm
         open={dialog === 'leave'}
         onOpenChange={(open) => !open && setDialog(null)}
         title={`Leave ${playlist.title}?`}
         description="What you added stays in it. To edit it again you would need a new invite."
       >
         <div className="flex justify-end gap-3">
-          <Button tone="quiet" onClick={() => setDialog(null)}>
+          <Button variant="ghost" onClick={() => setDialog(null)}>
             Stay
           </Button>
           <Button
-            tone="danger"
+            variant="destructive"
             onClick={() => {
               setDialog(null);
               router.replace('/library?tab=playlists');
@@ -382,7 +387,7 @@ function Open({ playlist }: { playlist: Playlist }) {
             Leave playlist
           </Button>
         </div>
-      </Dialog>
+      </Confirm>
     </article>
   );
 }
@@ -400,7 +405,7 @@ export function DeleteDialog({
   const { change } = useLibraryActions();
   const others = playlist.sharing.editors.length;
   return (
-    <Dialog
+    <Confirm
       open={open}
       onOpenChange={onOpenChange}
       title={`Delete ${playlist.title}?`}
@@ -411,11 +416,11 @@ export function DeleteDialog({
       }
     >
       <div className="flex justify-end gap-3">
-        <Button tone="quiet" onClick={() => onOpenChange(false)}>
+        <Button variant="ghost" onClick={() => onOpenChange(false)}>
           Keep it
         </Button>
         <Button
-          tone="danger"
+          variant="destructive"
           onClick={() => {
             onOpenChange(false);
             router.replace('/library?tab=playlists');
@@ -427,7 +432,7 @@ export function DeleteDialog({
           Delete playlist
         </Button>
       </div>
-    </Dialog>
+    </Confirm>
   );
 }
 
@@ -452,11 +457,12 @@ function Row({
       dragListener={false}
       dragControls={controls}
       onDragEnd={onDrop}
-      whileDrag={{ backgroundColor: 'rgb(34 34 34)', zIndex: 2 }}
+      whileDrag={{ backgroundColor: 'var(--lift)', zIndex: 2 }}
       className="relative flex items-center rounded-cut"
     >
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="none"
         aria-label={`Move ${label}. Drag, or press the up and down arrow keys.`}
         onPointerDown={(event: PointerEvent) => controls.start(event)}
         onKeyDown={(event: KeyboardEvent) => {
@@ -465,10 +471,10 @@ function Row({
           event.stopPropagation();
           onShift(event.key === 'ArrowUp' ? -1 : 1);
         }}
-        className="grid h-11 w-8 shrink-0 cursor-grab touch-none place-items-center text-dust/60 hover:text-ink active:cursor-grabbing"
+        className="h-11 w-8 cursor-grab touch-none text-dust/70 active:cursor-grabbing"
       >
         <GripVertical className="size-4" />
-      </button>
+      </Button>
       <div className="min-w-0 flex-1">{children}</div>
     </Reorder.Item>
   );
@@ -478,7 +484,7 @@ function Gone({ onRemove }: { onRemove: () => void }) {
   return (
     <div className="flex h-15 items-center justify-between pr-2 text-dust">
       <span>This track was withdrawn at the source.</span>
-      <Button tone="quiet" onClick={onRemove}>
+      <Button variant="ghost" onClick={onRemove}>
         Remove
       </Button>
     </div>
@@ -520,7 +526,7 @@ function EditForm({ playlist, onDone }: { playlist: Playlist; onDone: () => void
         onChange={(event) => setDescription(event.target.value)}
       />
       <div className="flex justify-end gap-3">
-        <Button tone="quiet" onClick={onDone}>
+        <Button variant="ghost" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit">Save details</Button>

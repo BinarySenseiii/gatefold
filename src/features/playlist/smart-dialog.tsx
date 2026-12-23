@@ -4,10 +4,11 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { GENRES } from '@/modules/catalog';
 import { SMART_START, type Playlist, type SmartRules } from '@/modules/library';
-import { Button } from '@/ui/button';
+import { Button } from '@/components/ui/button';
 import { Dialog } from '@/ui/dialog';
 import { Field } from '@/ui/field';
 import { count } from '@/ui/format';
+import { Pick } from '@/ui/pick';
 import { useLibrary, useLibraryActions } from '../library/library-provider';
 import { setUi, useUi } from '../shell/ui-store';
 import { PRESETS, WORDS, useSmartTracks } from './smart';
@@ -75,7 +76,7 @@ function SmartForm({ playlist, onDone }: { playlist: Playlist | undefined; onDon
           {PRESETS.map((preset) => (
             <Button
               key={preset.name}
-              tone="quiet"
+              variant="ghost"
               onClick={() => {
                 setRules(preset.rules);
                 if (!title.trim() || named) setTitle(preset.name);
@@ -160,7 +161,7 @@ function SmartForm({ playlist, onDone }: { playlist: Playlist | undefined; onDon
         }}
       />
       <div className="mt-7 flex justify-end gap-3">
-        <Button tone="quiet" onClick={onDone}>
+        <Button variant="ghost" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit">{playlist ? 'Save rules' : 'Create playlist'}</Button>
@@ -169,34 +170,14 @@ function SmartForm({ playlist, onDone }: { playlist: Playlist | undefined; onDon
   );
 }
 
-/** A native select that reads as words in a sentence and is only as wide as its answer. */
 function Choice<Value extends string>({
-  label,
   words,
-  value,
-  onChange,
+  ...props
 }: {
   label: string;
   words: { readonly [Key in Value]: string } | Record<string, string>;
   value: NoInfer<Value>;
   onChange: (value: NoInfer<Value>) => void;
 }) {
-  const options = Object.entries<string>(words);
-  return (
-    <span className="relative inline-block rounded-cut text-ivory underline decoration-ivory/40 decoration-2 underline-offset-[5px] transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ivory hover:decoration-ivory">
-      <span aria-hidden>{options.find(([key]) => key === value)?.[1] ?? value}</span>
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(event) => onChange(event.target.value as Value)}
-        className="absolute inset-0 size-full cursor-pointer text-base opacity-0 *:bg-sleeve *:text-ink"
-      >
-        {options.map(([key, text]) => (
-          <option key={key} value={key}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </span>
-  );
+  return <Pick inline options={Object.entries(words) as [Value, string][]} {...props} />;
 }

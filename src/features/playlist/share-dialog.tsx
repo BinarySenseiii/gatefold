@@ -3,9 +3,9 @@
 import { Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Playlist } from '@/modules/library';
-import { Button } from '@/ui/button';
+import { Button } from '@/components/ui/button';
 import { Dialog } from '@/ui/dialog';
-import { SwitchRow } from '@/ui/switch';
+import { SwitchRow } from '@/ui/setting';
 import { useLibraryActions, useListener } from '../library/library-provider';
 import { copyLink } from '../music/track-menu';
 
@@ -67,7 +67,7 @@ function Sharing({ playlist }: { playlist: Playlist }) {
       {key && (
         <LinkRow label="Copy invite link" path={`${path}/join?key=${key}`}>
           <Button
-            tone="quiet"
+            variant="ghost"
             onClick={() =>
               void invite(id).then((kept) => kept && toast('New link made. The old one is off.'))
             }
@@ -86,7 +86,7 @@ function Sharing({ playlist }: { playlist: Playlist }) {
               <li key={editor.id} className="flex items-center justify-between gap-4">
                 <span className="truncate font-medium">{editor.name}</span>
                 <Button
-                  tone="quiet"
+                  variant="ghost"
                   aria-label={`Remove ${editor.name}`}
                   onClick={() =>
                     void dismiss(id, editor.id).then(
@@ -116,7 +116,7 @@ function LinkRow({
 }) {
   return (
     <div className="-mt-1 flex flex-wrap items-center gap-3 pb-6">
-      <Button tone="line" onClick={() => void copyLink(path)}>
+      <Button variant="outline" onClick={() => void copyLink(path)}>
         <Copy className="size-4" />
         {label}
       </Button>

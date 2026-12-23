@@ -1,6 +1,6 @@
 'use client';
 
-import { clsx } from 'clsx';
+import { cn } from '@/lib/utils';
 import { LoaderCircle, Pause, Play, Shuffle } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -8,7 +8,8 @@ import type { Track } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
 import type { Source } from '@/modules/playback';
 import { getPlayback, usePlayback } from '@/modules/playback/react';
-import { Button } from '@/ui/button';
+import { Swap } from '@/ui/swap';
+import { Button } from '@/components/ui/button';
 
 export function useSourcePlaying(key: string) {
   const active = usePlayback((state) => state.source?.key === key);
@@ -23,12 +24,12 @@ export function PlayAll({
   tracks,
   source,
   label = 'Play',
-  size = 'md',
+  size = 'default',
 }: {
   tracks: Track[];
   source: Source;
   label?: string;
-  size?: 'md' | 'lg';
+  size?: 'default' | 'lg';
 }) {
   const { active, playing } = useSourcePlaying(source.key);
   return (
@@ -52,15 +53,15 @@ export function PlayAll({
 export function ShuffleAll({
   tracks,
   source,
-  size = 'md',
+  size = 'default',
 }: {
   tracks: Track[];
   source: Source;
-  size?: 'md' | 'lg';
+  size?: 'default' | 'lg';
 }) {
   return (
     <Button
-      tone="line"
+      variant="outline"
       size={size}
       disabled={tracks.length < 2}
       onClick={() => getPlayback().play(tracks, { shuffle: true, source })}
@@ -107,16 +108,15 @@ export function PlayAlbum({
 
   const Icon = loading ? LoaderCircle : playing ? Pause : Play;
   return (
-    <button
-      type="button"
+    <Button
+      size="none"
       onClick={() => void press()}
       aria-label={`${playing ? 'Pause' : 'Play'} ${title}`}
-      className={clsx(
-        'grid size-12 place-items-center rounded-press bg-ink text-room transition duration-200 hover:scale-105 hover:bg-ivory active:scale-95',
-        className,
-      )}
+      className={cn('size-12 hover:scale-105 active:scale-95', className)}
     >
-      <Icon className={clsx('size-5', loading ? 'animate-spin' : 'fill-current')} />
-    </button>
+      <Swap shown={loading ? 'loading' : playing ? 'pause' : 'play'}>
+        <Icon className={cn('size-5', loading ? 'animate-spin' : 'fill-current')} />
+      </Swap>
+    </Button>
   );
 }

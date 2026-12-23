@@ -50,7 +50,7 @@ export default async function ArtistPage({ params }: Props) {
           <img
             src={artist.banner}
             alt=""
-            className="absolute inset-0 size-full mask-[linear-gradient(to_bottom,#000_30%,transparent)] object-cover opacity-45"
+            className="absolute inset-0 size-full mask-[linear-gradient(to_bottom,#000_30%,transparent)] object-cover opacity-20 dark:opacity-45"
           />
         )}
         <div className="relative flex flex-col gap-7 gutter pt-24 pb-8 sm:flex-row sm:items-end md:pt-44">
@@ -69,7 +69,7 @@ export default async function ArtistPage({ params }: Props) {
             <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-dust">
               {artist.verified && (
                 <span className="flex items-center gap-1.5 text-ink">
-                  <BadgeCheck className="size-4.5 text-ivory" /> Verified on Audius
+                  <BadgeCheck className="size-4.5 text-label" /> Verified on Audius
                 </span>
               )}
               {artist.followers !== null && (

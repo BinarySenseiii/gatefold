@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { Invite } from '@/modules/library/server';
-import { Button, buttonStyle } from '@/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { Empty } from '@/ui/empty';
 import { count } from '@/ui/format';
 import { useLibraryActions } from '../library/library-provider';
@@ -32,7 +33,7 @@ export function Invitation({
       <Empty
         title="This invite no longer works"
         action={
-          <Link href="/home" className={buttonStyle('solid')}>
+          <Link href="/home" className={buttonVariants()}>
             Go to the music
           </Link>
         }
@@ -61,7 +62,7 @@ export function Invitation({
             </p>
           </div>
           {invite.joined ? (
-            <Link href={path} className={buttonStyle('solid', 'lg', 'self-start')}>
+            <Link href={path} className={cn(buttonVariants({ size: 'lg' }), 'self-start')}>
               Open playlist
             </Link>
           ) : (

@@ -1,6 +1,6 @@
 'use client';
 
-import { clsx } from 'clsx';
+import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { ViewTransition, useState } from 'react';
 import { refPath, type AlbumSummary } from '@/modules/catalog';
@@ -27,7 +27,7 @@ export function Sleeve({
   const { ref, title, artist, artwork } = album;
 
   return (
-    <article className={clsx('min-w-0', className)}>
+    <article className={cn('min-w-0', className)}>
       <div className="sleeve group relative aspect-square" data-playing={playing}>
         <span aria-hidden className="sleeve-disc absolute inset-[4%]">
           <span data-paused={!playing} className="disc spin block size-full" />
@@ -39,7 +39,7 @@ export function Sleeve({
             setOpening(true);
             setUi({ picked: { ref, title, artist, artwork } });
           }}
-          className="relative block shadow-[0_10px_30px_rgb(0_0_0/0.45)]"
+          className="relative block shadow-sleeve"
         >
           <ViewTransition name={opening ? OPENING : undefined} share="sleeve-move" default="none">
             <Cover artwork={artwork} title={title} sizes={sizes} className="rounded-cut" />
@@ -48,7 +48,7 @@ export function Sleeve({
         <PlayAlbum
           albumRef={ref}
           title={title}
-          className={clsx(
+          className={cn(
             'absolute! right-3 bottom-3 translate-y-1 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100',
             playing && 'translate-y-0! opacity-100!',
             '[@media(hover:none)]:hidden',
@@ -59,7 +59,7 @@ export function Sleeve({
         <Link
           href={href}
           tabIndex={-1}
-          className="hover:text-ivory"
+          className="hover:text-label"
           onClick={() => setUi({ picked: { ref, title, artist, artwork } })}
         >
           {title}

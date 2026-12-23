@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Button } from '@/ui/button';
+import { Button } from '@/components/ui/button';
 import { Dialog } from '@/ui/dialog';
 import { useLibrary, useLibraryActions, useListener } from '../library/library-provider';
 import { stopAsking, useAsk, wordsFor } from './ask';

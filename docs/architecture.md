@@ -93,6 +93,31 @@ It picks up to five tracks the listener likes or plays most, with recent ones co
 - Row-level security is on for every table with no policies, so Supabase's public API returns no rows even with the publishable key. The Supabase advisor notes this as information. It is deliberate.
 - Sign-in state is checked against the token's signature on the server. The return path after sign-in only accepts addresses on this site.
 
+## The look of it
+
+**Two layers.** `src/components/ui` holds shadcn/ui components, drawn in our colours and corners. `components.json` points there, so `npx shadcn add` puts new ones beside them. `src/ui` holds what we build from those: a `Dialog` with a title, one set of menu items for both kinds of menu, a `Pick` that can sit inside a sentence. Screens use either, and do not style a bare `<button>` or `<select>`.
+
+**Two rooms.** Every colour is a token in `globals.css`, named for what it is in a record shop: `room`, `sleeve`, `ink`, `dust`, and `label` for the one accent, ivory at night and brass by day. The shadcn names (`background`, `primary` and so on) point at the same tokens. Anything printed over artwork uses `chalk` or `paper`, which do not change. The theme is kept in the browser by `next-themes` and set before the first paint. Dark is the default.
+
+**The only other colour comes off a sleeve.** At night it lights the room. By day it tints the wall with `mix-blend-mode: color`, which keeps the wall's own lightness, so text stays readable whatever is playing.
+
+### Movement
+
+| What                          | Where                          | What it tells you                             |
+| ----------------------------- | ------------------------------ | --------------------------------------------- |
+| The curtain between pages     | `src/ui/curtain`               | Which way you went: along the menu, in or out |
+| A sleeve flying to its page   | `ViewTransition` in `sleeve`   | It is the same record                         |
+| The sleeve in the bar growing | `layoutId` in `dock`           | The full player is the bar, picked up         |
+| The record on the seek bar    | `src/features/player/scrubber` | Where you will land                           |
+| The card out of a button      | `src/ui/fluid`                 | Where it came from, and where it will go back |
+| Marks that slide              | `Choices`, `Underline`, menu   | What was picked before, and what is now       |
+
+- **The curtain costs no time.** It is a view transition, so the next page is already rendered when it starts. `shape.ts` works out the hems and is tested without a browser. Parts marked `data-frame` stand still. Any press or key finishes it at once, and Back and Forward skip it.
+- `<html>` carries `view-transition-name: root` in its own style. Without that, React leaves the page itself out of the transition.
+- People who ask for less motion get none of it.
+
+The curtain, the seek bar and the card were inspired by Motion's Curtains and by Aceternity's Preview Slider and Fluid Notch. Those are paid components, so none of their code is here: these are our own.
+
 ## The 3D crate
 
 Three.js loads on its own, after the page is usable, and only where WebGL works, motion is welcome and data saving is off. A CSS crate is already on screen and stays if anything fails. The scene draws on demand, so a still crate costs nothing.

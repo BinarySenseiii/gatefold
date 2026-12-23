@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { Ref } from '@/modules/catalog';
-import { Button } from '@/ui/button';
+import { Button } from '@/components/ui/button';
 import { Dialog } from '@/ui/dialog';
 import { Field } from '@/ui/field';
 import { useLibraryActions } from '../library/library-provider';
@@ -54,7 +54,7 @@ function NewPlaylistForm({ refs, onDone }: { refs: Ref[]; onDone: () => void }) 
       <div className="mt-7 flex flex-wrap items-center justify-end gap-3">
         {!refs.length && (
           <Button
-            tone="quiet"
+            variant="ghost"
             className="mr-auto pl-0!"
             onClick={() => {
               onDone();
@@ -64,7 +64,7 @@ function NewPlaylistForm({ refs, onDone }: { refs: Ref[]; onDone: () => void }) 
             Make a smart one
           </Button>
         )}
-        <Button tone="quiet" onClick={onDone}>
+        <Button variant="ghost" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit">Create playlist</Button>

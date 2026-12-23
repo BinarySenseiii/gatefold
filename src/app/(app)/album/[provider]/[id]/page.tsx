@@ -79,7 +79,7 @@ export default async function AlbumPage({ params }: Props) {
                   href={album.licence.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline decoration-dust underline-offset-3 hover:decoration-ivory"
+                  className="underline decoration-dust underline-offset-3 hover:decoration-label"
                 >
                   {album.licence.label}
                 </a>
@@ -92,7 +92,7 @@ export default async function AlbumPage({ params }: Props) {
                 href={album.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline decoration-dust underline-offset-3 hover:decoration-ivory"
+                className="underline decoration-dust underline-offset-3 hover:decoration-label"
               >
                 {provider === 'archive' ? 'The Internet Archive' : 'Audius'}
               </a>

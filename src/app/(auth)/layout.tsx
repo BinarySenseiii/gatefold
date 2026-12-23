@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { ThemeMenu } from '@/features/theme/theme';
 import { Logo } from '@/ui/logo';
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
@@ -9,9 +10,12 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <Link href="/" aria-label="Gatefold front page">
           <Logo />
         </Link>
-        <Link href="/home" className="text-sm font-medium text-dust hover:text-ink">
-          Listen without an account
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link href="/home" className="text-sm font-medium text-dust hover:text-ink">
+            Listen without an account
+          </Link>
+          <ThemeMenu />
+        </div>
       </header>
       <div className="gatefold mx-auto grid w-full max-w-[68rem] flex-1 content-center px-[clamp(1.125rem,3.4vw,3rem)] pb-28 md:grid-cols-2">
         <img

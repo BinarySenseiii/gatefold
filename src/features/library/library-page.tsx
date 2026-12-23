@@ -1,20 +1,24 @@
 'use client';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { clsx } from 'clsx';
+import { cn } from '@/lib/utils';
 import { LayoutGrid, LibraryBig, ListFilter, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Tabs } from 'radix-ui';
 import { useState, type ReactNode } from 'react';
 import type { Ref } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
 import type { Playlist, SavedKind, SmartRules } from '@/modules/library';
 import { BlankRows, BlankSleeves } from '@/ui/blank';
-import { Button, buttonStyle } from '@/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Choices } from '@/ui/choices';
 import { Empty } from '@/ui/empty';
 import { count } from '@/ui/format';
-import { IconButton } from '@/ui/icon-button';
+import { Pick } from '@/ui/pick';
+import { Underline } from '@/ui/underline';
 import { ArtistRow } from '../music/artists';
 import { PlayAll, ShuffleAll } from '../music/play-buttons';
 import { SleeveGrid } from '../music/sleeve';
@@ -62,7 +66,7 @@ function Shelves() {
   const { onAccount } = useListener();
 
   return (
-    <Tabs.Root
+    <Tabs
       value={tab}
       onValueChange={(next) => {
         setFilter('');
@@ -77,45 +81,34 @@ function Shelves() {
           : 'Kept in this browser for your account. This copy of Gatefold has no database connected yet.'}
       </p>
       <div className="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b border-crease">
-        <Tabs.List aria-label="Library" className="-mb-px no-scrollbar flex gap-6 overflow-x-auto">
+        <TabsList aria-label="Library" className="-mb-px no-scrollbar overflow-x-auto">
           {TABS.map(([id, label]) => (
-            <Tabs.Trigger
-              key={id}
-              value={id}
-              className="h-12 border-b-2 border-transparent font-medium text-dust -outline-offset-2 transition-colors hover:text-ink data-[state=active]:border-ivory data-[state=active]:text-ink"
-            >
+            <TabsTrigger key={id} value={id} className="h-12">
               {label}
-            </Tabs.Trigger>
+              {tab === id && <Underline id="library-tab" className="bottom-0" />}
+            </TabsTrigger>
           ))}
-        </Tabs.List>
+        </TabsList>
         <div className="flex items-center gap-4 pb-2 sm:pb-0">
-          <label className="flex items-center gap-2 text-dust focus-within:text-ink">
+          <Label className="flex items-center gap-2 text-dust focus-within:text-ink">
             <Search aria-hidden className="size-4" />
             <span className="sr-only">Filter this list</span>
-            <input
+            <Input
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
               placeholder="Filter"
-              className="h-10 w-28 bg-transparent text-sm outline-none placeholder:text-dust"
+              className="h-10 w-28 border-0 text-sm"
             />
-          </label>
+          </Label>
           {tab !== 'history' && tab !== 'playlists' && (
-            <label className="text-sm text-dust">
-              <span className="sr-only">Order</span>
-              <select
-                value={order}
-                onChange={(event) => setOrder(event.target.value as Order)}
-                className="h-10 cursor-pointer bg-transparent font-medium *:bg-sleeve *:text-ink hover:text-ink"
-              >
-                {Object.entries(ORDERS)
-                  .filter(([id]) => tab !== 'artists' || id !== 'title')
-                  .map(([id, label]) => (
-                    <option key={id} value={id}>
-                      {tab === 'artists' && id === 'artist' ? 'Name' : label}
-                    </option>
-                  ))}
-              </select>
-            </label>
+            <Pick
+              label="Order"
+              value={order}
+              onChange={setOrder}
+              options={(Object.entries(ORDERS) as [Order, string][])
+                .filter(([id]) => tab !== 'artists' || id !== 'title')
+                .map(([id, label]) => [id, tab === 'artists' && id === 'artist' ? 'Name' : label])}
+            />
           )}
         </div>
       </div>
@@ -132,24 +125,24 @@ function Shelves() {
         </div>
       ) : (
         <div className="mt-8">
-          <Tabs.Content value="songs">
+          <TabsContent value="songs">
             <Songs filter={filter} order={order} />
-          </Tabs.Content>
-          <Tabs.Content value="albums">
+          </TabsContent>
+          <TabsContent value="albums">
             <Albums filter={filter} order={order} />
-          </Tabs.Content>
-          <Tabs.Content value="artists">
+          </TabsContent>
+          <TabsContent value="artists">
             <Artists filter={filter} order={order} />
-          </Tabs.Content>
-          <Tabs.Content value="playlists">
+          </TabsContent>
+          <TabsContent value="playlists">
             <Playlists filter={filter} />
-          </Tabs.Content>
-          <Tabs.Content value="history">
+          </TabsContent>
+          <TabsContent value="history">
             <History filter={filter} />
-          </Tabs.Content>
+          </TabsContent>
         </div>
       )}
-    </Tabs.Root>
+    </Tabs>
   );
 }
 
@@ -199,7 +192,7 @@ const Lost = ({ retry }: { retry: () => void }) => (
 );
 
 const FindMusic = ({ children = 'Find some music' }: { children?: ReactNode }) => (
-  <Link href="/explore" className={buttonStyle('solid')}>
+  <Link href="/explore" className={buttonVariants()}>
     {children}
   </Link>
 );
@@ -272,24 +265,16 @@ function Albums({ filter, order }: { filter: string; order: Order }) {
     <>
       <div className="mb-6 flex items-center justify-between">
         <span className="text-sm text-dust figures">{count(albums.length, 'album')}</span>
-        <div className="flex">
-          <IconButton
-            label="Show sleeves"
-            on={view === 'sleeves'}
-            aria-pressed={view === 'sleeves'}
-            onClick={() => setView('sleeves')}
-          >
-            <LayoutGrid className="size-4.5" />
-          </IconButton>
-          <IconButton
-            label="Show spines"
-            on={view === 'spines'}
-            aria-pressed={view === 'spines'}
-            onClick={() => setView('spines')}
-          >
-            <LibraryBig className="size-4.5" />
-          </IconButton>
-        </div>
+        <Choices
+          icons
+          label="Show as"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'sleeves', name: 'Show sleeves', label: <LayoutGrid className="size-4.5" /> },
+            { value: 'spines', name: 'Show spines', label: <LibraryBig className="size-4.5" /> },
+          ]}
+        />
       </div>
       {view === 'sleeves' ? <SleeveGrid albums={albums} /> : <Spines albums={albums} />}
     </>
@@ -331,7 +316,7 @@ function Playlists({ filter }: { filter: string }) {
         <Plus className="size-4" />
         New playlist
       </Button>
-      <Button tone="line" onClick={newSmartPlaylist}>
+      <Button variant="outline" onClick={newSmartPlaylist}>
         <ListFilter className="size-4" />
         New smart playlist
       </Button>
@@ -360,7 +345,7 @@ function Playlists({ filter }: { filter: string }) {
                   className="transition-opacity group-hover:opacity-85"
                 />
               )}
-              <span className="mt-3.5 block truncate text-lg spine group-hover:text-ivory">
+              <span className="mt-3.5 block truncate text-lg spine group-hover:text-label">
                 {playlist.title}
               </span>
               <span className="block truncate text-sm text-dust figures">{below(playlist)}</span>
@@ -408,7 +393,7 @@ function History({ filter }: { filter: string }) {
   if (!data) return <BlankRows />;
   const tracks = data.filter((track) => has(filter, track.title, track.artist.name));
   return (
-    <div className={clsx(!tracks.length && 'text-dust')}>
+    <div className={cn(!tracks.length && 'text-dust')}>
       {tracks.length ? (
         <TrackList tracks={tracks} source={{ label: 'Played recently', key: 'recent' }} />
       ) : (

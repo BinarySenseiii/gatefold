@@ -11,12 +11,12 @@ import {
   type FormState,
 } from '@/modules/auth/actions';
 import { googleEnabled } from '@/modules/auth/env';
-import { Button } from '@/ui/button';
+import { Button } from '@/components/ui/button';
 import { Field } from '@/ui/field';
 import { stopAsking } from './ask';
 
 const START: FormState = { status: 'idle' };
-const link = 'text-ink underline decoration-dust underline-offset-3 hover:decoration-ivory';
+const link = 'text-ink underline decoration-dust underline-offset-3 hover:decoration-label';
 
 function Problem({ children }: { children?: ReactNode }) {
   return children ? (
@@ -31,7 +31,7 @@ function Google({ next }: { next?: string }) {
   return (
     <form action={signInWithGoogle} className="mt-4">
       <input type="hidden" name="next" value={next ?? ''} />
-      <Button type="submit" tone="line" size="lg" className="w-full">
+      <Button type="submit" variant="outline" size="lg" className="w-full">
         Continue with Google
       </Button>
     </form>
@@ -81,9 +81,9 @@ function useDone(state: FormState, onDone?: () => void) {
 function Swap({ to, next, onSwap, children }: AccountFormProps & { to: string; children: string }) {
   if (onSwap)
     return (
-      <button type="button" onClick={onSwap} className={link}>
+      <Button variant="link" size="none" onClick={onSwap}>
         {children}
-      </button>
+      </Button>
     );
   return (
     <Link href={next ? `${to}?next=${encodeURIComponent(next)}` : to} className={link}>

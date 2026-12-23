@@ -10,6 +10,8 @@ const securityHeaders = [
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Anywhere along the bottom it covers the player.
+  devIndicators: { position: 'top-right' },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

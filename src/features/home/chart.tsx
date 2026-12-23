@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { Track } from '@/modules/catalog';
-import { Button } from '@/ui/button';
+import { Button } from '@/components/ui/button';
 import { TrackList } from '../music/track-list';
 
 export function Chart({ tracks }: { tracks: Track[] }) {
@@ -17,7 +17,7 @@ export function Chart({ tracks }: { tracks: Track[] }) {
         columns
       />
       {tracks.length > 10 && (
-        <Button tone="line" className="mt-5" aria-expanded={all} onClick={() => setAll(!all)}>
+        <Button variant="outline" className="mt-5" aria-expanded={all} onClick={() => setAll(!all)}>
           {all ? 'Show the first ten' : `Show all ${tracks.length}`}
         </Button>
       )}

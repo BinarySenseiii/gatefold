@@ -1,11 +1,11 @@
 'use client';
 
 import { GripVertical, X } from 'lucide-react';
-import { Reorder, useDragControls } from 'motion/react';
+import { AnimatePresence, Reorder, useDragControls } from 'motion/react';
 import { useState } from 'react';
 import type { QueueItem } from '@/modules/playback';
 import { getPlayback, usePlayback } from '@/modules/playback/react';
-import { Button } from '@/ui/button';
+import { Button } from '@/components/ui/button';
 import { Cover } from '@/ui/cover';
 import { count } from '@/ui/format';
 import { IconButton } from '@/ui/icon-button';
@@ -46,7 +46,7 @@ export function QueueView() {
           className="w-12! rounded-cut"
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium text-ivory">{current.track.title}</p>
+          <p className="truncate font-medium text-label">{current.track.title}</p>
           <p className="truncate text-sm text-dust">{current.track.artist.name}</p>
         </div>
         <Levels paused={paused} className="mr-2" />
@@ -59,22 +59,24 @@ export function QueueView() {
             : 'Nothing after this'}
         </h3>
         {upcoming.length > 0 && (
-          <Button tone="quiet" className="h-8!" onClick={() => getPlayback().clearQueue()}>
+          <Button variant="ghost" size="sm" onClick={() => getPlayback().clearQueue()}>
             Clear
           </Button>
         )}
       </div>
 
       <Reorder.Group axis="y" values={shown} onReorder={setDragged} as="ol">
-        {shown.map((item, index) => (
-          <QueueRow
-            key={item.uid}
-            item={item}
-            index={queue.cursor + 1 + index}
-            last={queue.items.length - 1}
-            onDrop={() => commit(item)}
-          />
-        ))}
+        <AnimatePresence initial={false}>
+          {shown.map((item, index) => (
+            <QueueRow
+              key={item.uid}
+              item={item}
+              index={queue.cursor + 1 + index}
+              last={queue.items.length - 1}
+              onDrop={() => commit(item)}
+            />
+          ))}
+        </AnimatePresence>
       </Reorder.Group>
       {upcoming.length > SHOWN && (
         <p className="px-2 pt-3 text-sm text-dust">
@@ -106,14 +108,17 @@ function QueueRow({
       dragListener={false}
       dragControls={controls}
       onDragEnd={onDrop}
-      whileDrag={{ backgroundColor: 'rgb(34 34 34)', zIndex: 2 }}
+      exit={{ opacity: 0, height: 0 }}
+      transition={{ duration: 0.2 }}
+      whileDrag={{ backgroundColor: 'var(--lift)', zIndex: 2 }}
       className="group relative flex h-14 items-center gap-3 rounded-cut px-2 hover:bg-ink/6"
     >
-      <button
-        type="button"
+      <Button
+        variant="plain"
+        size="none"
         onClick={() => getPlayback().jumpTo(uid)}
         aria-label={`Play ${track.title} by ${track.artist.name} now`}
-        className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        className="min-w-0 flex-1 gap-3"
       >
         <Cover
           artwork={track.artwork}
@@ -125,7 +130,7 @@ function QueueRow({
           <span className="block truncate text-sm font-medium">{track.title}</span>
           <span className="block truncate text-sm text-dust">{track.artist.name}</span>
         </span>
-      </button>
+      </Button>
       <IconButton
         label={`Remove ${track.title}`}
         tip={false}
@@ -135,8 +140,9 @@ function QueueRow({
       >
         <X className="size-4" />
       </IconButton>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="icon-sm"
         aria-label={`Move ${track.title}. Drag, or press the up and down arrow keys.`}
         onPointerDown={(event) => controls.start(event)}
         onKeyDown={(event) => {
@@ -146,10 +152,10 @@ function QueueRow({
           const to = index + (event.key === 'ArrowUp' ? -1 : 1);
           if (to >= playingAt() + 1 && to <= last) move(to);
         }}
-        className="grid size-8 cursor-grab touch-none place-items-center text-dust hover:text-ink active:cursor-grabbing"
+        className="cursor-grab touch-none active:cursor-grabbing"
       >
         <GripVertical className="size-4" />
-      </button>
+      </Button>
     </Reorder.Item>
   );
 }

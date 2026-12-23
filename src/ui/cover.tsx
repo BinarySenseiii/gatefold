@@ -1,6 +1,6 @@
 'use client';
 
-import { clsx } from 'clsx';
+import { cn } from '@/lib/utils';
 import { useEffect, useRef, useState } from 'react';
 import type { Artwork } from '@/modules/catalog';
 
@@ -62,7 +62,7 @@ export function Cover({ artwork, title, sizes = '200px', eager, className, alt =
       <span
         role={alt ? 'img' : undefined}
         aria-label={alt || undefined}
-        className={clsx(
+        className={cn(
           '@container relative grid aspect-square w-full place-items-end overflow-hidden bg-lift',
           className,
         )}
@@ -94,7 +94,7 @@ export function Cover({ artwork, title, sizes = '200px', eager, className, alt =
       decoding="async"
       draggable={false}
       onError={() => setFailed({ of: key, tries: tries + 1 })}
-      className={clsx('aspect-square w-full bg-sleeve object-cover', className)}
+      className={cn('aspect-square w-full bg-sleeve object-cover', className)}
     />
   );
 }

@@ -61,8 +61,11 @@ test('every way to make a playlist asks a guest to sign in', async ({ page }) =>
   await page.goto('/album/audius/al1');
   const asked = async () => {
     await expect(dialog(page, 'Sign in to make playlists')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    // On a busy machine the first press can land before the dialog is listening.
+    await expect(async () => {
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 1000 });
+    }).toPass();
   };
   await page.getByRole('button', { name: 'New playlist' }).click();
   await asked();

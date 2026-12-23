@@ -7,19 +7,22 @@ import { useActionState, useState } from 'react';
 import { toast } from 'sonner';
 import { deleteAccount, signOut, type FormState } from '@/modules/auth/actions';
 import { forgetMix } from '@/modules/mix';
-import { EQ_BANDS, EQ_LIMIT, EQ_PRESETS } from '@/modules/playback';
 import { getPlayback, usePlayback } from '@/modules/playback/react';
-import { Button, buttonStyle } from '@/ui/button';
-import { Dialog } from '@/ui/dialog';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Kbd } from '@/components/ui/kbd';
+import { Choices } from '@/ui/choices';
+import { Confirm } from '@/ui/dialog';
 import { Field } from '@/ui/field';
-import { Slider } from '@/ui/slider';
-import { SettingRow, SwitchRow } from '@/ui/switch';
+import { SettingRow, SwitchRow } from '@/ui/setting';
 import { SignInLink } from '../auth/sign-in-link';
 import { PickTaste } from '../home/hello';
 import { useLibrary, useLibraryActions, useListener } from '../library/library-provider';
+import { BassBoost, Bands, Crossfade, Presets } from '../player/sound';
 import { SHORTCUTS } from '../shell/shortcuts';
+import { ThemeChoices } from '../theme/theme';
 
 const PLACES = [
+  ['appearance', 'Appearance'],
   ['playback', 'Playback'],
   ['equalizer', 'Equalizer'],
   ['taste', 'What you like'],
@@ -47,6 +50,7 @@ export function SettingsPage() {
           </ul>
         </nav>
         <div className="space-y-16">
+          <Appearance />
           <Playback />
           <Equalizer />
           <Taste />
@@ -68,10 +72,23 @@ function Part({ id, title, children }: { id: string; title: string; children: Re
   );
 }
 
-const RATES = [0.75, 1, 1.25, 1.5, 2];
+const RATES = [0.75, 1, 1.25, 1.5, 2].map((rate) => ({
+  value: String(rate),
+  label: `${rate}×`,
+}));
+
+function Appearance() {
+  return (
+    <Part id="appearance" title="Appearance">
+      <SettingRow title="Theme" note="Kept in this browser.">
+        <ThemeChoices />
+      </SettingRow>
+    </Part>
+  );
+}
 
 function Playback() {
-  const { crossfade, level, autoplay, rate } = usePlayback((state) => state.settings);
+  const { level, autoplay, rate } = usePlayback((state) => state.settings);
   const { set } = getPlayback();
   return (
     <Part id="playback" title="Playback">
@@ -79,19 +96,7 @@ function Playback() {
         title="Crossfade"
         note="How long one track overlaps the next. At zero they play back to back."
       >
-        <div className="flex w-full items-center gap-4 sm:w-64">
-          <Slider
-            handle
-            label="Crossfade"
-            value={crossfade}
-            max={12}
-            describe={(value) => (value ? `${value} seconds` : 'Off')}
-            onChange={(value) => set({ crossfade: value })}
-          />
-          <span className="w-12 text-right text-sm text-dust figures">
-            {crossfade ? `${crossfade} s` : 'Off'}
-          </span>
-        </div>
+        <Crossfade />
       </SettingRow>
       <SwitchRow
         title="Even out loudness"
@@ -106,33 +111,19 @@ function Playback() {
         onChange={(on) => set({ autoplay: on })}
       />
       <SettingRow title="Speed">
-        <div role="radiogroup" aria-label="Speed" className="flex gap-1">
-          {RATES.map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={rate === value}
-              onClick={() => set({ rate: value })}
-              className={`h-10 min-w-12 rounded-press px-3 text-sm font-medium figures transition-colors ${rate === value ? 'bg-ink text-room' : 'text-dust hover:text-ink'}`}
-            >
-              {value}×
-            </button>
-          ))}
-        </div>
+        <Choices
+          label="Speed"
+          options={RATES}
+          value={String(rate)}
+          onChange={(value) => set({ rate: Number(value) })}
+        />
       </SettingRow>
     </Part>
   );
 }
 
-const bandName = (hertz: number) => (hertz >= 1000 ? `${hertz / 1000}k` : String(hertz));
-const decibels = (value: number) => `${value > 0 ? '+' : ''}${value} dB`;
-
 function Equalizer() {
-  const { eq, bass } = usePlayback((state) => state.settings);
   const processed = usePlayback((state) => state.processed);
-  const { set } = getPlayback();
-  const preset = EQ_PRESETS.find((option) => option.eq.every((gain, index) => gain === eq[index]));
   return (
     <Part id="equalizer" title="Equalizer">
       {!processed && (
@@ -141,56 +132,15 @@ function Equalizer() {
           next one.
         </p>
       )}
-      <div role="radiogroup" aria-label="Presets" className="mt-5 flex flex-wrap gap-x-1 gap-y-1">
-        {EQ_PRESETS.map((option) => (
-          <button
-            key={option.name}
-            type="button"
-            role="radio"
-            aria-checked={preset === option}
-            onClick={() => set({ eq: option.eq })}
-            className={`h-10 rounded-press px-4 text-sm font-medium transition-colors ${preset === option ? 'bg-ink text-room' : 'text-dust hover:text-ink'}`}
-          >
-            {option.name}
-          </button>
-        ))}
+      <div className="mt-5">
+        <Presets />
       </div>
-      <div className="mt-8 flex max-w-xl justify-between">
-        {EQ_BANDS.map((hertz, index) => (
-          <div key={hertz} className="flex flex-col items-center gap-3">
-            <span className="text-xs text-dust figures">
-              {eq[index] ? decibels(eq[index]) : '0'}
-            </span>
-            <Slider
-              vertical
-              label={`${bandName(hertz)} hertz`}
-              value={eq[index] ?? 0}
-              min={-EQ_LIMIT}
-              max={EQ_LIMIT}
-              describe={decibels}
-              onChange={(value) =>
-                set({ eq: eq.map((gain, other) => (other === index ? value : gain)) })
-              }
-            />
-            <span className="text-xs text-dust figures">{bandName(hertz)}</span>
-          </div>
-        ))}
+      <div className="mt-8">
+        <Bands />
       </div>
       <div className="mt-4">
         <SettingRow title="Bass boost">
-          <div className="flex w-full items-center gap-4 sm:w-64">
-            <Slider
-              handle
-              label="Bass boost"
-              value={bass}
-              max={EQ_LIMIT}
-              describe={decibels}
-              onChange={(value) => set({ bass: value })}
-            />
-            <span className="w-14 text-right text-sm text-dust figures">
-              {bass ? decibels(bass) : 'Off'}
-            </span>
-          </div>
+          <BassBoost />
         </SettingRow>
       </div>
     </Part>
@@ -244,7 +194,7 @@ function LibraryData() {
   return (
     <Part id="library" title="Library">
       <SettingRow title="Take a copy" note="Everything you saved, as one JSON file.">
-        <Button tone="line" onClick={exportLibrary}>
+        <Button variant="outline" onClick={exportLibrary}>
           <Download className="size-4" />
           Export library
         </Button>
@@ -253,7 +203,11 @@ function LibraryData() {
         title="Listening history"
         note="Used for Played recently, your smart playlists and your daily mix. Nobody else sees it."
       >
-        <Button tone="line" disabled={!snapshot.recent.length} onClick={() => void clearHistory()}>
+        <Button
+          variant="outline"
+          disabled={!snapshot.recent.length}
+          onClick={() => void clearHistory()}
+        >
           Clear history
         </Button>
       </SettingRow>
@@ -276,8 +230,8 @@ function AccountSection() {
           note="Listening is open to everyone. Sign in to like songs, make playlists and keep your history."
         >
           <div className="flex gap-3">
-            <SignInLink className={buttonStyle('line')}>Sign in</SignInLink>
-            <Link href="/sign-up?next=/settings" className={buttonStyle('solid')}>
+            <SignInLink className={buttonVariants({ variant: 'outline' })}>Sign in</SignInLink>
+            <Link href="/sign-up?next=/settings" className={buttonVariants()}>
               Make an account
             </Link>
           </div>
@@ -289,13 +243,13 @@ function AccountSection() {
     <Part id="account" title="Account">
       <SettingRow title={listener.name} note={listener.email}>
         <form action={signOut}>
-          <Button type="submit" tone="line">
+          <Button type="submit" variant="outline">
             Sign out
           </Button>
         </form>
       </SettingRow>
       <SettingRow title="Password" note="We send a link to your email.">
-        <Link href="/forgot-password" className={buttonStyle('line')}>
+        <Link href="/forgot-password" className={buttonVariants({ variant: 'outline' })}>
           Change password
         </Link>
       </SettingRow>
@@ -307,11 +261,11 @@ function AccountSection() {
             : 'Needs the database to be connected first.'
         }
       >
-        <Button tone="danger" disabled={!onAccount} onClick={() => setAsking(true)}>
+        <Button variant="destructive" disabled={!onAccount} onClick={() => setAsking(true)}>
           Delete account
         </Button>
       </SettingRow>
-      <Dialog
+      <Confirm
         open={asking}
         onOpenChange={setAsking}
         title="Delete your account?"
@@ -330,15 +284,15 @@ function AccountSection() {
             </p>
           )}
           <div className="flex justify-end gap-3">
-            <Button tone="quiet" onClick={() => setAsking(false)}>
+            <Button variant="ghost" onClick={() => setAsking(false)}>
               Keep my account
             </Button>
-            <Button type="submit" tone="danger" disabled={pending}>
+            <Button type="submit" variant="destructive" disabled={pending}>
               Delete account
             </Button>
           </div>
         </form>
-      </Dialog>
+      </Confirm>
     </Part>
   );
 }
@@ -350,10 +304,22 @@ function Keys() {
         {SHORTCUTS.map(([keys, what]) => (
           <div
             key={keys}
-            className="flex items-baseline justify-between gap-6 border-b border-crease py-3"
+            className="flex items-center justify-between gap-6 border-b border-crease py-2.5"
           >
             <dt className="text-sm text-dust">{what}</dt>
-            <dd className="text-sm font-medium whitespace-nowrap">{keys}</dd>
+            <dd className="flex items-center gap-1.5 text-sm whitespace-nowrap text-dust">
+              {keys
+                .split(/ (or|\+) /)
+                .map((part, index) =>
+                  index % 2 ? (
+                    part === 'or' ? (
+                      <span key={index}>or</span>
+                    ) : null
+                  ) : (
+                    <Kbd key={index}>{part}</Kbd>
+                  ),
+                )}
+            </dd>
           </div>
         ))}
       </dl>

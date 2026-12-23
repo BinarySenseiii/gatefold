@@ -3,7 +3,7 @@
 import { UserCheck, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { refPath, type ArtistSummary, type Ref } from '@/modules/catalog';
-import { Button } from '@/ui/button';
+import { Button } from '@/components/ui/button';
 import { Cover } from '@/ui/cover';
 import { shortNumber } from '@/ui/format';
 import { useLibraryActions, useSaved } from '../library/library-provider';
@@ -15,14 +15,14 @@ export function FollowButton({
 }: {
   artistRef: Ref;
   name: string;
-  size?: 'md' | 'lg';
+  size?: 'default' | 'lg';
 }) {
   const following = useSaved('artist', artistRef);
   const { toggleSaved } = useLibraryActions();
   const Icon = following ? UserCheck : UserPlus;
   return (
     <Button
-      tone="line"
+      variant="outline"
       size={size}
       aria-pressed={following}
       onClick={() => void toggleSaved('artist', artistRef, name)}
@@ -47,7 +47,7 @@ export function ArtistRow({ artists }: { artists: ArtistSummary[] }) {
                 className="transition-transform duration-500 ease-out-soft group-hover:scale-105"
               />
             </span>
-            <span className="mt-3 block truncate font-medium group-hover:text-ivory">
+            <span className="mt-3 block truncate font-medium group-hover:text-label">
               {artist.name}
             </span>
             {artist.followers !== null && (

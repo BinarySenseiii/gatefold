@@ -17,7 +17,7 @@ export function LinerNotes({ track }: { track: Track }) {
       track.artist.ref ? (
         <Link
           href={refPath('artist', track.artist.ref)}
-          className="hover:text-ivory hover:underline"
+          className="hover:text-label hover:underline"
         >
           {track.artist.name}
         </Link>
@@ -28,7 +28,7 @@ export function LinerNotes({ track }: { track: Track }) {
     [
       'Album',
       track.album && (
-        <Link href={refPath('album', track.album.ref)} className="hover:text-ivory hover:underline">
+        <Link href={refPath('album', track.album.ref)} className="hover:text-label hover:underline">
           {track.album.title}
         </Link>
       ),
@@ -46,7 +46,7 @@ export function LinerNotes({ track }: { track: Track }) {
           href={track.licence.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="underline decoration-dust underline-offset-3 hover:decoration-ivory"
+          className="underline decoration-dust underline-offset-3 hover:decoration-label"
         >
           {track.licence.label}
         </a>

@@ -32,6 +32,8 @@ function typing(target: EventTarget | null): boolean {
 /** Keys that a focused control already uses are left to that control. */
 function claimed(event: KeyboardEvent): boolean {
   if (!(event.target instanceof HTMLElement)) return false;
+  // A menu on its way out still holds the focus for a moment, but is done with it.
+  if (event.target.closest('[role=menu][data-state=closed]')) return false;
   const role = event.target.closest('[role]')?.getAttribute('role') ?? '';
   if (
     /^(slider|menu|menuitem|dialog|tab|radio|switch|option|combobox)$/.test(role) &&

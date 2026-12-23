@@ -34,6 +34,7 @@ export function SidePanel() {
     <AnimatePresence initial={false}>
       {side && (
         <motion.aside
+          data-frame="side"
           aria-label={TITLES[side]}
           initial={{ width: 0 }}
           animate={{ width: 352 }}

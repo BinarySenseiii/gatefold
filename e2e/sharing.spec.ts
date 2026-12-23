@@ -171,7 +171,7 @@ test('an editor can leave, and what they added stays', async ({ page, browser })
   await friend.goto(path);
   await friend.getByRole('button', { name: 'More for this playlist' }).click();
   await friend.getByRole('menuitem', { name: 'Leave playlist' }).click();
-  await friend.getByRole('dialog').getByRole('button', { name: 'Leave playlist' }).click();
+  await friend.getByRole('alertdialog').getByRole('button', { name: 'Leave playlist' }).click();
   await expect(friend.getByText('Left Garden')).toBeVisible();
   await expect(friend.getByRole('link', { name: 'Garden' })).toHaveCount(0);
   await expect.poll(() => titles(page), { timeout: 15_000 }).toEqual(['Understorey', 'Fern Gully']);
