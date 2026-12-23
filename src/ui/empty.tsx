@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-/** An empty place says what goes here and how to start. */
 export function Empty({
   title,
   children,

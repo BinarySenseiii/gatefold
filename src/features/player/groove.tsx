@@ -9,7 +9,6 @@ import { getPlayback, usePlayback } from '@/modules/playback/react';
 const RINGS = 46;
 type View = 'groove' | 'wave';
 
-/** The record itself, its grooves cut by whatever is playing. Tap to see the waveform. */
 export function Groove({ className }: { className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [view, setView] = useState<View>('groove');

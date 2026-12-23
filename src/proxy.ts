@@ -4,7 +4,6 @@ import { supabaseEnv } from '@/modules/auth/env';
 
 export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
-  // Supabase falls back to the site root when the callback URL is not on its list.
   if (pathname === '/' && searchParams.has('code')) {
     const url = request.nextUrl.clone();
     url.pathname = '/auth/callback';

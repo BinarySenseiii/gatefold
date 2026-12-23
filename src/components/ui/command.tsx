@@ -17,7 +17,6 @@ function CommandDialog({
 }: ComponentProps<typeof Dialog> & { title: string }) {
   return (
     <Dialog {...props}>
-      {/* Goes at once: what was picked often opens something else, which needs the keyboard. */}
       <DialogContent
         bare
         overlay="data-[state=closed]:animate-none"

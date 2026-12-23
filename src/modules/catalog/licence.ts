@@ -21,7 +21,6 @@ export function licenceFromUrl(url: string | null | undefined): Licence | null {
   };
 }
 
-/** Audius returns the uploader's words, such as "Attribution-NonCommercial CC BY-NC". */
 export function licenceFromAudius(stated: string | null | undefined): Licence {
   if (!stated) return OPEN_MUSIC_LICENCE;
   const cc = /\bCC (BY(?:-[A-Z]{2})*)\b/.exec(stated);

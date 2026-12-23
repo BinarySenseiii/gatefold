@@ -1,4 +1,5 @@
-/** Only paths on this site. Anything else could send a listener somewhere hostile. */
+export const NEXT_COOKIE = 'gf-auth-next';
+
 export function safeNext(value: unknown, fallback = '/home'): string {
   if (typeof value !== 'string' || !value.startsWith('/')) return fallback;
   try {

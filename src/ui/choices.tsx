@@ -7,7 +7,6 @@ import { cn } from '@/lib/utils';
 
 export type Choice<Value extends string> = { value: Value; label: ReactNode; name?: string };
 
-/** One of a few. The mark slides to whichever is picked, so the change reads as a move. */
 export function Choices<Value extends string>({
   label,
   options,
@@ -20,7 +19,6 @@ export function Choices<Value extends string>({
   options: readonly Choice<Value>[];
   value: Value | undefined;
   onChange: (value: Value) => void;
-  /** Square, for options that are only a picture. */
   icons?: boolean;
   className?: string;
 }) {

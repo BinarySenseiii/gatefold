@@ -29,7 +29,6 @@ enum Visibility {
   @@map("visibility")
 }
 
-/// One row per person. `id` is the Supabase auth user id.
 model Profile {
   id          String   @id @db.Uuid
   displayName String   @map("display_name") @db.VarChar(60)
@@ -57,8 +56,6 @@ model Taste {
   @@map("tastes")
 }
 
-/// Likes, saved albums and followed artists. Only the provider reference is
-/// stored: titles and artwork are read from the provider when shown.
 model SavedItem {
   profileId  String    @map("profile_id") @db.Uuid
   kind       SavedKind
@@ -78,11 +75,8 @@ model Playlist {
   ownerId     String     @map("owner_id") @db.Uuid
   title       String     @db.VarChar(100)
   description String     @default("") @db.VarChar(500)
-  /// `public` means anyone with the link can listen. It is never listed anywhere.
   visibility  Visibility @default(private)
-  /// Opens the invite to edit together. Null when nobody new can join.
   inviteKey   String?    @map("invite_key") @db.VarChar(64)
-  /// Set for a smart playlist, which has rules in place of items.
   rules       Json?
   createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -95,7 +89,6 @@ model Playlist {
   @@map("playlists")
 }
 
-/// Someone the owner let in to add, remove and reorder tracks.
 model PlaylistEditor {
   playlistId String   @map("playlist_id") @db.Uuid
   profileId  String   @map("profile_id") @db.Uuid
@@ -109,7 +102,6 @@ model PlaylistEditor {
   @@map("playlist_editors")
 }
 
-/// `position` is a sortable text key, so moving a track rewrites one row.
 model PlaylistItem {
   id         String   @id @db.Uuid
   playlistId String   @map("playlist_id") @db.Uuid
@@ -127,17 +119,21 @@ model PlaylistItem {
   @@map("playlist_items")
 }
 
-/// Append-only. Smart playlists and the daily mix read from here.
 model Play {
   id         BigInt   @id @default(autoincrement())
   profileId  String   @map("profile_id") @db.Uuid
+  playId     String?  @map("play_id") @db.Uuid
   provider   Provider
   externalId String   @map("external_id") @db.VarChar(400)
+  artistId   String?  @map("artist_id") @db.VarChar(400)
   seconds    Int
+  times      Int      @default(1)
+  carried    Boolean  @default(false)
   playedAt   DateTime @default(now()) @map("played_at") @db.Timestamptz(3)
 
   profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
+  @@unique([profileId, playId])
   @@index([profileId, playedAt(sort: Desc)])
   @@map("plays")
 }

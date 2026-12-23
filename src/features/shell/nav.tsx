@@ -15,13 +15,13 @@ import {
 import { motion } from 'motion/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { Playlist } from '@/modules/library';
+import { seenBy, type Playlist } from '@/modules/library';
 import { IconButton } from '@/ui/icon-button';
 import { Logo } from '@/ui/logo';
 import { Levels } from '../music/levels';
 import { useSourcePlaying } from '../music/play-buttons';
 import { SignInLink } from '../auth/sign-in-link';
-import { useLibrary, useLibraryActions, useListener } from '../library/library-provider';
+import { useLibrary, useListener, useNewPlaylist } from '../library/library-provider';
 import { useTabs } from '../player/dock';
 import { ThemeMenu } from '../theme/theme';
 
@@ -39,7 +39,7 @@ export function Rail() {
   const path = usePathname();
   const playlists = useLibrary((state) => state.snapshot.playlists);
   const { listener } = useListener();
-  const { newPlaylist } = useLibraryActions();
+  const { newPlaylist } = useNewPlaylist();
   const foot =
     'flex h-11 items-center gap-3 rounded-cut px-3 text-sm font-medium text-dust -outline-offset-2 transition-colors hover:text-ink';
 
@@ -124,8 +124,6 @@ export function Rail() {
   );
 }
 
-const together = ({ sharing }: Playlist) => sharing.role === 'editor' || sharing.editors.length > 0;
-
 function PlaylistLink({ playlist, here }: { playlist: Playlist; here: boolean }) {
   const { id, title, rules } = playlist;
   const { active, playing } = useSourcePlaying(`playlist:${id}`);
@@ -141,7 +139,7 @@ function PlaylistLink({ playlist, here }: { playlist: Playlist; here: boolean })
       >
         <span className={cn('truncate', active && 'text-label')}>{title}</span>
         {rules && <ListFilter aria-label="Smart playlist" className="size-3.5 shrink-0" />}
-        {together(playlist) && (
+        {seenBy(playlist, null).madeTogether && (
           <UsersRound aria-label="Made together" className="size-3.5 shrink-0" />
         )}
         {active && <Levels paused={!playing} className="ml-auto h-3!" />}
@@ -183,7 +181,6 @@ export function TabBar() {
   );
 }
 
-/** Phones have no rail, so settings and sign-in sit at the top of each main screen. */
 export function PhoneTop() {
   const { listener } = useListener();
   return (

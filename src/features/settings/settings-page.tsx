@@ -1,12 +1,10 @@
 'use client';
 
-import { useQueryClient } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import Link from 'next/link';
-import { useActionState, useState } from 'react';
-import { toast } from 'sonner';
+import { Fragment, useActionState, useState } from 'react';
+import { toSignUp } from '@/lib/address';
 import { deleteAccount, signOut, type FormState } from '@/modules/auth/actions';
-import { forgetMix } from '@/modules/mix';
 import { getPlayback, usePlayback } from '@/modules/playback/react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
@@ -16,9 +14,9 @@ import { Field } from '@/ui/field';
 import { SettingRow, SwitchRow } from '@/ui/setting';
 import { SignInLink } from '../auth/sign-in-link';
 import { PickTaste } from '../home/hello';
-import { useLibrary, useLibraryActions, useListener } from '../library/library-provider';
+import { useLibrary, useEdits, useListener } from '../library/library-provider';
 import { BassBoost, Bands, Crossfade, Presets } from '../player/sound';
-import { SHORTCUTS } from '../shell/shortcuts';
+import { keyList } from '../player/commands';
 import { ThemeChoices } from '../theme/theme';
 
 const PLACES = [
@@ -168,16 +166,7 @@ function Taste() {
 
 function LibraryData() {
   const snapshot = useLibrary((state) => state.snapshot);
-  const { change } = useLibraryActions();
-  const { listener } = useListener();
-  const queries = useQueryClient();
-
-  async function clearHistory() {
-    if (!(await change({ type: 'history.clear' }))) return;
-    if (listener) forgetMix(listener.id);
-    queries.removeQueries({ queryKey: ['mix'] });
-    toast('History cleared');
-  }
+  const { clearHistory } = useEdits();
 
   function exportLibrary() {
     const url = URL.createObjectURL(
@@ -231,7 +220,7 @@ function AccountSection() {
         >
           <div className="flex gap-3">
             <SignInLink className={buttonVariants({ variant: 'outline' })}>Sign in</SignInLink>
-            <Link href="/sign-up?next=/settings" className={buttonVariants()}>
+            <Link href={toSignUp({ next: '/settings' })} className={buttonVariants()}>
               Make an account
             </Link>
           </div>
@@ -301,24 +290,21 @@ function Keys() {
   return (
     <Part id="keys" title="Keyboard">
       <dl className="mt-3 grid gap-x-12 sm:grid-cols-2">
-        {SHORTCUTS.map(([keys, what]) => (
+        {keyList().map(({ what, keys }) => (
           <div
-            key={keys}
+            key={what}
             className="flex items-center justify-between gap-6 border-b border-crease py-2.5"
           >
             <dt className="text-sm text-dust">{what}</dt>
             <dd className="flex items-center gap-1.5 text-sm whitespace-nowrap text-dust">
-              {keys
-                .split(/ (or|\+) /)
-                .map((part, index) =>
-                  index % 2 ? (
-                    part === 'or' ? (
-                      <span key={index}>or</span>
-                    ) : null
-                  ) : (
-                    <Kbd key={index}>{part}</Kbd>
-                  ),
-                )}
+              {keys.map((together, index) => (
+                <Fragment key={together.join()}>
+                  {index > 0 && 'or'}
+                  {together.map((key) => (
+                    <Kbd key={key}>{key}</Kbd>
+                  ))}
+                </Fragment>
+              ))}
             </dd>
           </div>
         ))}

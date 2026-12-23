@@ -1,11 +1,9 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { useQuery } from '@tanstack/react-query';
-import { catalogClient } from '@/modules/catalog/client';
+import { useTracks } from '@/modules/catalog/react';
 import { Cover } from '@/ui/cover';
 
-/** A playlist's cover is made of the first four different sleeves in it. */
 export function Mosaic({
   refs,
   title,
@@ -15,16 +13,9 @@ export function Mosaic({
   title: string;
   className?: string;
 }) {
-  const first = refs.slice(0, 12);
-  const { data } = useQuery({
-    queryKey: ['tracks', first],
-    queryFn: () => catalogClient.tracks(first),
-    enabled: first.length > 0,
-    staleTime: 600_000,
-    placeholderData: (previous) => previous,
-  });
+  const { here } = useTracks(refs.slice(0, 12));
   const seen = new Set<string>();
-  const sleeves = (first.length ? (data ?? []) : []).filter(({ artwork }) => {
+  const sleeves = here.filter(({ artwork }) => {
     if (!artwork || seen.has(artwork.medium)) return false;
     seen.add(artwork.medium);
     return true;

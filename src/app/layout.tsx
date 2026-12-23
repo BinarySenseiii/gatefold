@@ -14,7 +14,6 @@ import { getAccount } from '@/modules/auth/server';
 import { Curtain } from '@/ui/curtain';
 import './globals.css';
 
-/** Preloads the Latin set. globals.css loads the other scripts as they are needed. */
 const archivo = localFont({
   src: '../../node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2',
   weight: '100 900',
@@ -44,7 +43,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       lang="en"
       className={archivo.variable}
       suppressHydrationWarning
-      // Its own name, said aloud: React leaves the page out of a transition otherwise.
       style={{ viewTransitionName: 'root' }}
     >
       <head>

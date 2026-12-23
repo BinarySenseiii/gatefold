@@ -5,12 +5,9 @@ import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 type SliderProps = Omit<ComponentProps<typeof SliderPrimitive.Root>, 'children'> & {
-  /** Names the handle, and says its value in words. */
   label: string;
   valueText?: string;
-  /** Keep the handle in sight, for sliders that can sit at nothing. */
   handle?: boolean;
-  /** Drawn on the handle, and carried along with it. */
   children?: ReactNode;
 };
 

@@ -40,7 +40,6 @@ class FakeDeck implements Deck {
   fade(to: number) {
     this.level = to;
   }
-  /** Let the deck run to a point, reporting every second as a browser would. */
   runTo(seconds: number) {
     while (this.position < seconds && this.playing) {
       this.position = Math.min(seconds, this.position + 1);
@@ -67,7 +66,10 @@ beforeEach(() => {
   deps = {
     createRack: (): Rack => ({ decks, setTone: () => {}, analyser: null }),
     session: { read: () => saved, write: (session) => void (saved = structuredClone(session)) },
-    fetchTracks: async (refs) => refs.map((ref) => track(ref.split(':')[1]!)),
+    fetchTracks: async (refs) => ({
+      tracks: refs.map((ref) => track(ref.split(':')[1]!)),
+      complete: true,
+    }),
     fetchSimilar: async () => [],
     onListened,
     random: () => 0.4,
@@ -224,5 +226,41 @@ describe('playback', () => {
     later.play(tracks('z'));
     await restoring;
     expect(currentItem(later.state.getState().queue)?.track.title).toBe('Track z');
+  });
+
+  describe('when the last session cannot be read back in full', () => {
+    const kept = () => saved?.refs;
+    const all = ['audius:a', 'audius:b', 'audius:c'];
+    beforeEach(() => {
+      playback.play(tracks('a', 'b', 'c'), { at: 1 });
+      expect(kept()).toEqual(all);
+    });
+
+    it('is not forgotten when the page closes before it is back', () => {
+      const later = createPlayback({ ...deps, fetchTracks: () => new Promise(() => {}) });
+      void later.restore();
+      later.set({ volume: 0.2, shuffle: true });
+      later.flush();
+      expect(kept()).toEqual(all);
+      expect(saved?.settings).toMatchObject({ volume: 0.2, shuffle: true });
+    });
+
+    it('is not forgotten while its source is down', async () => {
+      const part = { tracks: tracks('b'), complete: false };
+      const later = createPlayback({ ...deps, fetchTracks: async () => part });
+      await later.restore();
+      expect(currentItem(later.state.getState().queue)?.track.title).toBe('Track b');
+      later.flush();
+      expect(kept()).toEqual(all);
+      later.addToQueue(tracks('z'));
+      expect(kept()).toEqual(['audius:b', 'audius:z']);
+    });
+
+    it('lets go of tracks that were withdrawn', async () => {
+      const part = { tracks: tracks('b', 'c'), complete: true };
+      const later = createPlayback({ ...deps, fetchTracks: async () => part });
+      await later.restore();
+      expect(kept()).toEqual(['audius:b', 'audius:c']);
+    });
   });
 });

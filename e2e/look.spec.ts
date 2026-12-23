@@ -44,7 +44,6 @@ test('the saved theme is there before anything is drawn', async ({ page }) => {
   expect(seen.every((names) => names.split(' ').includes('light'))).toBe(true);
 });
 
-/** Notes each hem as it is drawn, since a curtain is gone before a test can look. */
 async function watchCurtain(page: Page) {
   await page.addInitScript(() => {
     const drawn: string[] = [];
@@ -67,7 +66,6 @@ test('a curtain is drawn between pages, and never holds anyone up', async ({ pag
   await expect(page).toHaveURL(/explore/);
   await expect.poll(drawn).toEqual(['::view-transition-old(root)', '::view-transition-new(root)']);
 
-  // Pressing on while it moves goes straight there.
   await menu.getByRole('link', { name: 'Library' }).click();
   await menu.getByRole('link', { name: 'Search' }).click();
   await menu.getByRole('link', { name: 'Home' }).click();

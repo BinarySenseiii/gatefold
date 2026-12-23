@@ -6,7 +6,6 @@ import { PlaylistPage } from '@/features/playlist/playlist-page';
 import { getAccount } from '@/modules/auth/server';
 import { viewPlaylist } from '@/modules/library/server';
 
-/** Null means it is not theirs to see. A database that is out of reach throws, and says so. */
 const read = cache(async (id: string) => {
   const db = getDb();
   if (!db || !z.uuid().safeParse(id).success) return null;
@@ -16,7 +15,6 @@ const read = cache(async (id: string) => {
 
 export async function generateMetadata({ params }: PageProps<'/playlist/[id]'>): Promise<Metadata> {
   const playlist = await read((await params).id);
-  // A shared link is for the people it was sent to, not for search engines.
   const robots = { index: false };
   if (!playlist?.sharing.open) return { title: 'Playlist', robots };
   const title = playlist.title;

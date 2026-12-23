@@ -2,6 +2,7 @@ import { CatalogError } from './http';
 import type { Category } from './categories';
 import type { Provider, ProviderSearch } from './provider';
 import { parseRef } from './ref';
+import { SOURCES, type Source } from './sources';
 import type {
   Album,
   AlbumSummary,
@@ -25,14 +26,10 @@ export interface Catalog {
   search(query: string, filters?: SearchFilters, limit?: number): Promise<SearchResult>;
   category(category: Category, limit?: number): Promise<SearchResult>;
   front(): Promise<Front>;
-  /** Throws CatalogError `not-found` or `unavailable`. */
   album(ref: string): Promise<Album>;
-  /** Throws CatalogError `not-found` or `unavailable`. */
   artist(ref: string): Promise<Artist>;
-  /** Same order as `refs`. Withdrawn tracks are dropped. */
   tracks(refs: string[]): Promise<{ tracks: Track[]; unavailable: ProviderId[] }>;
   similar(ref: string, limit?: number): Promise<Track[]>;
-  /** Titles and artwork for saved albums and followed artists, in the order asked. */
   summaries(refs: { albums: string[]; artists: string[] }): Promise<{
     albums: AlbumSummary[];
     artists: ArtistSummary[];
@@ -48,7 +45,6 @@ export function createCatalog(providers: Provider[]): Catalog {
     return { provider, id: parsed.id };
   }
 
-  /** Ask every provider at once and keep whatever comes back. */
   async function ask<T>(question: (provider: Provider) => Promise<T>) {
     const settled = await Promise.allSettled(providers.map(question));
     const answers: { id: ProviderId; value: T }[] = [];
@@ -93,11 +89,12 @@ export function createCatalog(providers: Provider[]): Catalog {
         ]);
         return { charts, albums, tapes };
       });
-      const from = (id: ProviderId) => answers.find((answer) => answer.id === id)?.value;
+      const albumsFor = (shelf: Source['albums']) =>
+        answers.flatMap(({ id, value }) => (SOURCES[id].albums === shelf ? value.albums : []));
       return {
         charts: answers.flatMap(({ value }) => value.charts),
-        albums: from('audius')?.albums ?? [],
-        releases: from('archive')?.albums ?? [],
+        albums: albumsFor('playing'),
+        releases: albumsFor('open'),
         tapes: answers.flatMap(({ value }) => value.tapes),
         unavailable,
       };

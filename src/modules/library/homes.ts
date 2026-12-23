@@ -1,27 +1,25 @@
+import { z } from 'zod';
 import { applyChange } from './apply';
-import { SignInNeeded, type LibraryHome } from './library';
+import { Refused, SignInNeeded, type Library, type LibraryHome } from './library';
 import {
   EMPTY_LIBRARY,
+  PLAYLIST_LIMIT,
+  REFUSALS,
   librarySnapshot,
   playlistSchema,
   type LibraryChange,
+  type Person,
   type Snapshot,
 } from './types';
 
-/** Held one library for everyone on the device, before saving needed an account. */
 const UNCLAIMED = 'gatefold.library';
 const keyFor = (listenerId: string) => `${UNCLAIMED}.${listenerId}`;
 
 function read(key: string): Snapshot {
-  try {
-    const parsed = librarySnapshot.safeParse(JSON.parse(localStorage.getItem(key) ?? 'null'));
-    return parsed.success ? parsed.data : EMPTY_LIBRARY;
-  } catch {
-    return EMPTY_LIBRARY;
-  }
+  const kept = localStorage.getItem(key);
+  return kept === null ? EMPTY_LIBRARY : librarySnapshot.parse(JSON.parse(kept));
 }
 
-/** Nobody is signed in: always empty, and refuses every change. */
 export const guestHome: LibraryHome = {
   load: async () => EMPTY_LIBRARY,
   playlist: async () => null,
@@ -30,28 +28,45 @@ export const guestHome: LibraryHome = {
   },
 };
 
-/** These mean nothing in one browser, because nobody else can reach what is kept there. */
-const NEEDS_OTHERS: LibraryChange['type'][] = [
-  'playlist.open',
-  'playlist.invite',
-  'playlist.dismiss',
-  'playlist.join',
-  'playlist.leave',
-];
+function refusal({ playlists }: Snapshot, change: LibraryChange): string | null {
+  switch (change.type) {
+    case 'playlist.open':
+    case 'playlist.invite':
+    case 'playlist.dismiss':
+    case 'playlist.join':
+    case 'playlist.leave':
+      return REFUSALS.needsOthers;
+    case 'playlist.edit':
+      return playlists.some(({ id }) => id === change.id) ? null : REFUSALS.notYours;
+    case 'playlist.add':
+    case 'playlist.remove':
+    case 'playlist.move': {
+      const playlist = playlists.find(({ id }) => id === change.id);
+      if (!playlist || playlist.rules) return REFUSALS.notEditable;
+      const more = change.type === 'playlist.add' ? change.items.length : 0;
+      return playlist.items.length + more > PLAYLIST_LIMIT ? REFUSALS.full : null;
+    }
+    default:
+      return null;
+  }
+}
 
-/** For a signed-in listener on a copy with no database. Each account has its own. */
-export function deviceHome(listenerId: string): LibraryHome {
-  const key = keyFor(listenerId);
+export function deviceHome(who: Person): LibraryHome {
+  const key = keyFor(who.id);
   return {
     load: async () => read(key),
     playlist: async (id) => read(key).playlists.find((playlist) => playlist.id === id) ?? null,
     apply: async (change) => {
-      if (NEEDS_OTHERS.includes(change.type)) throw new Error('Sharing needs a database');
-      const next = applyChange(read(key), change, new Date().toISOString());
+      const library = read(key);
+      const no = refusal(library, change);
+      if (no) throw new Refused(no);
+      const next = applyChange(library, change, new Date().toISOString(), who);
       localStorage.setItem(key, JSON.stringify(next));
     },
   };
 }
+
+const told = z.object({ error: z.string() });
 
 export const accountHome: LibraryHome = {
   async load() {
@@ -74,22 +89,41 @@ export const accountHome: LibraryHome = {
       keepalive: body.length < 60_000,
     });
     if (response.status === 401) throw new SignInNeeded();
+    if (response.status === 409 || response.status === 413) {
+      const answer = told.safeParse(await response.json().catch(() => null));
+      if (answer.success) throw new Refused(answer.data.error);
+    }
     if (!response.ok) throw new Error(`Library answered ${response.status}`);
   },
 };
 
 export type LeftBehind = { snapshot: Snapshot; discard(): void };
 
-/**
- * Libraries on this device that belong in the one just opened: anything saved
- * before saving needed an account, and this listener's own copy from before a
- * database was connected.
- */
 export function leftBehind(listenerId: string, onAccount: boolean): LeftBehind[] {
-  return [UNCLAIMED, ...(onAccount ? [keyFor(listenerId)] : [])]
-    .map((key) => ({ snapshot: read(key), discard: () => localStorage.removeItem(key) }))
-    .filter(
-      ({ snapshot: { saved, playlists, recent, taste } }) =>
-        saved.length || playlists.length || recent.length || taste.onboardedAt,
-    );
+  return [UNCLAIMED, ...(onAccount ? [keyFor(listenerId)] : [])].flatMap((key) => {
+    try {
+      const snapshot = read(key);
+      const { saved, playlists, recent, taste } = snapshot;
+      if (!saved.length && !playlists.length && !recent.length && !taste.onboardedAt) return [];
+      return { snapshot, discard: () => localStorage.removeItem(key) };
+    } catch {
+      return [];
+    }
+  });
+}
+
+export async function openLibrary(
+  library: Library,
+  listenerId: string | null,
+  onAccount: boolean,
+): Promise<boolean> {
+  await library.load();
+  if (!listenerId || library.state.getState().status !== 'ready') return false;
+  let moved = false;
+  for (const { snapshot, discard } of leftBehind(listenerId, onAccount)) {
+    if ((await library.change({ type: 'import', snapshot })).is !== 'kept') continue;
+    discard();
+    moved = true;
+  }
+  return moved;
 }

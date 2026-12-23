@@ -9,7 +9,6 @@ import { year } from '@/ui/format';
 import { setUi } from '../shell/ui-store';
 import { PlayAlbum, useSourcePlaying } from './play-buttons';
 
-/** Both ends of the move share this name. Only the sleeve being opened carries it. */
 export const OPENING = 'opening-sleeve';
 
 export function Sleeve({

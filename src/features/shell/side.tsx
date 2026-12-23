@@ -14,7 +14,6 @@ import { setUi, useUi } from './ui-store';
 const TITLES = { queue: 'Up next', notes: 'Liner notes' } as const;
 const close = () => setUi({ side: null });
 
-/** Beside the page when there is room, over it when there is not. */
 export function SidePanel() {
   const side = useUi((state) => state.side);
   const wide = useMedia('(min-width: 84rem)');

@@ -8,14 +8,13 @@ import { Button } from '@/components/ui/button';
 import { Cover } from '@/ui/cover';
 import { count, longDate, runningTime } from '@/ui/format';
 import { IconButton } from '@/ui/icon-button';
-import { useLibraryActions, useSaved } from '../library/library-provider';
+import { useEdits, useSaved } from '../library/library-provider';
 import { LightFrom } from '../shell/room-light';
 import { useUi } from '../shell/ui-store';
 import { PlayAll, ShuffleAll } from './play-buttons';
 import { OPENING } from './sleeve';
 import { copyLink } from './track-menu';
 
-/** The sleeve on the left, and whatever is printed inside on the right. */
 export function GatefoldFrame({ cover, children }: { cover: ReactNode; children?: ReactNode }) {
   return (
     <div className="gatefold grid md:grid-cols-2">
@@ -31,7 +30,6 @@ export function GatefoldFrame({ cover, children }: { cover: ReactNode; children?
 
 type Picked = Pick<AlbumSummary, 'ref' | 'title' | 'artist' | 'artwork'>;
 
-/** Shown while an album loads. The sleeve is already known if one was just picked up. */
 export function GatefoldPending() {
   const picked = useUi((state) => state.picked) as Picked | null;
   return (
@@ -64,7 +62,7 @@ export function GatefoldPending() {
 export function AlbumGatefold({ album }: { album: Album }) {
   const { ref, title, artist, tracks, kind } = album;
   const saved = useSaved('album', ref);
-  const { toggleSaved } = useLibraryActions();
+  const { toggleSaved } = useEdits();
   const source = { label: title, key: `album:${ref}` };
   const total = tracks.reduce((sum, track) => sum + track.duration, 0);
 

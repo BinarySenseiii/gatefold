@@ -1,0 +1,246 @@
+import {
+  Heart,
+  ListMusic,
+  Maximize2,
+  Pause,
+  Play,
+  Repeat,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
+  type LucideIcon,
+} from 'lucide-react';
+import type { Track } from '@/modules/catalog';
+import type { Playback, PlaybackSettings, Repeat as RepeatMode, Status } from '@/modules/playback';
+
+export type Now = {
+  track: Track | null;
+  status: Status;
+  settings: PlaybackSettings;
+  liked: boolean;
+  fullPlayer: boolean;
+};
+
+export type Means = {
+  playback: Playback;
+  like(track: Track): void;
+  toggleQueue(): void;
+  toggleFullPlayer(): void;
+  togglePalette(): void;
+};
+
+export type Command = {
+  id: string;
+  what: string;
+  key: { code: string; shift?: true; mod?: true; written: string[][] };
+  needs?: 'track' | 'full player';
+  name: (now: Now) => string;
+  palette?: { says?: (now: Now) => string; words: string; icon: (now: Now) => LucideIcon };
+  run: (means: Means, now: Now) => void;
+};
+
+const going = ({ status }: Now) => status === 'playing' || status === 'loading';
+
+const NEXT_REPEAT: Record<RepeatMode, RepeatMode> = { off: 'all', all: 'one', one: 'off' };
+const REPEATING: Record<RepeatMode, string> = {
+  off: 'Repeat',
+  all: 'Repeating the queue',
+  one: 'Repeating this track',
+};
+
+const skip =
+  (seconds: number) =>
+  ({ playback }: Means) =>
+    playback.seek(playback.clock.getState().position + seconds);
+const louder =
+  (by: number) =>
+  ({ playback }: Means, { settings }: Now) =>
+    playback.set({ volume: Math.min(1, Math.max(0, settings.volume + by)), muted: false });
+
+export const COMMANDS = [
+  {
+    id: 'toggle',
+    what: 'Play or pause',
+    key: { code: 'Space', written: [['Space']] },
+    needs: 'track',
+    name: (now) => (going(now) ? 'Pause' : 'Play'),
+    palette: { words: 'resume stop', icon: (now) => (going(now) ? Pause : Play) },
+    run: ({ playback }) => playback.toggle(),
+  },
+  {
+    id: 'next',
+    what: 'Next track',
+    key: { code: 'ArrowRight', shift: true, written: [['Shift', '→']] },
+    needs: 'track',
+    name: () => 'Next',
+    palette: { says: () => 'Next track', words: 'skip', icon: () => SkipForward },
+    run: ({ playback }) => playback.next(),
+  },
+  {
+    id: 'previous',
+    what: 'Previous track',
+    key: { code: 'ArrowLeft', shift: true, written: [['Shift', '←']] },
+    needs: 'track',
+    name: () => 'Previous',
+    palette: { says: () => 'Previous track', words: 'back', icon: () => SkipBack },
+    run: ({ playback }) => playback.previous(),
+  },
+  {
+    id: 'forward',
+    what: 'Skip ten seconds',
+    key: { code: 'ArrowRight', written: [['→']] },
+    needs: 'track',
+    name: () => 'Forward ten seconds',
+    run: skip(10),
+  },
+  {
+    id: 'back',
+    what: 'Skip ten seconds',
+    key: { code: 'ArrowLeft', written: [['←']] },
+    needs: 'track',
+    name: () => 'Back ten seconds',
+    run: skip(-10),
+  },
+  {
+    id: 'louder',
+    what: 'Volume, in the full player',
+    key: { code: 'ArrowUp', written: [['↑']] },
+    needs: 'full player',
+    name: () => 'Louder',
+    run: louder(0.05),
+  },
+  {
+    id: 'quieter',
+    what: 'Volume, in the full player',
+    key: { code: 'ArrowDown', written: [['↓']] },
+    needs: 'full player',
+    name: () => 'Quieter',
+    run: louder(-0.05),
+  },
+  {
+    id: 'mute',
+    what: 'Mute',
+    key: { code: 'KeyM', written: [['M']] },
+    name: ({ settings }) => (settings.muted ? 'Unmute' : 'Mute'),
+    palette: {
+      words: 'volume sound',
+      icon: ({ settings }) => (settings.muted ? Volume2 : VolumeX),
+    },
+    run: ({ playback }, { settings }) => playback.set({ muted: !settings.muted }),
+  },
+  {
+    id: 'shuffle',
+    what: 'Shuffle',
+    key: { code: 'KeyS', written: [['S']] },
+    name: () => 'Shuffle',
+    palette: {
+      says: ({ settings }) => (settings.shuffle ? 'Turn shuffle off' : 'Turn shuffle on'),
+      words: 'random',
+      icon: () => Shuffle,
+    },
+    run: ({ playback }, { settings }) => playback.set({ shuffle: !settings.shuffle }),
+  },
+  {
+    id: 'repeat',
+    what: 'Change repeat',
+    key: { code: 'KeyR', written: [['R']] },
+    name: ({ settings }) => REPEATING[settings.repeat],
+    palette: {
+      says: ({ settings }) =>
+        ({ off: 'Turn repeat off', all: 'Repeat the queue', one: 'Repeat this track' })[
+          NEXT_REPEAT[settings.repeat]
+        ],
+      words: 'loop again',
+      icon: () => Repeat,
+    },
+    run: ({ playback }, { settings }) => playback.set({ repeat: NEXT_REPEAT[settings.repeat] }),
+  },
+  {
+    id: 'like',
+    what: 'Like the playing track',
+    key: { code: 'KeyL', written: [['L']] },
+    needs: 'track',
+    name: ({ liked }) => (liked ? 'Unlike' : 'Like'),
+    palette: {
+      says: ({ liked, track }) => `${liked ? 'Unlike' : 'Like'} ${track?.title ?? 'this track'}`,
+      words: 'favourite favorite save heart',
+      icon: () => Heart,
+    },
+    run: ({ like }, { track }) => track && like(track),
+  },
+  {
+    id: 'queue',
+    what: 'Show what is next',
+    key: { code: 'KeyQ', written: [['Q']] },
+    name: () => 'Up next',
+    palette: { says: () => 'Show what is next', words: 'queue', icon: () => ListMusic },
+    run: ({ toggleQueue }) => toggleQueue(),
+  },
+  {
+    id: 'full-player',
+    what: 'Open the full player',
+    key: { code: 'KeyF', written: [['F']] },
+    needs: 'track',
+    name: ({ fullPlayer }) => (fullPlayer ? 'Close the full player' : 'Open the full player'),
+    palette: { words: 'big record cover', icon: () => Maximize2 },
+    run: ({ toggleFullPlayer }) => toggleFullPlayer(),
+  },
+  {
+    id: 'palette',
+    what: 'Search and commands',
+    key: {
+      code: 'KeyK',
+      mod: true,
+      written: [
+        ['Ctrl', 'K'],
+        ['⌘', 'K'],
+      ],
+    },
+    name: () => 'Search and commands',
+    run: ({ togglePalette }) => togglePalette(),
+  },
+] as const satisfies Command[];
+
+export type CommandId = (typeof COMMANDS)[number]['id'];
+
+const all: readonly Command[] = COMMANDS;
+
+export const command = (id: CommandId): Command => all.find((one) => one.id === id)!;
+
+export const applies = ({ needs }: Command, now: Now) =>
+  needs === 'track' ? now.track !== null : needs === 'full player' ? now.fullPlayer : true;
+
+type Press = Pick<KeyboardEvent, 'code' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>;
+
+export function commandFor(press: Press, now: Now): Command | null {
+  const mod = press.ctrlKey || press.metaKey;
+  const fits = all.filter(
+    ({ key }) => key.code === press.code && Boolean(key.mod) === mod && !(press.altKey && !mod),
+  );
+  const found =
+    fits.find(({ key }) => Boolean(key.shift) === press.shiftKey) ??
+    fits.find(({ key }) => !key.shift);
+  return found && applies(found, now) ? found : null;
+}
+
+export const writtenKey = (id: CommandId) => command(id).key.written[0]!.join(' ');
+
+export function keyList(): { what: string; keys: string[][] }[] {
+  const lines = new Map<string, string[][]>();
+  for (const { what, key } of all) lines.set(what, [...(lines.get(what) ?? []), ...key.written]);
+  return [...lines].map(([what, keys]) => ({ what, keys }));
+}
+
+export const paletteCommands = (now: Now) =>
+  all.flatMap((one) =>
+    one.palette && applies(one, now)
+      ? {
+          command: one,
+          label: (one.palette.says ?? one.name)(now),
+          words: one.palette.words,
+          icon: one.palette.icon(now),
+        }
+      : [],
+  );

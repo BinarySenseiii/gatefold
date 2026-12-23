@@ -6,7 +6,7 @@ import { refPath, type ArtistSummary, type Ref } from '@/modules/catalog';
 import { Button } from '@/components/ui/button';
 import { Cover } from '@/ui/cover';
 import { shortNumber } from '@/ui/format';
-import { useLibraryActions, useSaved } from '../library/library-provider';
+import { useEdits, useSaved } from '../library/library-provider';
 
 export function FollowButton({
   artistRef,
@@ -18,7 +18,7 @@ export function FollowButton({
   size?: 'default' | 'lg';
 }) {
   const following = useSaved('artist', artistRef);
-  const { toggleSaved } = useLibraryActions();
+  const { toggleSaved } = useEdits();
   const Icon = following ? UserCheck : UserPlus;
   return (
     <Button

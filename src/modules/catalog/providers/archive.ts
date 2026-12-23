@@ -57,7 +57,6 @@ const AUDIO_FORMATS = [
   'MP3',
 ];
 
-/** Openly licensed label releases, and concert tapes the band lets anyone keep. */
 const RELEASES = 'collection:netlabels AND licenseurl:*creativecommons* AND format:"VBR MP3"';
 const TAPES = 'collection:etree AND format:"VBR MP3" AND -collection:stream_only';
 

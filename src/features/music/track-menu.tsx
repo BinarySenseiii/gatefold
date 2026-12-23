@@ -17,14 +17,11 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { parseRef, refPath, type Track } from '@/modules/catalog';
+import { refPath, sourceOf, type Track } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
 import { getPlayback } from '@/modules/playback/react';
 import { MenuItem, MenuLine, dropdownKit, type MenuKit } from '@/ui/menu';
-import { useLibrary, useLibraryActions, useSaved } from '../library/library-provider';
-
-export const PROVIDER_NAMES = { audius: 'Audius', archive: 'the Internet Archive' } as const;
-export const providerName = (ref: string) => PROVIDER_NAMES[parseRef(ref)?.provider ?? 'audius'];
+import { useEdits, useLibrary, useNewPlaylist, useSaved } from '../library/library-provider';
 
 export async function copyLink(path: string) {
   try {
@@ -62,7 +59,8 @@ export function TrackMenuItems({
   const router = useRouter();
   const liked = useSaved('track', track.ref);
   const playlists = useLibrary((state) => state.snapshot.playlists).filter((one) => !one.rules);
-  const { toggleSaved, addToPlaylist, newPlaylist } = useLibraryActions();
+  const { toggleSaved, addTracks } = useEdits();
+  const { newPlaylist } = useNewPlaylist();
   const item = { kit };
 
   return (
@@ -112,7 +110,7 @@ export function TrackMenuItems({
             <MenuItem
               key={playlist.id}
               {...item}
-              onSelect={() => addToPlaylist(playlist, [track.ref])}
+              onSelect={() => void addTracks(playlist, [track.ref])}
             >
               <span className="max-w-52 truncate">{playlist.title}</span>
             </MenuItem>
@@ -172,7 +170,7 @@ export function TrackMenuItems({
         icon={<ExternalLink />}
         onSelect={() => window.open(track.sourceUrl, '_blank', 'noopener')}
       >
-        Open on {providerName(track.ref)}
+        Open on {sourceOf(track.ref).spoken}
       </MenuItem>
     </>
   );

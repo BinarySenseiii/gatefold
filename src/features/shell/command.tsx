@@ -4,21 +4,15 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Compass,
   Disc3,
-  Heart,
   House,
   Library,
   ListFilter,
   ListMusic,
-  Pause,
   Play,
   Plus,
   Search,
   Settings,
-  Shuffle,
-  SkipBack,
-  SkipForward,
   UserRound,
-  VolumeX,
   type LucideIcon,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -31,14 +25,17 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
+import { toSearch } from '@/lib/address';
 import { CATEGORIES, refPath } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
-import { getPlayback, useCurrentTrack, usePlayback } from '@/modules/playback/react';
+import { getPlayback } from '@/modules/playback/react';
 import { Cover } from '@/ui/cover';
 import { useSettled } from '@/ui/use-settled';
-import { useLibrary, useLibraryActions } from '../library/library-provider';
+import { useLibrary, useNewPlaylist } from '../library/library-provider';
+import { paletteCommands } from '../player/commands';
+import { useCommands } from '../player/use-commands';
 import { THEMES, useThemeSwitch } from '../theme/theme';
-import { setUi, toggleSide, useUi } from './ui-store';
+import { setUi, useUi } from './ui-store';
 
 type Entry = { id: string; label: string; icon: LucideIcon; run: () => void; words?: string };
 
@@ -59,12 +56,9 @@ function Palette() {
   const router = useRouter();
   const [text, setText] = useState('');
   const query = useSettled(text.trim(), 200);
-  const track = useCurrentTrack();
-  const playing = usePlayback((state) => state.status === 'playing');
-  const settings = usePlayback((state) => state.settings);
+  const { now, run } = useCommands();
   const playlists = useLibrary((state) => state.snapshot.playlists);
-  const { toggleSaved, newPlaylist, newSmartPlaylist } = useLibraryActions();
-  const playback = getPlayback();
+  const { newPlaylist, newSmartPlaylist } = useNewPlaylist();
   const theme = useThemeSwitch();
 
   const search = useQuery({
@@ -81,59 +75,11 @@ function Palette() {
   const go = (path: string) => () => router.push(path);
 
   const commands: Entry[] = [
-    ...(track
-      ? [
-          {
-            id: 'toggle',
-            label: playing ? 'Pause' : 'Play',
-            icon: playing ? Pause : Play,
-            run: () => playback.toggle(),
-            words: 'resume stop',
-          },
-          {
-            id: 'next',
-            label: 'Next track',
-            icon: SkipForward,
-            run: () => playback.next(),
-            words: 'skip',
-          },
-          {
-            id: 'previous',
-            label: 'Previous track',
-            icon: SkipBack,
-            run: () => playback.previous(),
-            words: 'back',
-          },
-          {
-            id: 'like',
-            label: `Like or unlike ${track.title}`,
-            icon: Heart,
-            run: () => void toggleSaved('track', track.ref, track.title),
-            words: 'favourite favorite save',
-          },
-          {
-            id: 'queue',
-            label: 'Show what is next',
-            icon: ListMusic,
-            run: () => toggleSide('queue'),
-            words: 'queue',
-          },
-        ]
-      : []),
-    {
-      id: 'shuffle',
-      label: settings.shuffle ? 'Turn shuffle off' : 'Turn shuffle on',
-      icon: Shuffle,
-      run: () => playback.set({ shuffle: !settings.shuffle }),
-      words: 'random',
-    },
-    {
-      id: 'mute',
-      label: settings.muted ? 'Unmute' : 'Mute',
-      icon: VolumeX,
-      run: () => playback.set({ muted: !settings.muted }),
-      words: 'volume sound',
-    },
+    ...paletteCommands(now).map(({ command, ...entry }) => ({
+      ...entry,
+      id: command.id,
+      run: () => run(command),
+    })),
     {
       id: 'new',
       label: 'New playlist',
@@ -220,7 +166,7 @@ function Palette() {
                 key={song.ref}
                 value={song.ref}
                 onSelect={done(() =>
-                  playback.play(found.tracks, {
+                  getPlayback().play(found.tracks, {
                     at: found.tracks.indexOf(song),
                     source: { label: `“${query}”`, key: `search:${query}` },
                   }),
@@ -267,10 +213,7 @@ function Palette() {
           </CommandGroup>
         )}
         {needle && (
-          <CommandItem
-            value={`all ${needle}`}
-            onSelect={done(go(`/search?q=${encodeURIComponent(text.trim())}`))}
-          >
+          <CommandItem value={`all ${needle}`} onSelect={done(go(toSearch({ q: text.trim() })))}>
             <Search className="mx-2.5 size-4 text-dust" />
             Search everything for “{text.trim()}”
           </CommandItem>

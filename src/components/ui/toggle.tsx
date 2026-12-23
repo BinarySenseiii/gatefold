@@ -11,7 +11,6 @@ const toggleVariants = cva(
     variants: {
       variant: {
         default: 'data-[state=on]:text-room',
-        /** Words as large as a title, for picking what you like. */
         word: 'rounded-cut spine data-[state=on]:bg-label data-[state=on]:text-room',
       },
       size: { default: 'h-10 px-4 text-sm', icon: 'size-10', word: 'px-3 py-1 text-3xl' },

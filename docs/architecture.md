@@ -1,6 +1,6 @@
 # Architecture
 
-Gatefold is three deep modules, and a small one that joins two of them, with screens on top. Each hides a lot behind a small interface, and screens never reach past it. ESLint blocks the shortcuts.
+Gatefold is a few deep modules with screens on top. Each hides a lot behind a small interface, and screens never reach past it. ESLint blocks the shortcuts. The words used here are defined in [CONTEXT.md](../CONTEXT.md), and decisions that would surprise a newcomer are in [adr](adr).
 
 ## Catalogue
 
@@ -14,11 +14,20 @@ catalog.front()                  catalog.tracks(refs)
 
 **The seam:** `Provider` in `provider.ts`. Audius and the Internet Archive are its two adapters. A provider returns our types and only returns music it can stream.
 
-To add a source, write one adapter in `providers/`, add its id to `PROVIDERS` in `types.ts` and to the `provider` enum in Prisma, then list it in `server.ts`.
+To add a source, write one adapter in `providers/`, add its id to `PROVIDERS` in `types.ts` and to the `provider` enum in Prisma, describe it in `sources.ts`, then list it in `server.ts`. No screen changes: screens ask `sourceOf` what a source is called and good for.
 
 **One provider failing never empties a page.** Answers carry `unavailable`, and screens say which source is missing.
 
 **A track is a reference**, such as `audius:D7KyD`. That is all the app stores. Titles and artwork are read from the provider when shown, because Audius limits caching to the session. The server shares a response for two minutes (fifteen for the Archive) to avoid asking the same thing twice.
+
+### Music by reference
+
+```ts
+useTracks(refs)  useAlbums(refs)  useArtists(refs)   // in catalog/react.ts
+{ here, of(ref), coming, withdrawn, outOfReach, silent, retry }
+```
+
+Every list of saved music starts here. `lookup.ts` keeps one answer for each reference and shares it across the page, so adding a track to a playlist looks up one track. **Withdrawn is not the same as out of reach.** A source that did not answer never makes a screen say that music is gone, and a queue is never saved over with less than was stored.
 
 ## Playback
 
@@ -34,6 +43,12 @@ One engine is created per page load and lives outside React. The player sits in 
 
 The clock is a separate store from the rest of the state, so four updates a second redraw the progress bar and nothing else.
 
+## Listening history
+
+`src/modules/listening`
+
+What counts as a play, what is kept about one, and the list everything else reads. A play carries its own id, so sending it twice counts once, and the artist's reference, because that cannot be looked up after a track is withdrawn. The browser and Postgres build the same list, and a test holds them together. The daily mix notices for itself when history is cleared.
+
 ## Library
 
 `src/modules/library`
@@ -47,6 +62,10 @@ interface LibraryHome {
 ```
 
 Every edit is one `LibraryChange`. The same validated value drives the instant update on screen, the browser's storage and the Postgres transaction. If a change cannot be kept, only that change is undone.
+
+**Screens never see a change.** They call `Edits` (`edits.ts`) in the listener's words: `moveTrack`, `leave`, `letGo`. It works out keys and order, asks guests to sign in and finishes what they started, says so once something is kept, and passes on the reason when it is refused. What it needs from the app is four functions, so all of it is tested without a browser.
+
+**A change means the same in every home.** The screen (`apply.ts`) and Postgres (`server.ts`) are written separately, because one is instant and the other is safe. `contract.test.ts` runs the same changes through every home, and after each one compares what a reload would bring with what was on screen. Put every new kind of change in there.
 
 **The seam:** `LibraryHome`. `accountHome` uses the server. `deviceHome` uses the browser, one library per account, for a copy with no database. `guestHome` is the third, for people who are not signed in: it is always empty and refuses every change.
 
@@ -63,6 +82,7 @@ A playlist is private until its owner says otherwise, in one of two ways:
 
 - The key is 24 random bytes. Only the owner is ever sent it, and letting an editor go replaces it, so an old link cannot be used to come back.
 - Opening an invite changes nothing. Joining takes a press.
+- `seenBy` in `library/viewer.ts` says what someone may do with a playlist, who made it, and who added what. Screens ask it and never look at roles.
 - `present` in `library/server.ts` decides what each viewer is told. Someone who is only listening sees the owner's name, not who the editors are or who added what.
 - Every change holds the playlist's row until it is done, so people editing at once take turns.
 - `Library.refresh` reads one playlist again. It waits behind changes already made here, so a slow answer never undoes them on screen.
@@ -85,13 +105,25 @@ It picks up to five tracks the listener likes or plays most, with recent ones co
 
 **Listening is open, saving needs an account.** Guests can browse, search, play, queue, and change how playback sounds. Likes, the shelf, follows, playlists, taste, history and recent searches belong to an account. Three layers hold that line, so no screen has to remember it:
 
-1. `useLibraryActions` is the only way for a screen to change a library. For a guest it opens sign-in instead, over the page they are on, and finishes what they started once they are in.
+1. `useEdits` is the only way for a screen to change a library. For a guest it opens sign-in instead, over the page they are on, and finishes what they started once they are in.
 2. `guestHome` refuses every change, so a screen that forgot would still save nothing.
 3. `/api/library` answers 401 without a valid session before it reads the request, and every write names the owner.
 
 - Prisma connects as the table owner, which bypasses row-level security. Every write in `library/server.ts` therefore names the owner, and tests check that a stranger's id matches nothing.
 - Row-level security is on for every table with no policies, so Supabase's public API returns no rows even with the publishable key. The Supabase advisor notes this as information. It is deliberate.
 - Sign-in state is checked against the token's signature on the server. The return path after sign-in only accepts addresses on this site.
+
+## The address
+
+`src/lib/address.ts`
+
+Everything kept in the address is described once, with [nuqs](https://nuqs.dev): what a page reads, what it falls back to, and how a link to it is written. Pages use `useQueryStates` or a loader, and links are made with `toSearch`, `toLibrary`, `toSignIn` and the like, so a link cannot say something its page does not understand. Changing a filter never asks the server for the page again.
+
+## Player commands
+
+`src/features/player/commands.ts`
+
+One list says what each command is called, its key, when it applies and what it does. The keyboard, the list of keys in settings, the palette and the buttons all read it.
 
 ## The look of it
 

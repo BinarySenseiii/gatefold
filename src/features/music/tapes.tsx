@@ -6,7 +6,6 @@ import { longDate } from '@/ui/format';
 import { setUi } from '../shell/ui-store';
 import { PlayAlbum } from './play-buttons';
 
-/** Concerts are known by where and when, so they are listed that way. */
 export function Tapes({ tapes }: { tapes: AlbumSummary[] }) {
   return (
     <ul className="border-t border-crease">

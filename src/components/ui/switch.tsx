@@ -14,7 +14,6 @@ function Switch({ className, ...props }: ComponentProps<typeof SwitchPrimitive.R
       )}
       {...props}
     >
-      {/* The thumb leans into the press before it travels. */}
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
         className="block h-5 w-5 rounded-press bg-dust transition-[translate,width,background-color] duration-200 ease-out-soft group-active/switch:w-6 data-[state=checked]:translate-x-5 data-[state=checked]:bg-room group-active/switch:data-[state=checked]:translate-x-4"

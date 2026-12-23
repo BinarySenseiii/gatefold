@@ -22,7 +22,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-/** Dropdown and context menus share a shape, so one set of items serves both. */
 export type MenuKit = {
   Item: ComponentType<ComponentProps<typeof DropdownMenuItem>>;
   Separator: ComponentType;

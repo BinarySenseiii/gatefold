@@ -12,7 +12,6 @@ const titles = (page: Page) =>
       all.map((one) => one.getAttribute('aria-label')!.replace(/^(Play|Pause) | by .*$/g, '')),
     );
 
-/** Another person, in a browser of their own. */
 async function someoneElse(browser: Browser) {
   const context = await browser.newContext();
   return context.newPage();
@@ -98,7 +97,6 @@ test('a guest saves their own copy after signing in', async ({ page, browser }) 
   await expect(guest.getByRole('heading', { level: 1 })).toHaveText('Slow start');
   await expect.poll(() => titles(guest)).toEqual(['Buoy', 'Two Tides']);
 
-  // It is theirs now: changing it leaves the original alone.
   await saving(guest, () => choose(guest, 'Buoy', 'Remove from playlist'));
   await expect.poll(() => titles(guest)).toEqual(['Two Tides']);
   await page.reload();
@@ -124,26 +122,22 @@ test('two people build a playlist together', async ({ page, browser }) => {
   await expect(friend).toHaveURL(new RegExp(`${path}$`));
   await expect.poll(() => titles(friend)).toEqual(['Ridge', 'Tarn']);
 
-  // The friend adds, and the owner sees it arrive without reloading.
   await friend.goto('/album/audius/al5');
   await choose(friend, 'Steam', 'Add to playlist', 'Moving day');
   await expect.poll(() => titles(page), { timeout: 15_000 }).toEqual(['Ridge', 'Tarn', 'Steam']);
   await expect(row(page, 'Steam')).toContainText(`added by ${name}`);
   await expect(row(page, 'Ridge')).toContainText('added by you');
 
-  // The owner reorders, and the friend sees that too.
   await page.getByRole('button', { name: /^Move Steam/ }).press('ArrowUp');
   await friend.goto(path);
   await expect.poll(() => titles(friend), { timeout: 15_000 }).toEqual(['Ridge', 'Steam', 'Tarn']);
 
-  // An editor can change tracks, not the playlist itself.
   await friend.getByRole('button', { name: 'More for this playlist' }).click();
   await expect(friend.getByRole('menuitem', { name: 'Leave playlist' })).toBeVisible();
   await expect(friend.getByRole('menuitem', { name: 'Edit details' })).toHaveCount(0);
   await expect(friend.getByRole('menuitem', { name: 'Delete playlist' })).toHaveCount(0);
   await friend.keyboard.press('Escape');
 
-  // Letting someone go shuts the page for them and turns the old link off.
   await openShare(page);
   await expect(page.getByRole('dialog')).toContainText(name);
   const axe = await new AxeBuilder({ page }).include('[role=dialog]').analyze();

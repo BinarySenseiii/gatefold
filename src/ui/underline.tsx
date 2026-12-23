@@ -3,7 +3,6 @@
 import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
 
-/** Marks the open tab, and slides to the next one when it changes. */
 export const Underline = ({ id, className }: { id: string; className?: string }) => (
   <motion.span
     layoutId={id}

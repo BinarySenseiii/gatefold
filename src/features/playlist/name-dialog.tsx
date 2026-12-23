@@ -1,13 +1,11 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import type { Ref } from '@/modules/catalog';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/ui/dialog';
 import { Field } from '@/ui/field';
-import { useLibraryActions } from '../library/library-provider';
+import { useEdits, useNewPlaylist } from '../library/library-provider';
 import { setUi, useUi } from '../shell/ui-store';
 
 export function NewPlaylistDialog() {
@@ -21,23 +19,22 @@ export function NewPlaylistDialog() {
 }
 
 function NewPlaylistForm({ refs, onDone }: { refs: Ref[]; onDone: () => void }) {
-  const router = useRouter();
-  const { createPlaylist, newSmartPlaylist } = useLibraryActions();
+  const { createPlaylist } = useEdits();
+  const { newSmartPlaylist } = useNewPlaylist();
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string>();
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (!title.trim()) {
+        const name = title.trim();
+        if (!name) {
           setError('Give it a name');
           return;
         }
-        const id = createPlaylist(title.trim(), refs);
         onDone();
-        if (!id) return;
-        if (refs.length) toast(`Added to ${title.trim()}`);
-        else router.push(`/playlist/${id}`);
+        if (refs.length) createPlaylist({ title: name, refs, said: `Added to ${name}` });
+        else createPlaylist({ title: name, open: true });
       }}
     >
       <Field

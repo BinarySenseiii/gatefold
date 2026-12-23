@@ -7,7 +7,6 @@ import { cn } from '@/lib/utils';
 
 type Props = Omit<ComponentProps<'button'>, 'aria-label'> & {
   label: string;
-  /** Shown beside the label in the tooltip. */
   keys?: string;
   on?: boolean;
   size?: 'sm' | 'md' | 'lg';

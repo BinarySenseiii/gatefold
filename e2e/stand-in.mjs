@@ -1,8 +1,3 @@
-/**
- * A local stand-in for Audius, the Internet Archive and Supabase sign-in, for
- * end-to-end tests and offline work. Every name, sleeve and sound here is invented. Response
- * shapes follow real answers captured from both providers in December 2026.
- */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -321,7 +316,6 @@ const doc = ([identifier, creator, date, venue, coverage, collection, licenseurl
   ...(licenseurl && { licenseurl }),
 });
 
-/** A quiet chord, 60 seconds, 8-bit mono. The pitch depends on the track. */
 const SECONDS = Number(process.env.STAND_IN_SECONDS ?? 60);
 const RATE = 8000;
 const sounds = new Map();
@@ -383,9 +377,6 @@ const matches = (query, ...values) => {
 };
 let down = false;
 
-// Sign-in. Any email works with the password "correct-horse", and an address
-// containing "confirm" has to confirm by email first. Nothing is stored: the
-// same email always gets the same id, and a token says whose it is.
 const PASSWORD = 'correct-horse';
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 function userFor(email, name) {

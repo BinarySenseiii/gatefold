@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
+import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/sonner';
@@ -21,26 +22,28 @@ export function Providers({ listener, accountReady, children }: Props) {
       }),
   );
   return (
-    <ThemeProvider>
-      <QueryClientProvider client={queries}>
-        <MotionConfig
-          reducedMotion="user"
-          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <TooltipProvider>
-            <LibraryProvider listener={listener} accountReady={accountReady}>
-              {children}
-              <PlaybackLife />
-              <Shortcuts />
-            </LibraryProvider>
-          </TooltipProvider>
-        </MotionConfig>
-        <Toaster
-          offset={{ bottom: 'calc(var(--player) + 1rem)' }}
-          mobileOffset={{ bottom: 'calc(var(--tabs) + 5.25rem)' }}
-        />
-      </QueryClientProvider>
-    </ThemeProvider>
+    <NuqsAdapter>
+      <ThemeProvider>
+        <QueryClientProvider client={queries}>
+          <MotionConfig
+            reducedMotion="user"
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <TooltipProvider>
+              <LibraryProvider listener={listener} accountReady={accountReady}>
+                {children}
+                <PlaybackLife />
+                <Shortcuts />
+              </LibraryProvider>
+            </TooltipProvider>
+          </MotionConfig>
+          <Toaster
+            offset={{ bottom: 'calc(var(--player) + 1rem)' }}
+            mobileOffset={{ bottom: 'calc(var(--tabs) + 5.25rem)' }}
+          />
+        </QueryClientProvider>
+      </ThemeProvider>
+    </NuqsAdapter>
   );
 }
 

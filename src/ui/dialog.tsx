@@ -41,7 +41,6 @@ export function Dialog({ open, onOpenChange, title, description, children, class
   );
 }
 
-/** For things that cannot be undone. Pressing outside does not answer it. */
 export function Confirm({
   open,
   onOpenChange,

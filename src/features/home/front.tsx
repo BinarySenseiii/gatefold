@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { MOODS } from '@/modules/catalog';
+import { MOODS, sourceNames, sourcesThat } from '@/modules/catalog';
+import { capital } from '@/ui/format';
 import { catalog } from '@/modules/catalog/server';
 import { Blank, BlankRows, BlankSleeves } from '@/ui/blank';
 import { buttonVariants } from '@/components/ui/button';
@@ -27,8 +28,7 @@ export async function Front() {
             </a>
           }
         >
-          Audius and the Internet Archive are both out of reach. Check your connection, then try
-          again.
+          {capital(sourceNames(unavailable))} did not answer. Check your connection, then try again.
         </Empty>
       </div>
     );
@@ -38,7 +38,10 @@ export async function Front() {
     <>
       <ProviderNote unavailable={unavailable} />
       {albums.length > 0 && (
-        <Section title="Fresh sleeves" note="Albums people on Audius have been playing this month.">
+        <Section
+          title="Fresh sleeves"
+          note={`Albums people on ${sourcesThat((source) => source.albums === 'playing')} have been playing this month.`}
+        >
           <SleeveShelf albums={albums} />
         </Section>
       )}
@@ -60,7 +63,7 @@ export async function Front() {
       {releases.length > 0 && (
         <Section
           title="The open shelf"
-          note="Label releases under Creative Commons licences, kept by the Internet Archive."
+          note={`Label releases under Creative Commons licences, kept by ${sourcesThat((source) => source.albums === 'open')}.`}
         >
           <Spines albums={releases} />
         </Section>

@@ -4,11 +4,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/ui/dialog';
-import { useLibrary, useLibraryActions, useListener } from '../library/library-provider';
+import { useEdits, useLibrary, useListener } from '../library/library-provider';
 import { stopAsking, useAsk, wordsFor } from './ask';
 import { SignInFields, SignUpFields } from './forms';
 
-/** Sits in the root layout, so anything that needs an account can open it from anywhere. */
 export function SignInDialog({ accountsOpen }: { accountsOpen: boolean }) {
   const ask = useAsk((state) => state.ask);
   const { title, note } = wordsFor(ask?.reason ?? 'plain');
@@ -39,17 +38,16 @@ function Forms() {
   const [done, setDone] = useState(false);
   const { listener } = useListener();
   const loaded = useLibrary((state) => state.status !== 'loading');
-  const actions = useLibraryActions();
+  const edits = useEdits();
   const finish = useCallback(() => setDone(true), []);
 
-  // The new session reaches this page a moment after the form succeeds, and the library after that.
   useEffect(() => {
     if (!done || !listener || !loaded) return;
     const resume = useAsk.getState().ask?.resume;
     stopAsking();
-    if (resume) resume(actions);
+    if (resume) resume(edits);
     else toast(`Signed in as ${listener.name}`);
-  }, [done, listener, loaded, actions]);
+  }, [done, listener, loaded, edits]);
 
   const next = `${location.pathname}${location.search}`;
   return joining ? (

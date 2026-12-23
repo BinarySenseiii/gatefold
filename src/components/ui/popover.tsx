@@ -16,7 +16,6 @@ function PopoverPortal(props: ComponentProps<typeof PopoverPrimitive.Portal>) {
   return <PopoverPrimitive.Portal data-slot="popover-portal" {...props} />;
 }
 
-/** Unstyled on purpose: whatever opens inside it brings its own surface. */
 function PopoverContent({
   className,
   align = 'center',

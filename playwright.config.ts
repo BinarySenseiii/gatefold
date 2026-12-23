@@ -3,11 +3,6 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 3210;
 const STAND_IN = 'http://127.0.0.1:4011';
 
-/**
- * Runs the production build against the local stand-in in e2e/stand-in.mjs, so
- * results never depend on what is trending or on a provider being up. Libraries
- * are kept in TEST_DATABASE_URL when it is set, and in the browser when not.
- */
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
@@ -39,7 +34,6 @@ export default defineConfig({
     {
       command: `node -e "fs.rmSync('.next/cache/fetch-cache',{recursive:true,force:true})" && npx next start -p ${PORT}`,
       url: `http://127.0.0.1:${PORT}/credits`,
-      // Set even when empty, so a developer's own .env.local never reaches the tests.
       env: {
         AUDIUS_API_URL: `${STAND_IN}/audius`,
         ARCHIVE_URL: `${STAND_IN}/archive`,

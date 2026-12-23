@@ -20,13 +20,10 @@ import { TrackMenuItems, type ListEdits } from './track-menu';
 type ListProps = {
   tracks: Track[];
   source: Source;
-  /** Number rows when the order means something, such as a chart or an album. */
   numbered?: boolean;
   art?: boolean;
   plays?: boolean;
-  /** Leave the artist off when every row would repeat it. */
   hideArtist?: string;
-  /** Why a track is here, said after the artist. */
   note?: (track: Track) => string | undefined;
   columns?: boolean;
   className?: string;

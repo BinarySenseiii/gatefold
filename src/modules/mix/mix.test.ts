@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Ref, Track } from '@/modules/catalog';
 import { EMPTY_LIBRARY, type Snapshot } from '@/modules/library';
 import { track } from '@/testing/tracks';
-import { blend, dailyMix, forgetMix, mixReady, seedOrder, type MixCatalog } from '.';
+import { blend, dailyMix, mixKey, mixReady, seedOrder, type MixCatalog } from '.';
 
 const NOW = Date.parse('2026-12-22T12:00:00.000Z');
 const ago = (days: number) => new Date(NOW - days * 86_400_000).toISOString();
@@ -13,7 +13,6 @@ const like = (id: string, at = ago(1)) => ({
   at,
 });
 
-/** Three liked tracks, each with 20 similar ones by 10 artists. */
 const all = new Map<string, Track>();
 for (const seed of ['a', 'b', 'c']) {
   all.set(`audius:${seed}`, by(seed, `Artist ${seed}`));
@@ -89,14 +88,19 @@ describe('daily mix', () => {
   });
 
   it('is made again after history is cleared, and is never shared by two people', async () => {
-    await dailyMix('ann', library, catalog, NOW);
+    const played = { ...library, recent: [{ ref: library.saved[0]!.ref, at: ago(1), times: 2 }] };
+    await dailyMix('ann', played, catalog, NOW);
     const asked = catalog.similar.mock.calls.length;
-    await dailyMix('ben', library, catalog, NOW);
+    await dailyMix('ben', played, catalog, NOW);
     expect(catalog.similar.mock.calls.length).toBeGreaterThan(asked);
     const again = catalog.similar.mock.calls.length;
-    forgetMix('ann');
-    await dailyMix('ann', library, catalog, NOW);
-    expect(catalog.similar.mock.calls.length).toBeGreaterThan(again);
+    const cleared = { ...played, recent: [] };
+    expect(mixKey('ann', cleared, NOW)).not.toEqual(mixKey('ann', played, NOW));
+    await dailyMix('ann', cleared, catalog, NOW);
+    const remade = catalog.similar.mock.calls.length;
+    expect(remade).toBeGreaterThan(again);
+    await dailyMix('ann', played, catalog, NOW);
+    expect(catalog.similar.mock.calls.length).toBe(remade);
   });
 
   it('carries on when one lookup fails', async () => {

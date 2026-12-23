@@ -4,9 +4,11 @@ import { findCategory } from './categories';
 import { licenceFromAudius, licenceFromUrl } from './licence';
 import { createArchive, parseLength, pickAudioFiles } from './providers/archive';
 import { createAudius } from './providers/audius';
+import type { Provider } from './provider';
 import { parseRef, refPath } from './ref';
+import { sourceNames, sourceOf, sourcesThat } from './sources';
+import { PROVIDERS, type AlbumSummary, type ProviderId } from './types';
 
-/** Field names and formats below follow answers captured from both services in December 2026. */
 const user = {
   id: 'O5lQz',
   name: 'Night Bus ',
@@ -223,4 +225,35 @@ it('keeps references intact through a link', () => {
   expect(parseRef('archive:a/b: c.mp3')).toEqual({ provider: 'archive', id: 'a/b: c.mp3' });
   expect(parseRef('spotify:1')).toBeNull();
   expect(refPath('artist', 'archive:A/C & Friends')).toBe('/artist/archive/A%2FC%20%26%20Friends');
+});
+
+describe('sources', () => {
+  const nothing = { tracks: [], albums: [], artists: [] };
+  const album = (id: ProviderId) => ({ ref: `${id}:lp`, title: id }) as unknown as AlbumSummary;
+  const provider = (id: ProviderId): Provider => ({
+    id,
+    search: async () => nothing,
+    category: async () => nothing,
+    charts: async () => [],
+    albums: async () => [album(id)],
+    live: async () => [],
+    album: async () => Promise.reject(new Error('not asked')),
+    artist: async () => Promise.reject(new Error('not asked')),
+    tracks: async () => [],
+    similar: async () => [],
+    summaries: async () => nothing,
+  });
+
+  it('has a place on the front page for the albums of every source', async () => {
+    const { albums, releases } = await createCatalog(PROVIDERS.map(provider)).front();
+    expect([...albums, ...releases].map(({ title }) => title).sort()).toEqual(
+      [...PROVIDERS].sort(),
+    );
+  });
+
+  it('names them for a sentence', () => {
+    expect(sourceNames(['audius', 'archive'])).toBe('Audius and the Internet Archive');
+    expect(sourceOf('archive:tape').name).toBe('The Internet Archive');
+    expect(sourcesThat((source) => source.takesFilters)).toBe('Audius');
+  });
 });

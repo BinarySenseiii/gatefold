@@ -1,7 +1,3 @@
-/**
- * Draws the twelve house sleeves in public/sleeves. They are original artwork,
- * shown when a provider is unreachable and used as test data.
- */
 import sharp from 'sharp';
 
 const S = 800;

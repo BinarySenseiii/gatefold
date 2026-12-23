@@ -19,7 +19,6 @@ export function useSourcePlaying(key: string) {
   return { active, playing };
 }
 
-/** Plays a list, or pauses it if it is the one playing. */
 export function PlayAll({
   tracks,
   source,
@@ -72,7 +71,6 @@ export function ShuffleAll({
   );
 }
 
-/** A round play button for a sleeve. Fetches the tracks when pressed. */
 export function PlayAlbum({
   albumRef,
   title,

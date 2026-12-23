@@ -3,7 +3,6 @@
 import type { ComponentProps } from 'react';
 import { Toaster as Sonner } from 'sonner';
 
-/** Always the opposite of the room, so a message is never mistaken for part of the page. */
 function Toaster(props: ComponentProps<typeof Sonner>) {
   return (
     <Sonner

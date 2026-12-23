@@ -6,7 +6,6 @@ import { Empty } from '@/ui/empty';
 import type { Reason } from './ask';
 import { SignInLink } from './sign-in-link';
 
-/** Stands in for a page that only makes sense with an account. */
 export function SignInPanel({
   title,
   reason,

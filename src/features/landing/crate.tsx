@@ -17,7 +17,6 @@ export type CrateSleeve = { id: string; src: string; fallback: string; album: Al
 
 const CrateScene = dynamic(() => import('./crate-scene'), { ssr: false });
 
-/** WebGL can fail for reasons nobody can predict. The plain crate stays up if it does. */
 class Guard extends Component<{ children: ReactNode; onFail: () => void }, { failed: boolean }> {
   override state = { failed: false };
   static getDerivedStateFromError() {
@@ -71,7 +70,6 @@ export function Crate({ sleeves }: { sleeves: CrateSleeve[] }) {
     [last],
   );
 
-  // The one unprompted movement on the page: three sleeves fall, and it settles.
   const onReady = useCallback(() => {
     setReady(true);
     [500, 950, 1400].forEach((delay, step) => {
@@ -179,7 +177,6 @@ export function Crate({ sleeves }: { sleeves: CrateSleeve[] }) {
   );
 }
 
-/** The same crate in plain CSS: the first paint, and all there is without WebGL. */
 function PlainCrate({
   sleeves,
   index,

@@ -2,7 +2,6 @@ export type CategoryQuery = {
   genres?: string[];
   moods?: string[];
   bpm?: [number, number];
-  /** Internet Archive subject words. */
   subjects?: string[];
 };
 

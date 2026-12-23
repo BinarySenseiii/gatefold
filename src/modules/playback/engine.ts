@@ -1,5 +1,6 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Track } from '@/modules/catalog';
+import { countsAsPlay } from '@/modules/listening';
 import {
   EMPTY_QUEUE,
   append,
@@ -22,7 +23,6 @@ import { DEFAULT_SETTINGS, type PlaybackSettings } from './settings';
 
 export type Status = 'idle' | 'loading' | 'playing' | 'paused' | 'failed';
 
-/** What started this queue, so the page it came from can show itself as playing. */
 export type Source = { label: string; key: string };
 
 export type PlaybackState = {
@@ -30,9 +30,7 @@ export type PlaybackState = {
   queue: Queue;
   source: Source | null;
   settings: PlaybackSettings;
-  /** False while the current host blocks audio processing. */
   processed: boolean;
-  /** The last track that would not play. `id` changes on every new failure. */
   skipped: { id: number; title: string } | null;
 };
 
@@ -41,16 +39,14 @@ export type Clock = { position: number; duration: number };
 export type PlaybackDeps = {
   createRack(tone: Tone): Rack;
   session: SessionStore;
-  fetchTracks(refs: string[]): Promise<Track[]>;
+  fetchTracks(refs: string[]): Promise<{ tracks: Track[]; complete: boolean }>;
   fetchSimilar(ref: string): Promise<Track[]>;
-  /** Called as a track is left, if at least half of it or 30 seconds was heard. */
   onListened(track: Track, seconds: number): void;
   random?: Random;
 };
 
 export interface Playback {
   readonly state: StoreApi<PlaybackState>;
-  /** Kept apart from `state` because it changes several times a second. */
   readonly clock: StoreApi<Clock>;
   play(tracks: Track[], options?: { at?: number; shuffle?: boolean; source?: Source }): void;
   toggle(): void;
@@ -65,9 +61,7 @@ export interface Playback {
   moveInQueue(uid: string, to: number): void;
   clearQueue(): void;
   set(change: Partial<PlaybackSettings>): void;
-  /** Bring back the last session, paused. Does nothing once something is queued. */
   restore(): Promise<void>;
-  /** Save the session and count the current listen. Call when the page is closing. */
   flush(): void;
   readonly analyser: AnalyserNode | null;
 }
@@ -91,12 +85,12 @@ export function createPlayback(deps: PlaybackDeps): Playback {
 
   let rack: Rack | null = null;
   let activeIndex: 0 | 1 = 0;
-  /** The item loaded on the idle deck, ready to take over. */
   let cued: string | null = null;
   let wantsToPlay = false;
   let failures = 0;
   let listened = { uid: '', seconds: 0, last: 0, counted: false };
   let lastSave = 0;
+  let held: Session | null = null;
 
   function getRack(): Rack {
     if (rack) return rack;
@@ -119,6 +113,10 @@ export function createPlayback(deps: PlaybackDeps): Playback {
     if (!force && now - lastSave < SAVE_EVERY_MS) return;
     lastSave = now;
     const { queue, settings } = state.getState();
+    if (held) {
+      deps.session.write({ ...held, settings });
+      return;
+    }
     const from = Math.max(0, queue.cursor - 100);
     const items = queue.items.slice(from, from + 500);
     const indexes = new Map(items.map((item, index) => [item.uid, index]));
@@ -134,7 +132,8 @@ export function createPlayback(deps: PlaybackDeps): Playback {
     deps.session.write(session);
   }
 
-  function setQueue(queue: Queue) {
+  function setQueue(queue: Queue, restoring = false) {
+    if (!restoring) held = null;
     state.setState({ queue });
     save(true);
   }
@@ -143,10 +142,9 @@ export function createPlayback(deps: PlaybackDeps): Playback {
     const item = current();
     const { uid, seconds, counted } = listened;
     if (!item || counted || item.uid !== uid) return;
-    const half = (clock.getState().duration || item.track.duration) / 2;
-    if (seconds < Math.min(30, half || 30)) return;
+    if (!countsAsPlay(seconds, clock.getState().duration || item.track.duration)) return;
     listened.counted = true;
-    deps.onListened(item.track, Math.round(seconds));
+    deps.onListened(item.track, seconds);
   }
 
   function begin(item: QueueItem) {
@@ -164,10 +162,10 @@ export function createPlayback(deps: PlaybackDeps): Playback {
     });
   }
 
-  function load(queue: Queue, autoplay: boolean, startAt = 0) {
+  function load(queue: Queue, autoplay: boolean, startAt = 0, restoring = false) {
     const item = currentItem(queue);
     countListen();
-    setQueue(queue);
+    setQueue(queue, restoring);
     if (!item) return;
     const decks = getRack();
     begin(item);
@@ -304,11 +302,10 @@ export function createPlayback(deps: PlaybackDeps): Playback {
     }
   }
 
-  /** The queue changed under a preloaded track, so what is cued may be wrong. */
   function editQueue(edit: (queue: Queue) => Queue) {
     const before = state.getState().queue;
     const after = edit(before);
-    if (after === before) return;
+    if (after === before || !(before.items.length || after.items.length)) return;
     if (cued) {
       idle().unload();
       cued = null;
@@ -406,8 +403,13 @@ export function createPlayback(deps: PlaybackDeps): Playback {
       if (!stored || current()) return;
       state.setState({ settings: initialSettings(stored) });
       if (!stored.refs.length) return;
-      const tracks = await deps.fetchTracks(stored.refs).catch(() => []);
-      if (!tracks.length || current()) return;
+      held = stored;
+      const { tracks, complete: answered } = await deps
+        .fetchTracks(stored.refs)
+        .catch(() => ({ tracks: [], complete: false }));
+      if (current()) return;
+      if (answered) held = null;
+      if (!tracks.length) return;
       const wanted = stored.refs[stored.cursor];
       const at = Math.max(
         0,
@@ -424,7 +426,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
             ? queue.items.map((item) => item.uid)
             : null;
       const same = tracks[at]?.ref === wanted;
-      load({ ...queue, original }, false, same ? stored.position : 0);
+      load({ ...queue, original }, false, same ? stored.position : 0, true);
     },
 
     flush() {

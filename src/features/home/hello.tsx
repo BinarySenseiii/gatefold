@@ -6,13 +6,14 @@ import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { findCategory } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
+import { useTracks } from '@/modules/catalog/react';
 import { getPlayback, useCurrentTrack } from '@/modules/playback/react';
 import { BlankRows } from '@/ui/blank';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Cover } from '@/ui/cover';
 import { Section } from '@/ui/section';
 import { useMounted } from '@/ui/use-media';
-import { useLibrary, useLibraryActions, useListener } from '../library/library-provider';
+import { useLibrary, useEdits, useListener } from '../library/library-provider';
 import { PlayAll } from '../music/play-buttons';
 import { TrackList } from '../music/track-list';
 
@@ -42,7 +43,7 @@ export function Hello() {
 
 export function PickTaste({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { withAccount } = useLibraryActions();
+  const { withAccount } = useEdits();
   return (
     <Button
       variant="outline"
@@ -58,17 +59,12 @@ export function PickUp() {
     .slice(0, 6)
     .map((item) => item.ref);
   const current = useCurrentTrack();
-  const { data } = useQuery({
-    queryKey: ['tracks', refs],
-    queryFn: () => catalogClient.tracks(refs),
-    enabled: refs.length > 0,
-    placeholderData: (previous) => previous,
-  });
-  if (!refs.length || !data?.length) return null;
+  const { here } = useTracks(refs);
+  if (!here.length) return null;
   return (
     <section aria-label="Played recently" className="mt-8 gutter">
       <ul className="grid gap-x-4 gap-y-2.5 sm:grid-cols-2 xl:grid-cols-3">
-        {data.map((track, index) => (
+        {here.map((track, index) => (
           <li key={track.ref}>
             <Button
               variant="plain"
@@ -76,7 +72,7 @@ export function PickUp() {
               onClick={() =>
                 current?.ref === track.ref
                   ? getPlayback().toggle()
-                  : getPlayback().play(data, {
+                  : getPlayback().play(here, {
                       at: index,
                       shuffle: false,
                       source: { label: 'Played recently', key: 'recent' },
@@ -102,7 +98,6 @@ export function PickUp() {
   );
 }
 
-/** One section for each of the first few genres and moods the listener chose. */
 export function TasteSections(): ReactNode {
   const { genres, moods } = useLibrary((state) => state.snapshot.taste);
   return [...genres.slice(0, 2), ...moods.slice(0, 1)].map((slug) => (

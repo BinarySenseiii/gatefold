@@ -1,0 +1,79 @@
+# Gatefold
+
+A music player over openly streamable catalogues. Anyone can listen. What a listener keeps belongs to their account.
+
+## Language
+
+### Music
+
+**Reference**:
+The name of a piece of music at its source, such as `audius:D7KyD`. The only thing Gatefold stores about music.
+_Avoid_: Track ID, URI
+
+**Source**:
+A service that music streams from, such as Audius or the Internet Archive.
+_Avoid_: Provider (that is the code that speaks to a source), platform
+
+**Withdrawn**:
+Music its source no longer offers. It will not come back, so a listener may remove it.
+_Avoid_: Missing, unavailable, deleted
+
+**Out of reach**:
+Music whose source is not answering just now. Nothing is known about it, and nothing is lost.
+_Avoid_: Withdrawn, failed
+
+### Listening
+
+**Listener**:
+Someone signed in to an account.
+_Avoid_: User, member
+
+**Guest**:
+Someone listening without an account. Nothing they do is kept.
+_Avoid_: Visitor, anonymous user
+
+**Play**:
+One time a track was heard for at least half its length, or thirty seconds.
+_Avoid_: Stream, listen, scrobble
+
+**Listening history**:
+A listener's plays, and everything read from them.
+_Avoid_: Recents, activity, log
+
+**Carried over**:
+Brought into a listener's history from a browser. It has a count, but no true time or length.
+_Avoid_: Imported play
+
+**Daily mix**:
+Music close to what a listener likes and plays, chosen once a day.
+_Avoid_: Recommendations, radio
+
+### Library
+
+**Library**:
+What a listener keeps: liked songs, their shelf, artists they follow, playlists, taste and history.
+_Avoid_: Collection, saved items
+
+**Home**:
+Where a library is kept: an account, one browser, or nowhere for a guest.
+_Avoid_: Store, backend
+
+**Edit**:
+Something a listener does to their library, in their words, such as "leave this playlist".
+_Avoid_: Mutation, action
+
+**Change**:
+An edit as it is sent and kept. Every home gives a change the same meaning.
+_Avoid_: Event, command
+
+**Refused**:
+A change that a home will not make, with a reason for the listener. Trying again would not help.
+_Avoid_: Failed, rejected
+
+**Smart playlist**:
+A playlist made of rules. It fills itself, so nobody adds to it.
+_Avoid_: Auto playlist, filter
+
+**Made together**:
+A playlist that someone besides its owner can edit.
+_Avoid_: Collaborative, shared (a shared playlist may be only for listening)

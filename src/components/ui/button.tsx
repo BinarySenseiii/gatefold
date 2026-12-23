@@ -14,7 +14,6 @@ const buttonVariants = cva(
         destructive:
           'border border-destructive/50 text-destructive hover:border-destructive active:scale-[0.98]',
         link: 'text-ink underline decoration-dust underline-offset-3 hover:decoration-label',
-        /** A button's manners and none of its looks, for rows and pictures you can press. */
         plain: 'shrink justify-start rounded-cut text-left font-normal whitespace-normal',
       },
       size: {

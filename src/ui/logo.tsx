@@ -1,6 +1,5 @@
 import { cn } from '@/lib/utils';
 
-/** An open sleeve with the record showing behind it. */
 export function Mark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" aria-hidden className={cn('size-7', className)}>

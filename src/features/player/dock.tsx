@@ -7,24 +7,26 @@ import { AnimatePresence, motion } from 'motion/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { refPath } from '@/modules/catalog';
-import { getPlayback, useClock, useCurrentTrack, usePlayback } from '@/modules/playback/react';
+import { useClock, useCurrentTrack, usePlayback } from '@/modules/playback/react';
 import { Cover } from '@/ui/cover';
 import { IconButton } from '@/ui/icon-button';
 import { LikeButton } from '../music/like-button';
 import { setUi, toggleSide, useUi } from '../shell/ui-store';
+import { writtenKey } from './commands';
 import { FullPlayer } from './full-player';
 import { Scrubber } from './scrubber';
 import { SoundCard } from './sound';
 import { PlayToggle, Transport, Volume } from './transport';
+import { useCommands } from './use-commands';
 
 const openFull = () => setUi({ fullPlayer: true });
 
-/** Lives in the root layout, so moving between pages never touches it. */
 export function Dock() {
   const track = useCurrentTrack();
   const status = usePlayback((state) => state.status);
   const side = useUi((state) => state.side);
   const outside = !useTabs();
+  const { button } = useCommands();
 
   return (
     <>
@@ -44,7 +46,6 @@ export function Dock() {
                 : 'bottom-[calc(var(--tabs)+env(safe-area-inset-bottom))] md:bottom-0',
             )}
           >
-            {/* Desktop */}
             <div className="hidden h-(--player) grid-cols-[1fr_minmax(20rem,38rem)_1fr] items-center gap-6 border-t border-crease bg-board pr-5 md:grid">
               <div className="flex min-w-0 items-center gap-4">
                 <Button
@@ -64,7 +65,6 @@ export function Dock() {
                     <Maximize2 className="size-5" />
                   </span>
                 </Button>
-                {/* A new song comes up from under the last one. */}
                 <AnimatePresence initial={false} mode="popLayout">
                   <motion.div
                     key={track.ref}
@@ -96,7 +96,7 @@ export function Dock() {
                     </p>
                   </motion.div>
                 </AnimatePresence>
-                <LikeButton track={track} keys="L" />
+                <LikeButton track={track} keys={writtenKey('like')} />
               </div>
               <div className="flex flex-col items-center">
                 <Transport />
@@ -112,11 +112,9 @@ export function Dock() {
                   <ScrollText className="size-4.5" />
                 </IconButton>
                 <IconButton
-                  label="Up next"
-                  keys="Q"
+                  {...button('queue')}
                   on={side === 'queue'}
                   aria-pressed={side === 'queue'}
-                  onClick={() => toggleSide('queue')}
                 >
                   <ListMusic className="size-4.5" />
                 </IconButton>
@@ -125,7 +123,6 @@ export function Dock() {
               </div>
             </div>
 
-            {/* Phone */}
             <motion.div
               drag="y"
               dragConstraints={{ top: 0, bottom: 0 }}
@@ -150,12 +147,7 @@ export function Dock() {
                 </span>
               </Button>
               <PlayToggle />
-              <IconButton
-                label="Next"
-                tip={false}
-                className="text-ink"
-                onClick={() => getPlayback().next()}
-              >
+              <IconButton {...button('next')} tip={false} className="text-ink">
                 <SkipForward className="size-5 fill-current" />
               </IconButton>
               <Progress />
@@ -182,7 +174,6 @@ function Progress() {
   );
 }
 
-/** Bottom tabs exist only inside the app, not on the landing or sign-in pages. */
 export function useTabs(): boolean {
   const path = usePathname();
   return !(

@@ -9,15 +9,10 @@ export type PlaybackSettings = {
   rate: number;
   repeat: Repeat;
   shuffle: boolean;
-  /** Seconds two tracks overlap. 0 plays them back to back. */
   crossfade: number;
-  /** Gain in dB for each of EQ_BANDS. */
   eq: number[];
-  /** Low-shelf boost in dB. */
   bass: number;
-  /** Narrow the gap between quiet and loud tracks. */
   level: boolean;
-  /** Carry on with similar music when the queue runs out. */
   autoplay: boolean;
 };
 

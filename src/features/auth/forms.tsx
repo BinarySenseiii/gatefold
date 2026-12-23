@@ -10,6 +10,7 @@ import {
   signUp,
   type FormState,
 } from '@/modules/auth/actions';
+import { toSignIn, toSignUp } from '@/lib/address';
 import { googleEnabled } from '@/modules/auth/env';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/ui/field';
@@ -63,12 +64,9 @@ function Sent({
 }
 
 type AccountFormProps = {
-  /** Where to go once signed in. */
   next?: string;
   problem?: string;
-  /** Given by the dialog: stay on this page and say when it is done. */
   onDone?: () => void;
-  /** Given by the dialog: change between signing in and joining without leaving. */
   onSwap?: () => void;
 };
 
@@ -78,7 +76,7 @@ function useDone(state: FormState, onDone?: () => void) {
   }, [state, onDone]);
 }
 
-function Swap({ to, next, onSwap, children }: AccountFormProps & { to: string; children: string }) {
+function Swap({ href, onSwap, children }: { href: string; onSwap?: () => void; children: string }) {
   if (onSwap)
     return (
       <Button variant="link" size="none" onClick={onSwap}>
@@ -86,7 +84,7 @@ function Swap({ to, next, onSwap, children }: AccountFormProps & { to: string; c
       </Button>
     );
   return (
-    <Link href={next ? `${to}?next=${encodeURIComponent(next)}` : to} className={link}>
+    <Link href={href} className={link}>
       {children}
     </Link>
   );
@@ -129,7 +127,7 @@ export function SignInFields({ next, problem, onDone, onSwap }: AccountFormProps
         </Link>
         <span>
           New here?{' '}
-          <Swap to="/sign-up" next={next} onSwap={onSwap}>
+          <Swap href={toSignUp({ next })} onSwap={onSwap}>
             Make an account
           </Swap>
         </span>
@@ -198,7 +196,7 @@ export function SignUpFields({ next, problem, onDone, onSwap }: AccountFormProps
       <Google next={next} />
       <p className="mt-8 text-sm text-dust">
         Already have one?{' '}
-        <Swap to="/sign-in" next={next} onSwap={onSwap}>
+        <Swap href={toSignIn({ next })} onSwap={onSwap}>
           Sign in
         </Swap>
       </p>

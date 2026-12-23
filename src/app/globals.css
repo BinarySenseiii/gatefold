@@ -1,16 +1,9 @@
 @import 'tailwindcss';
-/* How shadcn/ui components come and go. */
 @import 'tw-animate-css';
 @import '@fontsource-variable/archivo/wdth.css';
 
 @custom-variant dark (&:is(.dark *));
 
-/*
- * Two rooms, one shop. At night the room is nearly black, sleeves are the
- * lightest thing in it and the paper label glows ivory. By day the walls are
- * pale, sleeves are white card and the label is brass. Neither is the other
- * turned inside out: each step of depth was chosen for its own light.
- */
 :root {
   color-scheme: light;
   --room: #eceded;
@@ -25,9 +18,7 @@
   --ink: #161616;
   --label: #7a5210;
   --fault: #a5311c;
-  /* Over whatever a dialog is keeping you from. */
   --veil: rgb(38 42 46 / 0.42);
-  /* The shadow a leaf keeps in its fold. */
   --fold: rgb(20 24 28 / 0.13);
   --curtain: oklch(from var(--dye, #a08a5c) 0.84 min(calc(c * 1.1), 0.07) h);
   --pleat: rgb(40 34 24 / 0.07);
@@ -74,13 +65,10 @@
   --color-fault: var(--fault);
   --color-veil: var(--veil);
   --color-fold: var(--fold);
-  /* Marks printed over artwork, which is as dark by day as it is at night. */
-  /* The small player on a phone floats, so it is card by day and lifted by night. */
   --color-phone: var(--phone);
   --color-chalk: #f5f5f5;
   --color-paper: #ece1c8;
 
-  /* The names shadcn/ui components ask for. */
   --color-background: var(--room);
   --color-foreground: var(--ink);
   --color-card: var(--sleeve);
@@ -126,7 +114,6 @@
   --text-4xl: clamp(3.4rem, 9vw, 8.5rem);
   --text-4xl--line-height: 0.86;
 
-  /* Card stock has hard corners. Only things you press are rounded. */
   --radius-*: initial;
   --radius-cut: 2px;
   --radius-press: 999px;
@@ -191,7 +178,6 @@
   }
 }
 
-/* Titles are set the way a record spine is: narrow, heavy and tight. */
 @utility spine {
   font-stretch: 66%;
   font-weight: 640;
@@ -214,12 +200,10 @@
   }
 }
 
-/* A long shelf fades where it leaves the page, so it reads as continuing. */
 @utility shelf-fade {
   mask-image: linear-gradient(to right, #000 calc(100% - 5rem), transparent);
 }
 
-/* ── The record that slides out of a sleeve ─────────────────────────────── */
 .disc {
   border-radius: 50%;
   background:
@@ -258,14 +242,12 @@
   animation-play-state: paused;
 }
 
-/* ── The gatefold ───────────────────────────────────────────────────────── */
 .gatefold {
   perspective: 2200px;
 }
 .leaf > * {
   position: relative;
 }
-/* Side by side, the right leaf swings open on the crease. Stacked, there is no crease. */
 @media (width >= 52rem) {
   .leaf {
     transform-origin: left center;
@@ -288,7 +270,6 @@
   }
 }
 
-/* ── Bars that move while a track plays ─────────────────────────────────── */
 .levels i {
   display: block;
   width: 2px;
@@ -331,12 +312,6 @@
   }
 }
 
-/* ── Colour off a sleeve ────────────────────────────────────────────────── */
-/*
- * At night a sleeve is a lamp, dimmed so a white one cannot wash out grey text.
- * By day it only tints the wall: "color" keeps the wall's own lightness, so text
- * reads the same whatever is playing.
- */
 .room-light {
   filter: blur(90px) saturate(1.2);
   mix-blend-mode: color;
@@ -357,7 +332,6 @@
   opacity: 0.3;
 }
 
-/* Sleeves further back in the crate go towards the wall behind them. */
 .crate-depth {
   filter: contrast(calc(1 - var(--back) * 0.11)) brightness(calc(1 + var(--back) * 0.09));
 }
@@ -365,7 +339,6 @@
   filter: brightness(max(0.2, calc(1 - var(--back) * 0.17)));
 }
 
-/* ── Small things that answer a press ───────────────────────────────────── */
 .heart-beat svg {
   animation: heart-beat 0.42s var(--ease-out-soft);
 }
@@ -396,8 +369,6 @@
   }
 }
 
-/* ── Moving between pages ───────────────────────────────────────────────── */
-/* src/ui/curtain draws the hems. What shows between them is painted here. */
 ::view-transition {
   pointer-events: none;
 }

@@ -15,7 +15,7 @@ Phases 0 to 3 are built, with light and dark themes and movement between pages a
 ## Notes for later phases
 
 - **Shared playlists:** editors catch up by reading the playlist every six seconds while it is open. If listening rooms arrive in phase 5, move this to the same live channel.
-- **Smart playlists:** they see the last 500 different tracks someone heard. Statistics in phase 4 will need the full history, so compute them in Postgres rather than in the browser.
+- **Listening statistics:** compute them in Postgres from `plays`, inside `src/modules/listening`. Smart playlists and the daily mix only see the last 500 different tracks. Leave `carried` rows out of anything about time, and work out weeks in the listener's own time zone. Artists are recorded from migration `0003` on.
 - **Podcasts:** Podcast Index needs a free key and secret. Podcast hosts often redirect audio through trackers that block cross-origin reads, so expect the equalizer to be off there.
 - **Downloads:** Audius wants cached content gone when the session ends, so downloads can only cover openly licensed Archive files and podcasts that allow it.
 - **Lyrics:** no free source with clear rights to the text turned up. Build the adapter with an honest "not available" state first.

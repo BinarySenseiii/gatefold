@@ -9,7 +9,7 @@ import { Blank } from '@/ui/blank';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Cover } from '@/ui/cover';
-import { useLibrary, useLibraryActions } from '../library/library-provider';
+import { useLibrary, useEdits } from '../library/library-provider';
 import { FollowButton } from '../music/artists';
 
 type Step = 'genres' | 'moods' | 'artists';
@@ -23,12 +23,12 @@ export function Onboarding() {
 
 function Steps({ genres: startGenres, moods: startMoods }: { genres: string[]; moods: string[] }) {
   const router = useRouter();
-  const { change } = useLibraryActions();
+  const { setTaste } = useEdits();
   const [step, setStep] = useState<Step>('genres');
   const [genres, setGenres] = useState(startGenres);
   const [moods, setMoods] = useState(startMoods);
 
-  const save = () => void change({ type: 'taste', genres, moods });
+  const save = () => void setTaste({ genres, moods });
   const leave = () => {
     save();
     router.push('/home');

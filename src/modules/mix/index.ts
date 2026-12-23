@@ -1,8 +1,7 @@
+import { dayOf, fixedChance } from '@/lib/chance';
 import type { Ref, Track } from '@/modules/catalog';
-import { dayOf, fixedChance } from '@/modules/library/smart';
 import type { Snapshot } from '@/modules/library';
 
-/** A track, and the one of yours it was chosen for. */
 export type Pick = { track: Track; because: Track };
 
 export type MixCatalog = {
@@ -10,21 +9,20 @@ export type MixCatalog = {
   similar(ref: string): Promise<Track[]>;
 };
 
-type Kept = { day: string; picks: { ref: Ref; because: Ref }[] };
+type Kept = {
+  day: string;
+  heard: boolean;
+  picks: { ref: Ref; because: Ref }[];
+};
 
 const DAY = 86_400_000;
 const SEEDS = 5;
 const LENGTH = 30;
-/** Fewer than this many different tracks says too little about anyone. */
 export const MIX_NEEDS = 3;
 const FEW = 12;
 
 const keyFor = (listenerId: string) => `gatefold.mix.${listenerId}`;
 
-/**
- * What to start from: tracks liked or played most, with recent ones counting
- * for more. Chance decides between close ones, and is fixed for the day.
- */
 export function seedOrder(snapshot: Snapshot, now: number): Ref[] {
   const weights = new Map<Ref, number>();
   const add = (ref: Ref, at: string, weight: number) => {
@@ -40,7 +38,6 @@ export function seedOrder(snapshot: Snapshot, now: number): Ref[] {
     .map(({ ref }) => ref);
 }
 
-/** Takes from each group in turn, at most two by any artist, and nothing in `known`. */
 export function blend(groups: { because: Track; similar: Track[] }[], known: Set<string>): Pick[] {
   const picks: Pick[] = [];
   const taken = new Set(known);
@@ -80,14 +77,15 @@ async function make(snapshot: Snapshot, catalog: MixCatalog, now: number): Promi
     .filter((item) => now - Date.parse(item.at) < 14 * DAY)
     .map((item) => item.ref as string);
   const fresh = blend(groups, new Set([...liked, ...lately]));
-  // In a small corner of the catalogue, something heard this week beats an empty mix.
   return fresh.length >= FEW ? fresh : blend(groups, new Set(liked));
 }
 
-function recall(listenerId: string, day: string): Kept['picks'] | null {
+function recall(listenerId: string, snapshot: Snapshot, day: string): Kept['picks'] | null {
   try {
     const kept = JSON.parse(localStorage.getItem(keyFor(listenerId)) ?? 'null') as Kept | null;
-    return kept?.day === day && Array.isArray(kept.picks) ? kept.picks : null;
+    if (kept?.day !== day || !Array.isArray(kept.picks)) return null;
+    if (kept.heard !== false && !snapshot.recent.length) return null;
+    return kept.picks;
   } catch {
     return null;
   }
@@ -99,10 +97,9 @@ export const mixReady = ({ saved, recent }: Snapshot) =>
     ...recent.map((item) => item.ref),
   ]).size >= MIX_NEEDS;
 
-/**
- * Today's mix. Made once a day and kept in this browser as references, so it
- * stays put while you listen to it.
- */
+export const mixKey = (listenerId: string, snapshot: Snapshot, now: number) =>
+  [listenerId, dayOf(now), snapshot.recent.length > 0] as const;
+
 export async function dailyMix(
   listenerId: string,
   snapshot: Snapshot,
@@ -110,7 +107,7 @@ export async function dailyMix(
   now: number,
 ): Promise<Pick[]> {
   const day = dayOf(now);
-  const kept = recall(listenerId, day);
+  const kept = recall(listenerId, snapshot, day);
   if (kept) {
     const refs = [...new Set(kept.flatMap(({ ref, because }) => [ref, because]))];
     const found = new Map((await catalog.tracks(refs)).map((track) => [track.ref, track]));
@@ -124,22 +121,12 @@ export async function dailyMix(
   if (picks.length) {
     const next: Kept = {
       day,
+      heard: snapshot.recent.length > 0,
       picks: picks.map(({ track, because }) => ({ ref: track.ref, because: because.ref })),
     };
     try {
       localStorage.setItem(keyFor(listenerId), JSON.stringify(next));
-    } catch {
-      // A full or blocked store means a new mix after a reload, which is fine.
-    }
+    } catch {}
   }
   return picks;
-}
-
-/** For when someone clears the history a mix was made from. */
-export function forgetMix(listenerId: string) {
-  try {
-    localStorage.removeItem(keyFor(listenerId));
-  } catch {
-    // Nothing was kept either.
-  }
 }

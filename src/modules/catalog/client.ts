@@ -24,23 +24,14 @@ const post = (body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-const PAGE = 200;
-
-/** The browser's way into the catalogue. */
 export const catalogClient = {
   search(q: string, filters: SearchFilters = {}, limit = 24, signal?: AbortSignal) {
     const params = new URLSearchParams({ q, limit: String(limit) });
     for (const [key, value] of Object.entries(filters)) if (value) params.set(key, String(value));
     return call<SearchResult>(`search?${params}`, { signal });
   },
-  async tracks(refs: string[]): Promise<Track[]> {
-    const pages: string[][] = [];
-    for (let at = 0; at < refs.length; at += PAGE) pages.push(refs.slice(at, at + PAGE));
-    const answers = await Promise.all(
-      pages.map((page) => call<{ tracks: Track[] }>('tracks', post({ refs: page }))),
-    );
-    return answers.flatMap((answer) => answer.tracks);
-  },
+  tracks: (refs: string[]) =>
+    call<{ tracks: Track[]; unavailable: ProviderId[] }>('tracks', post({ refs })),
   similar: async (ref: string) =>
     (await call<{ tracks: Track[] }>(`similar?ref=${encodeURIComponent(ref)}`)).tracks,
   album: (ref: string) => call<Album>(`album?ref=${encodeURIComponent(ref)}`),

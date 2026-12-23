@@ -2,27 +2,19 @@
 
 import { useMemo, useState } from 'react';
 import { findCategory } from '@/modules/catalog';
+import { useTracks } from '@/modules/catalog/react';
 import { smartRefs, smartTracks, type SmartRules } from '@/modules/library';
-import { useTracks } from '../library/library-page';
 import { useLibrary } from '../library/library-provider';
 
-/** What a smart playlist holds right now. Follows every like and every play. */
 export function useSmartTracks(rules: SmartRules) {
   const snapshot = useLibrary((state) => state.snapshot);
   const [now] = useState(() => Date.now());
   const refs = useMemo(() => smartRefs(rules, snapshot, now), [rules, snapshot, now]);
-  const { data, isError, isPlaceholderData, refetch } = useTracks(refs);
-  const tracks = useMemo(() => {
-    const found = new Map((data ?? []).map((track) => [track.ref, track]));
-    return smartTracks(
-      rules,
-      refs.map((ref) => found.get(ref)).filter((track) => track !== undefined),
-    );
-  }, [data, refs, rules]);
-  return { tracks, isError, refetch, pending: refs.length > 0 && (!data || isPlaceholderData) };
+  const found = useTracks(refs);
+  const tracks = useMemo(() => smartTracks(rules, found.here), [found.here, rules]);
+  return { tracks, found };
 }
 
-/** Every rule as a piece of one sentence, used by the editor and the page. */
 export const WORDS = {
   from: { liked: 'I liked', played: 'I played', either: 'I liked or played' },
   heard: {
@@ -50,7 +42,6 @@ export const WORDS = {
   limit: { 25: 'up to 25', 50: 'up to 50', 100: 'up to 100', 200: 'up to 200' },
 } as const;
 
-/** Leaves out rules that change nothing. */
 export function describe(rules: SmartRules): string {
   const words = [
     `Songs ${WORDS.from[rules.from].replace('I ', 'you ')}`,

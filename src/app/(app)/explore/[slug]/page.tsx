@@ -6,7 +6,7 @@ import { ProviderNote } from '@/features/music/provider-note';
 import { Spines } from '@/features/music/spines';
 import { TrackList } from '@/features/music/track-list';
 import { LightFrom } from '@/features/shell/room-light';
-import { findCategory, type Category } from '@/modules/catalog';
+import { findCategory, sourcesThat, type Category } from '@/modules/catalog';
 import { catalog } from '@/modules/catalog/server';
 import { BlankRows } from '@/ui/blank';
 import { Empty } from '@/ui/empty';
@@ -71,7 +71,7 @@ async function Music({ category }: { category: Category }) {
       {albums.length > 0 && (
         <Section
           title="On the open shelf"
-          note="Creative Commons releases kept by the Internet Archive."
+          note={`Creative Commons releases kept by ${sourcesThat((source) => source.albums === 'open')}.`}
         >
           <Spines albums={albums.slice(0, 18)} />
         </Section>

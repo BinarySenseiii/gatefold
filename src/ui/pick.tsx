@@ -10,7 +10,6 @@ import {
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 
-/** Radix keeps the empty string for "nothing picked", and ours means "any". */
 const ANY = 'any-value';
 const inward = (value: string) => value || ANY;
 const outward = (value: string) => (value === ANY ? '' : value);
@@ -20,9 +19,7 @@ type Props<Value extends string> = {
   value: Value;
   onChange: (value: Value) => void;
   options: readonly (readonly [Value, string])[];
-  /** The answer that changes nothing. Any other one is lit. */
   plain?: Value;
-  /** Set in the middle of a sentence, and reads as part of it. */
   inline?: boolean;
 };
 

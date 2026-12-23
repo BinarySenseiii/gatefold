@@ -3,24 +3,20 @@ import { EQ_BANDS, type PlaybackSettings } from './settings';
 export type DeckEvent = 'ready' | 'playing' | 'waiting' | 'progress' | 'ended' | 'failed';
 
 export interface Deck {
-  /** Replace whatever is loaded. Emits `ready`, or `failed` if the file cannot play. */
   load(url: string, startAt?: number): void;
   play(): Promise<void>;
   pause(): void;
   seek(seconds: number): void;
   unload(): void;
-  /** Ramp this deck to a level between 0 and 1. */
   fade(to: number, seconds: number): void;
   readonly position: number;
   readonly duration: number;
-  /** False when the host blocks audio processing, so tone controls have no effect. */
   readonly processed: boolean;
   onEvent: ((event: DeckEvent) => void) | null;
 }
 
 export type Tone = Pick<PlaybackSettings, 'volume' | 'muted' | 'rate' | 'eq' | 'bass' | 'level'>;
 
-/** Two decks feeding one chain, so a second track can start before the first ends. */
 export interface Rack {
   readonly decks: readonly [Deck, Deck];
   setTone(tone: Tone): void;
@@ -84,10 +80,8 @@ function createChain(): Chain | null {
 }
 
 function createDeck(getChain: () => Chain | null, getTone: () => Tone): Deck & { retune(): void } {
-  /** Routed through Web Audio on first play. Needs the host to allow cross-origin reads. */
   const wired = new Audio();
   wired.crossOrigin = 'anonymous';
-  /** Plays directly, for hosts that do not. */
   const plain = new Audio();
   for (const element of [wired, plain]) element.preload = 'auto';
 
@@ -218,7 +212,6 @@ function createDeck(getChain: () => Chain | null, getTone: () => Tone): Deck & {
       plain.src = url;
       retune();
       plain.load();
-      // A refusal also arrives as this element's own `error`, so it is reported once, there.
       if (wasPlaying) plain.play().catch(() => {});
     });
   }

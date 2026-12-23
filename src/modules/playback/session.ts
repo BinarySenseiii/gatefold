@@ -22,7 +22,6 @@ const session = z.object({
   version: z.literal(1),
   refs: z.array(ref).max(500),
   cursor: z.number().int().min(-1),
-  /** Indexes into `refs` giving the order before the shuffle. */
   original: z.array(z.number().int().min(0)).nullable(),
   position: z.number().min(0),
   settings,
@@ -49,9 +48,7 @@ export const browserSession: SessionStore = {
   write(value) {
     try {
       localStorage.setItem(KEY, JSON.stringify(value));
-    } catch {
-      // Private windows and full disks: playback matters more than the memory of it.
-    }
+    } catch {}
   },
 };
 

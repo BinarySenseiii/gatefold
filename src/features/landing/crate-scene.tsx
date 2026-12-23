@@ -16,13 +16,11 @@ import type { CrateSleeve } from './crate';
 
 const SIZE = 2;
 const THICK = 0.03;
-/** Sleeves further than this from the front are not drawn. */
 const BEHIND = 9;
 const FALLEN = 2.6;
 const HEIGHT = 3.35;
 
 type SceneProps = {
-  /** Lit by the window rather than by a lamp. */
   day: boolean;
   sleeves: CrateSleeve[];
   index: number;
@@ -69,7 +67,6 @@ export default function CrateScene(props: SceneProps) {
   );
 }
 
-/** The average colour of a sleeve, which becomes the colour of the light on the floor. */
 function averageColour(texture: Texture): Color {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 1;

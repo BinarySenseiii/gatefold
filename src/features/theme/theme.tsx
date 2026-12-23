@@ -24,7 +24,6 @@ export const THEMES: { value: Theme; name: string; icon: LucideIcon }[] = [
   { value: 'system', name: 'Match my device', icon: Monitor },
 ];
 
-/** Kept in this browser. `first-paint.ts` sets it on the way in, and this looks after it from there. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   return (
     <NextThemes
@@ -39,7 +38,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Phones colour the bar around the page. It follows the theme picked here, not the device's. */
 function BrowserBar() {
   const { resolvedTheme } = useTheme();
   useEffect(() => {
@@ -59,7 +57,6 @@ const pointOf = (element: Element | null): Point => {
   return box?.width ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : middle();
 };
 
-/** The light comes up from wherever it was switched on. */
 export function useThemeSwitch() {
   const { theme, resolvedTheme, setTheme } = useTheme();
   const mounted = useMounted();
@@ -69,7 +66,6 @@ export function useThemeSwitch() {
     if ((next === 'system' ? device : next) === resolvedTheme) apply();
     else iris(apply, from);
   }
-  // The server cannot know, so nothing is marked as picked until the browser has said.
   return { theme: mounted ? (theme as Theme) : undefined, change };
 }
 
@@ -93,7 +89,6 @@ export function ThemeMenu({
           onPointerDown={(event: MouseEvent) => (button = event.currentTarget)}
           onFocus={(event) => (button = event.currentTarget)}
         >
-          {/* Drawn by the stylesheet, so the right one is there before any script runs. */}
           <Sun className="size-4.5 scale-100 rotate-0 transition-transform duration-500 ease-out-soft dark:scale-0 dark:-rotate-90" />
           <Moon className="absolute size-4.5 scale-0 rotate-90 transition-transform duration-500 ease-out-soft dark:scale-100 dark:rotate-0" />
         </IconButton>

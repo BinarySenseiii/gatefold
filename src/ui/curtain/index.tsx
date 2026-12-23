@@ -9,10 +9,8 @@ const TIME = 580;
 const PSEUDO = '::view-transition';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Where the reader was before this page. */
 let last = '';
 
-/** Parts marked `data-frame` stand still while the page between them changes. */
 function pageBox(framed: boolean): Box {
   const rect = (name: string) =>
     [...document.querySelectorAll(`[data-frame="${name}"]`)]
@@ -42,7 +40,6 @@ function drawCurtain(from: string, to: string) {
   play('new', arriving);
 }
 
-/** Whoever presses something has seen enough. */
 function hurry() {
   for (const animation of document.getAnimations()) {
     const effect = animation.effect;
@@ -51,11 +48,6 @@ function hurry() {
   }
 }
 
-/**
- * Sits in the root layout and draws a curtain across each change of page. The
- * next page is already rendered when it starts, so it covers no waiting and
- * adds none. Back and Forward skip it, which React does to keep them instant.
- */
 export function Curtain() {
   const path = usePathname();
 
@@ -85,7 +77,6 @@ export function Curtain() {
   );
 }
 
-/** Opens a circle from a point, for changes that touch the whole room at once. */
 export function iris(change: () => void, origin: { x: number; y: number }) {
   if (!document.startViewTransition || calm() || document.hidden) return change();
   const { x, y } = origin;

@@ -1,7 +1,6 @@
 import { create } from 'zustand';
-import type { LibraryActions } from '../library/library-provider';
+import type { Edits, SignInReason } from '@/modules/library';
 
-/** What someone was trying to do when they needed an account, in words for the dialog. */
 const REASONS = {
   track: ['Sign in to like songs', 'We will add this one to your liked songs.'],
   album: ['Sign in to keep albums', 'We will put this one on your shelf.'],
@@ -14,7 +13,7 @@ const REASONS = {
   change: ['Sign in to save that', 'Changes are kept in your account.'],
   expired: ['You have been signed out', 'That was not saved. Sign in again to carry on.'],
   plain: ['Sign in', 'Like songs, make playlists and keep your history.'],
-} as const;
+} as const satisfies Record<SignInReason | 'library' | 'plain', readonly [string, string]>;
 
 export type Reason = keyof typeof REASONS;
 export const wordsFor = (reason: Reason) => {
@@ -24,12 +23,10 @@ export const wordsFor = (reason: Reason) => {
 
 type Ask = {
   reason: Reason;
-  /** Finishes what was started, once signed in and the library has loaded. */
-  resume?: (actions: LibraryActions) => void;
+  resume?: (edits: Edits) => void;
 };
 
 export const useAsk = create<{ ask: Ask | null }>(() => ({ ask: null }));
 
-/** Opens sign-in over whatever is on screen. The page and the music stay as they are. */
 export const askToSignIn = (ask: Ask) => useAsk.setState({ ask });
 export const stopAsking = () => useAsk.setState({ ask: null });

@@ -8,6 +8,7 @@ import { SleeveGrid } from '@/features/music/sleeve';
 import { Tapes } from '@/features/music/tapes';
 import { TrackList } from '@/features/music/track-list';
 import { LightFrom } from '@/features/shell/room-light';
+import { sourceOf } from '@/modules/catalog';
 import { catalog, CatalogError } from '@/modules/catalog/server';
 import { Cover } from '@/ui/cover';
 import { Empty } from '@/ui/empty';
@@ -38,6 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ArtistPage({ params }: Props) {
   const { provider, id } = await params;
   const artist = await open(provider, id);
+  const from = sourceOf(artist.ref);
   const source = { label: artist.name, key: `artist:${artist.ref}` };
   const records = artist.albums.filter((album) => album.kind === 'album');
   const tapes = artist.albums.filter((album) => album.kind === 'live');
@@ -69,7 +71,7 @@ export default async function ArtistPage({ params }: Props) {
             <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-dust">
               {artist.verified && (
                 <span className="flex items-center gap-1.5 text-ink">
-                  <BadgeCheck className="size-4.5 text-label" /> Verified on Audius
+                  <BadgeCheck className="size-4.5 text-label" /> Verified on {from.spoken}
                 </span>
               )}
               {artist.followers !== null && (
@@ -88,11 +90,11 @@ export default async function ArtistPage({ params }: Props) {
       </div>
 
       {artist.topTracks.length > 0 ? (
-        <Section title={provider === 'archive' ? 'Start here' : 'Most played'}>
+        <Section title={from.ranksTracks ? 'Most played' : 'Start here'}>
           <TrackList
             tracks={artist.topTracks.slice(0, 10)}
             source={source}
-            numbered={provider === 'audius'}
+            numbered={from.ranksTracks}
             plays
             hideArtist={artist.name}
             columns
@@ -125,7 +127,7 @@ export default async function ArtistPage({ params }: Props) {
           <p className="mt-5 flex flex-wrap gap-6 text-sm">
             {[
               ['Website', artist.website],
-              [provider === 'archive' ? 'On the Internet Archive' : 'On Audius', artist.sourceUrl],
+              [`On ${from.spoken}`, artist.sourceUrl],
             ].map(
               ([label, url]) =>
                 url && (

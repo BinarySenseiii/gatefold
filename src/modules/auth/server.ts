@@ -7,7 +7,6 @@ import { supabaseEnv } from './env';
 export type Account = { id: string; email: string; name: string };
 
 export async function getSupabase() {
-  // Read first, so no page that shows who is signed in can be built once for everyone.
   const jar = await cookies();
   if (!supabaseEnv) return null;
   return createServerClient(supabaseEnv.url, supabaseEnv.key, {
@@ -16,15 +15,12 @@ export async function getSupabase() {
       setAll(changes) {
         try {
           for (const { name, value, options } of changes) jar.set(name, value, options);
-        } catch {
-          // Server Components cannot set cookies. The proxy refreshes them instead.
-        }
+        } catch {}
       },
     },
   });
 }
 
-/** The signed-in listener, checked against the token's signature, or null. */
 export const getAccount = cache(async (): Promise<Account | null> => {
   const supabase = await getSupabase();
   if (!supabase) return null;

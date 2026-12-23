@@ -17,11 +17,6 @@ import { Cover } from '@/ui/cover';
 import { clockTime } from '@/ui/format';
 import { useMedia } from '@/ui/use-media';
 
-/**
- * The seek bar. Take hold of it and the record is drawn up out of the groove:
- * it hangs from your finger, swings with the speed of the drag, turns as you
- * move through the song, and says where you will land.
- */
 export function Scrubber({ stacked }: { stacked?: boolean }) {
   const { position, duration } = useClock((clock) => clock);
   const [held, setHeld] = useState<number | null>(null);
@@ -29,7 +24,6 @@ export function Scrubber({ stacked }: { stacked?: boolean }) {
   const pointer = useMedia('(hover: hover)');
   const shown = held ?? position;
   const length = Math.max(1, duration);
-  // In the bar along the bottom it would cover the buttons, so there it waits for a drag.
   const up = held !== null || (stacked === true && over && pointer);
 
   const slider = (
@@ -113,7 +107,6 @@ function Drawn({ seconds, share }: { seconds: number; share: number }) {
           <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" />
         </filter>
       </svg>
-      {/* The drop, the neck and what is left on the bar, run together. */}
       <span
         className="absolute -bottom-3 -left-16 block h-28 w-32"
         style={{ filter: `url(#${goo})` }}

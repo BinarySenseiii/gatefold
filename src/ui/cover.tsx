@@ -6,9 +6,7 @@ import type { Artwork } from '@/modules/catalog';
 
 type Props = {
   artwork: Artwork | null;
-  /** Used for the drawn sleeve when no artwork loads. */
   title: string;
-  /** Rendered width, for picking a file. */
   sizes?: string;
   eager?: boolean;
   className?: string;
@@ -25,10 +23,8 @@ function onMirror(url: string, mirror: string): string {
   }
 }
 
-/** How long a host gets to answer before the next one is asked. */
 const PATIENCE = 4000;
 
-/** Artwork that tries its mirrors, then falls back to a plain sleeve with the title on it. */
 export function Cover({ artwork, title, sizes = '200px', eager, className, alt = '' }: Props) {
   const [failed, setFailed] = useState<{ of: string; tries: number }>({ of: '', tries: 0 });
   const key = artwork?.medium ?? '';
@@ -38,7 +34,6 @@ export function Cover({ artwork, title, sizes = '200px', eager, className, alt =
   const image = useRef<HTMLImageElement>(null);
   const another = Boolean(artwork?.mirrors[tries]);
 
-  // A host that is slow never reports an error, so a sleeve on screen would stay blank.
   useEffect(() => {
     const element = image.current;
     if (!element || !another || element.complete) return;

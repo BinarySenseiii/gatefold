@@ -3,7 +3,6 @@ import type { Track } from '@/modules/catalog';
 export type QueueItem = { uid: string; track: Track };
 export type Repeat = 'off' | 'all' | 'one';
 
-/** `items` is always play order. `original` remembers the order before a shuffle. */
 export type Queue = {
   items: QueueItem[];
   cursor: number;
@@ -80,7 +79,6 @@ export function append(queue: Queue, tracks: Track[]): Queue {
   };
 }
 
-/** The playing item cannot be removed: skip it instead. */
 export function removeItem(queue: Queue, uid: string): Queue {
   const at = queue.items.findIndex((item) => item.uid === uid);
   if (at < 0 || at === queue.cursor) return queue;
@@ -112,10 +110,6 @@ export function clearUpcoming(queue: Queue): Queue {
   };
 }
 
-/**
- * Where playback goes next. `ended` means the track ran out by itself, which is
- * the only time repeat-one holds the cursor in place.
- */
 export function nextCursor(queue: Queue, repeat: Repeat, ended: boolean): number | null {
   if (queue.cursor < 0) return null;
   if (ended && repeat === 'one') return queue.cursor;

@@ -3,17 +3,15 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import type { Invite } from '@/modules/library/server';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Empty } from '@/ui/empty';
 import { count } from '@/ui/format';
-import { useLibraryActions } from '../library/library-provider';
+import { useEdits } from '../library/library-provider';
 import { GatefoldFrame } from '../music/gatefold';
 import { Mosaic } from './mosaic';
 
-/** Joining always takes a press, so opening a link never changes anything by itself. */
 export function Invitation({
   id,
   inviteKey,
@@ -24,7 +22,7 @@ export function Invitation({
   invite: Invite | null;
 }) {
   const router = useRouter();
-  const { withAccount } = useLibraryActions();
+  const { withAccount } = useEdits();
   const [joining, setJoining] = useState(false);
   const path = `/playlist/${id}`;
 
@@ -71,12 +69,11 @@ export function Invitation({
               className="self-start"
               disabled={joining}
               onClick={() =>
-                withAccount('join', async (actions) => {
+                withAccount('join', async (edits) => {
                   setJoining(true);
-                  if (await actions.join(id, inviteKey)) {
-                    toast(`You can now edit ${invite.title}`);
+                  if (await edits.join({ id, title: invite.title }, inviteKey))
                     router.replace(path);
-                  } else setJoining(false);
+                  else setJoining(false);
                 })
               }
             >

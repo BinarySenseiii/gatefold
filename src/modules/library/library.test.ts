@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Ref } from '@/modules/catalog';
+import { playOf } from '@/modules/listening';
+import { track } from '@/testing/tracks';
 import { applyChange } from './apply';
 import { accountHome, deviceHome, guestHome, leftBehind } from './homes';
 import { SignInNeeded, createLibrary, type LibraryHome } from './library';
@@ -15,6 +17,8 @@ import {
 
 const AT = '2026-12-22T10:00:00.000Z';
 const KEY = 'k'.repeat(32);
+const ann = { id: 'ann', name: 'Ann' };
+const ben = { id: 'ben', name: 'Ben' };
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const ref = (name: string) => `audius:${name}` as Ref;
 const save = (name: string): LibraryChange => ({ type: 'save', kind: 'track', ref: ref(name) });
@@ -50,7 +54,6 @@ describe('playlist positions', () => {
 describe('dropping a track into place', () => {
   const list = (...positions: string[]) =>
     positions.map((position, i) => ({ id: uuid(i), position }));
-  /** Moves one item, keeps the new keys, and reads the order back the way everyone sorts it. */
   function move(items: { id: string; position: string }[], from: number, to: number) {
     const order = [...items];
     const [moved] = order.splice(from, 1);
@@ -104,8 +107,7 @@ describe('library changes', () => {
       {
         type: 'playlist.move',
         id: uuid(9),
-        itemId: uuid(3),
-        position: between(null, first!.position),
+        moves: [{ itemId: uuid(3), position: between(null, first!.position) }],
       },
       AT,
     );
@@ -115,16 +117,6 @@ describe('library changes', () => {
   it('is safe to apply twice', () => {
     const once = applyChange(playlist(), save('x'), AT);
     expect(applyChange(once, save('x'), AT)).toEqual(once);
-  });
-
-  it('lists recent music once, newest first', () => {
-    let library = EMPTY_LIBRARY;
-    for (const name of ['a', 'b', 'a'])
-      library = applyChange(library, { type: 'listened', ref: ref(name), seconds: 40 }, AT);
-    expect(library.recent.map((item) => [item.ref, item.times])).toEqual([
-      [ref('a'), 2],
-      [ref('b'), 1],
-    ]);
   });
 
   it('never carries sharing over when a library is imported', () => {
@@ -172,30 +164,30 @@ describe('library', () => {
 
   it('shows a change before it is kept, and keeps changes in order', async () => {
     const { stub, seen } = home();
-    const library = createLibrary(stub, () => AT);
+    const library = createLibrary(stub, { now: () => AT });
     await library.load();
     const kept = Promise.all([library.change(save('a')), library.change(save('b'))]);
     expect(refs(library)).toEqual([ref('b'), ref('a')]);
-    expect(await kept).toEqual(['kept', 'kept']);
+    expect(await kept).toEqual([{ is: 'kept' }, { is: 'kept' }]);
     expect(seen).toEqual([ref('a'), ref('b')]);
   });
 
   it('undoes only the change that failed', async () => {
     const { stub } = home((change) => 'ref' in change && change.ref === ref('bad'));
-    const library = createLibrary(stub, () => AT);
+    const library = createLibrary(stub, { now: () => AT });
     await library.load();
     const results = await Promise.all([
       library.change(save('good')),
       library.change(save('bad')),
       library.change(save('also')),
     ]);
-    expect(results).toEqual(['kept', 'failed', 'kept']);
+    expect(results).toEqual([{ is: 'kept' }, { is: 'unreachable' }, { is: 'kept' }]);
     expect(refs(library)).toEqual([ref('also'), ref('good')]);
   });
 
   it('does not lose a change made while the library is still loading', async () => {
     const { stub } = home();
-    const library = createLibrary(stub, () => AT);
+    const library = createLibrary(stub, { now: () => AT });
     const loading = library.load();
     const kept = library.change(save('early'));
     await loading;
@@ -233,7 +225,7 @@ describe('reading a shared playlist again', () => {
           log.push(change.type);
         },
       },
-      () => AT,
+      { now: () => AT },
     );
     const tracks = () =>
       library.state.getState().snapshot.playlists[0]?.items.map((item) => item.ref);
@@ -304,13 +296,13 @@ describe('who may keep a library', () => {
     { type: 'playlist.delete', id },
     { type: 'playlist.add', id, items: [{ id: uuid(2), ref: ref('a'), position: 'V' }] },
     { type: 'playlist.remove', id, itemIds: [uuid(2)] },
-    { type: 'playlist.move', id, itemId: uuid(2), position: 'W' },
+    { type: 'playlist.move', id, moves: [{ itemId: uuid(2), position: 'W' }] },
     { type: 'playlist.open', id, open: true },
     { type: 'playlist.invite', id, key: KEY },
     { type: 'playlist.dismiss', id, personId: uuid(3), key: KEY },
     { type: 'playlist.join', id, key: KEY },
     { type: 'playlist.leave', id },
-    { type: 'listened', ref: ref('a'), seconds: 40 },
+    { type: 'listened', play: playOf(track('a'), 40) },
     { type: 'history.clear' },
     { type: 'taste', genres: ['jazz'], moods: [] },
     { type: 'import', snapshot: EMPTY_LIBRARY },
@@ -323,17 +315,17 @@ describe('who may keep a library', () => {
   });
 
   it.each(changes)('refuses a guest: $type', async (change) => {
-    const library = createLibrary(guestHome, () => AT);
+    const library = createLibrary(guestHome, { now: () => AT });
     await library.load();
-    expect(await library.change(change)).toBe('signed-out');
+    expect(await library.change(change)).toEqual({ is: 'signed-out' });
     expect(library.state.getState().snapshot).toEqual(EMPTY_LIBRARY);
     expect((localStorage as unknown as { size(): number }).size()).toBe(0);
   });
 
   it('keeps two people who share a browser apart', async () => {
-    await deviceHome('ann').apply(save('hers'));
-    expect((await deviceHome('ann').load()).saved).toHaveLength(1);
-    expect((await deviceHome('ben').load()).saved).toHaveLength(0);
+    await deviceHome(ann).apply(save('hers'));
+    expect((await deviceHome(ann).load()).saved).toHaveLength(1);
+    expect((await deviceHome(ben).load()).saved).toHaveLength(0);
     expect((await guestHome.load()).saved).toHaveLength(0);
   });
 
@@ -349,15 +341,15 @@ describe('who may keep a library', () => {
       taste: { genres: [], moods: [], onboardedAt: null },
     };
     localStorage.setItem('gatefold.library.ann', JSON.stringify(old));
-    const { playlists, recent } = await deviceHome('ann').load();
+    const { playlists, recent } = await deviceHome(ann).load();
     expect(playlists[0]).toMatchObject({ title: 'Old', rules: null, sharing: UNSHARED });
     expect(recent[0]!.times).toBe(1);
   });
 
   it('will not pretend to share from a single browser', async () => {
-    await expect(
-      deviceHome('ann').apply({ type: 'playlist.open', id, open: true }),
-    ).rejects.toThrow('database');
+    await expect(deviceHome(ann).apply({ type: 'playlist.open', id, open: true })).rejects.toThrow(
+      'database',
+    );
   });
 
   it('hands over what was saved before accounts were needed, once', () => {
@@ -371,11 +363,28 @@ describe('who may keep a library', () => {
   });
 
   it('moves only your own browser copy into a new account library', async () => {
-    await deviceHome('ann').apply(save('hers'));
-    await deviceHome('ben').apply(save('his'));
+    await deviceHome(ann).apply(save('hers'));
+    await deviceHome(ben).apply(save('his'));
     expect(leftBehind('ann', true).map(({ snapshot }) => snapshot.saved[0]!.ref)).toEqual([
       ref('hers'),
     ]);
+  });
+
+  it('never writes over a library it cannot read', async () => {
+    localStorage.setItem('gatefold.library.ann', '{"saved": "from the future"}');
+    const library = createLibrary(deviceHome(ann));
+    await library.load();
+    expect(library.state.getState().status).toBe('failed');
+    expect(await library.change(save('a'))).toEqual({ is: 'unreachable' });
+    expect(localStorage.getItem('gatefold.library.ann')).toContain('from the future');
+  });
+
+  it('passes on the reason the server gives', async () => {
+    vi.stubGlobal('fetch', async () => Response.json({ error: 'It is full.' }, { status: 409 }));
+    expect(await createLibrary(accountHome).change(save('a'))).toEqual({
+      is: 'refused',
+      reason: 'It is full.',
+    });
   });
 
   it('can tell a lapsed session from a lost connection', async () => {

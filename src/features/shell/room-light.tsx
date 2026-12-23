@@ -7,7 +7,6 @@ import { useCurrentTrack } from '@/modules/playback/react';
 import { dyeCurtain } from '@/ui/curtain';
 import { setUi, useUi } from './ui-store';
 
-/** The only colour in the room comes off a sleeve: this page's, or the one playing. */
 export function RoomLight() {
   const page = useUi((state) => state.light);
   const track = useCurrentTrack();

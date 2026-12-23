@@ -1,36 +1,51 @@
 import 'server-only';
 import { Prisma, type PrismaClient } from '@/db/generated/client';
 import { makeRef, parseRef, type Ref } from '@/modules/catalog';
+import { carryOverPlays, forgetPlays, keepPlay, recentlyHeard } from '@/modules/listening/server';
 import {
   EDITOR_LIMIT,
   PLAYLIST_LIMIT,
-  RECENT_LIMIT,
+  REFUSALS,
   libraryChange,
   smartRules,
   type LibraryChange,
+  type Person,
   type Playlist,
   type SmartRules,
   type Snapshot,
 } from './types';
+import { Refused, type LibraryHome } from './library';
 
-export { libraryChange };
-
-export class LibraryRefusal extends Error {}
+export { Refused, libraryChange };
 
 type Transaction = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];
 
 function split(ref: Ref) {
   const parsed = parseRef(ref);
-  if (!parsed) throw new LibraryRefusal('That is not a reference to music.');
+  if (!parsed) throw new Refused('That is not a reference to music.');
   return { provider: parsed.provider, externalId: parsed.id };
 }
 
-export async function ensureProfile(db: PrismaClient, account: { id: string; name: string }) {
+async function ensureProfile(db: PrismaClient, { id, name }: Person) {
   await db.profile.upsert({
-    where: { id: account.id },
-    create: { id: account.id, displayName: account.name.slice(0, 60) || 'Listener' },
+    where: { id },
+    create: { id, displayName: name.slice(0, 60) || 'Listener' },
     update: {},
   });
+}
+
+export function databaseHome(db: PrismaClient, who: Person): LibraryHome {
+  return {
+    async load() {
+      await ensureProfile(db, who);
+      return loadLibrary(db, who.id);
+    },
+    playlist: (id) => loadPlaylist(db, who.id, id),
+    async apply(change) {
+      await ensureProfile(db, who);
+      await db.$transaction((tx) => apply(tx, who.id, change));
+    },
+  };
 }
 
 const PERSON = { select: { id: true, displayName: true } } as const;
@@ -46,7 +61,6 @@ const person = (profile: { id: string; displayName: string }) => ({
   name: profile.displayName,
 });
 
-/** What one person may see of a playlist. Only the owner is told the invite key. */
 function present(row: Row, viewerId: string | null): Playlist {
   const role =
     row.ownerId === viewerId
@@ -79,13 +93,11 @@ function present(row: Row, viewerId: string | null): Playlist {
   };
 }
 
-/** Playlists this person may change the contents of: their own, and those they were let into. */
 const editableBy = (profileId: string) => ({
   OR: [{ ownerId: profileId }, { editors: { some: { profileId } } }],
 });
 
-/** One playlist for somebody who can edit it, or null. */
-export async function loadPlaylist(
+async function loadPlaylist(
   db: PrismaClient,
   profileId: string,
   id: string,
@@ -97,7 +109,6 @@ export async function loadPlaylist(
   return row && present(row, profileId);
 }
 
-/** One playlist for whoever has its address, signed in or not. Null unless they may listen. */
 export async function viewPlaylist(
   db: PrismaClient,
   viewerId: string | null,
@@ -114,12 +125,10 @@ export type Invite = {
   title: string;
   owner: string;
   tracks: number;
-  /** The first few tracks, for a cover. */
   first: Ref[];
   joined: boolean;
 };
 
-/** What an invite link opens, or null if the key is wrong, replaced or switched off. */
 export async function readInvite(
   db: PrismaClient,
   viewerId: string | null,
@@ -145,20 +154,15 @@ export async function readInvite(
   };
 }
 
-export async function loadLibrary(db: PrismaClient, profileId: string): Promise<Snapshot> {
+async function loadLibrary(db: PrismaClient, profileId: string): Promise<Snapshot> {
   const [saved, playlists, recent, taste] = await Promise.all([
     db.savedItem.findMany({ where: { profileId }, orderBy: { savedAt: 'desc' } }),
     db.playlist.findMany({
       where: editableBy(profileId),
-      orderBy: { updatedAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       include: EVERYTHING,
     }),
-    db.$queryRaw<
-      { provider: 'audius' | 'archive'; external_id: string; at: Date; times: number }[]
-    >`
-      select provider::text as provider, external_id, max(played_at) as at, count(*)::int as times
-      from plays where profile_id = ${profileId}::uuid
-      group by provider, external_id order by at desc limit ${RECENT_LIMIT}`,
+    recentlyHeard(db, profileId),
     db.taste.findUnique({ where: { profileId } }),
   ]);
   return {
@@ -168,11 +172,7 @@ export async function loadLibrary(db: PrismaClient, profileId: string): Promise<
       at: item.savedAt.toISOString(),
     })),
     playlists: playlists.map((row) => present(row, profileId)),
-    recent: recent.map((row) => ({
-      ref: makeRef(row.provider, row.external_id),
-      at: row.at.toISOString(),
-      times: row.times,
-    })),
+    recent,
     taste: {
       genres: taste?.genres ?? [],
       moods: taste?.moods ?? [],
@@ -181,35 +181,21 @@ export async function loadLibrary(db: PrismaClient, profileId: string): Promise<
   };
 }
 
-/** Every write names who is asking, so a guessed id from another account matches nothing. */
-export async function applyLibraryChange(
-  db: PrismaClient,
-  profileId: string,
-  change: LibraryChange,
-): Promise<void> {
-  await db.$transaction((tx) => apply(tx, profileId, change));
-}
-
-/**
- * Marks a playlist changed, if `where` matches it, and holds it until the change is done.
- * Two people editing one playlist therefore take turns.
- */
 async function hold(tx: Transaction, where: Prisma.PlaylistWhereInput, refusal: string) {
   const { count } = await tx.playlist.updateMany({ where, data: { updatedAt: new Date() } });
-  if (!count) throw new LibraryRefusal(refusal);
+  if (!count) throw new Refused(refusal);
 }
 
 const ownPlaylist = (tx: Transaction, profileId: string, id: string) =>
-  hold(tx, { id, ownerId: profileId }, 'That playlist is not yours to change.');
+  hold(tx, { id, ownerId: profileId }, REFUSALS.notYours);
 
-/** Smart playlists fill themselves, and sharing one would show what its owner listens to. */
 const ORDINARY = { rules: { equals: Prisma.DbNull } };
 
 const ownOrdinary = (tx: Transaction, profileId: string, id: string) =>
-  hold(tx, { id, ownerId: profileId, ...ORDINARY }, 'That playlist cannot be shared.');
+  hold(tx, { id, ownerId: profileId, ...ORDINARY }, REFUSALS.notShareable);
 
 const openToEdit = (tx: Transaction, profileId: string, id: string) =>
-  hold(tx, { id, ...editableBy(profileId), ...ORDINARY }, 'You cannot change that playlist.');
+  hold(tx, { id, ...editableBy(profileId), ...ORDINARY }, REFUSALS.notEditable);
 
 async function apply(tx: Transaction, profileId: string, change: LibraryChange): Promise<void> {
   switch (change.type) {
@@ -231,7 +217,6 @@ async function apply(tx: Transaction, profileId: string, change: LibraryChange):
       await ownPlaylist(tx, profileId, change.id);
       const { title, description, rules } = change;
       await tx.playlist.update({ where: { id: change.id }, data: { title, description } });
-      // Rules never turn an ordinary playlist into a smart one, which would hide its tracks.
       if (rules)
         await tx.playlist.updateMany({
           where: { id: change.id, NOT: ORDINARY },
@@ -265,10 +250,10 @@ async function apply(tx: Transaction, profileId: string, change: LibraryChange):
       return;
     case 'playlist.join': {
       const { id, key } = change;
-      await hold(tx, { id, inviteKey: key }, 'That invite no longer works.');
+      await hold(tx, { id, inviteKey: key }, REFUSALS.badInvite);
       if (await tx.playlist.count({ where: { id, ...editableBy(profileId) } })) return;
       if ((await tx.playlistEditor.count({ where: { playlistId: id } })) >= EDITOR_LIMIT)
-        throw new LibraryRefusal(`Up to ${EDITOR_LIMIT} people can edit a playlist.`);
+        throw new Refused(REFUSALS.crowded);
       await tx.playlistEditor.create({ data: { playlistId: id, profileId } });
       return;
     }
@@ -279,7 +264,7 @@ async function apply(tx: Transaction, profileId: string, change: LibraryChange):
       await openToEdit(tx, profileId, change.id);
       const already = await tx.playlistItem.count({ where: { playlistId: change.id } });
       if (already + change.items.length > PLAYLIST_LIMIT) {
-        throw new LibraryRefusal(`A playlist holds up to ${PLAYLIST_LIMIT} tracks.`);
+        throw new Refused(REFUSALS.full);
       }
       await tx.playlistItem.createMany({
         data: change.items.map(({ id, ref, position }) => ({
@@ -301,16 +286,17 @@ async function apply(tx: Transaction, profileId: string, change: LibraryChange):
       return;
     case 'playlist.move':
       await openToEdit(tx, profileId, change.id);
-      await tx.playlistItem.updateMany({
-        where: { id: change.itemId, playlistId: change.id },
-        data: { position: change.position },
-      });
+      for (const { itemId, position } of change.moves)
+        await tx.playlistItem.updateMany({
+          where: { id: itemId, playlistId: change.id },
+          data: { position },
+        });
       return;
     case 'listened':
-      await tx.play.create({ data: { profileId, seconds: change.seconds, ...split(change.ref) } });
+      await keepPlay(tx, profileId, change.play);
       return;
     case 'history.clear':
-      await tx.play.deleteMany({ where: { profileId } });
+      await forgetPlays(tx, profileId);
       return;
     case 'taste': {
       const { genres, moods } = change;
@@ -334,16 +320,7 @@ async function apply(tx: Transaction, profileId: string, change: LibraryChange):
         skipDuplicates: true,
       });
       for (const playlist of playlists) await createPlaylist(tx, profileId, playlist);
-      await tx.play.createMany({
-        data: recent.flatMap((item) =>
-          Array.from({ length: Math.min(item.times, 50) }, () => ({
-            profileId,
-            seconds: 30,
-            playedAt: item.at,
-            ...split(item.ref),
-          })),
-        ),
-      });
+      await carryOverPlays(tx, profileId, recent);
       if (taste.onboardedAt) {
         await tx.taste.createMany({ data: [{ profileId, ...taste }], skipDuplicates: true });
       }
@@ -359,8 +336,9 @@ async function createPlaylist(
     id: string;
     title: string;
     description: string;
-    items: { id: string; ref: Ref; position: string }[];
+    items: { id: string; ref: Ref; position: string; at?: string }[];
     rules?: SmartRules | null;
+    createdAt?: string;
   },
 ) {
   const { count } = await tx.playlist.createMany({
@@ -370,6 +348,7 @@ async function createPlaylist(
         ownerId: profileId,
         title: playlist.title,
         description: playlist.description,
+        createdAt: playlist.createdAt,
         rules: playlist.rules ?? Prisma.DbNull,
       },
     ],
@@ -377,9 +356,10 @@ async function createPlaylist(
   });
   if (!count || playlist.rules || !playlist.items.length) return;
   await tx.playlistItem.createMany({
-    data: playlist.items.map(({ id, ref, position }) => ({
+    data: playlist.items.map(({ id, ref, position, at }) => ({
       id,
       position,
+      addedAt: at,
       playlistId: playlist.id,
       addedById: profileId,
       ...split(ref),

@@ -5,9 +5,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ChevronDown, MoreHorizontal } from 'lucide-react';
 import { motion, useDragControls } from 'motion/react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { refPath } from '@/modules/catalog';
-import { getPlayback, useCurrentTrack } from '@/modules/playback/react';
+import { useCurrentTrack } from '@/modules/playback/react';
 import { Cover } from '@/ui/cover';
 import { IconButton } from '@/ui/icon-button';
 import { Dropdown } from '@/ui/menu';
@@ -17,6 +17,7 @@ import { LikeButton } from '../music/like-button';
 import { TrackMenuItems } from '../music/track-menu';
 import { setUi, useUi } from '../shell/ui-store';
 import { Groove } from './groove';
+import { writtenKey } from './commands';
 import { LinerNotes } from './liner-notes';
 import { QueueView } from './queue';
 import { Scrubber } from './scrubber';
@@ -36,27 +37,6 @@ export function FullPlayer() {
   const drag = useDragControls();
   const wide = useMedia('(min-width: 52rem)');
   const [tab, setTab] = useState<string>('record');
-
-  useEffect(() => {
-    if (!open) return;
-    function onKey(event: KeyboardEvent) {
-      if (
-        (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') ||
-        (event.target as HTMLElement).closest(
-          '[role=slider],[role=tab],[role=menu],button[aria-label^=Move]',
-        )
-      )
-        return;
-      event.preventDefault();
-      const { volume } = getPlayback().state.getState().settings;
-      getPlayback().set({
-        volume: Math.min(1, Math.max(0, volume + (event.key === 'ArrowUp' ? 0.05 : -0.05))),
-        muted: false,
-      });
-    }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
 
   if (!track) return null;
 
@@ -112,7 +92,6 @@ export function FullPlayer() {
           </div>
 
           <div className="gatefold relative mx-auto grid w-full max-w-md flex-1 content-center gap-7 px-6 pb-8 md:max-w-[min(74rem,calc((100dvh-12rem)*2))] md:grid-cols-2 md:gap-0">
-            {/* The sleeve in the bar below is this one, picked up. */}
             <motion.div
               layoutId={wide ? 'sleeve-wide' : 'sleeve-phone'}
               transition={{ type: 'spring', stiffness: 260, damping: 30 }}
@@ -150,7 +129,7 @@ export function FullPlayer() {
                     )}
                   </p>
                 </div>
-                <LikeButton track={track} keys="L" size="lg" icon="size-6" />
+                <LikeButton track={track} keys={writtenKey('like')} size="lg" icon="size-6" />
               </div>
 
               <div className="hidden min-h-0 flex-1 overflow-y-auto md:mx-7 md:my-4 md:block">

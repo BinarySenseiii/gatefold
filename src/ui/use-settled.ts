@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 
-/** The value once it has stopped changing for a moment. */
 export function useSettled<T>(value: T, delay = 260): T {
   const [settled, setSettled] = useState(value);
   useEffect(() => {

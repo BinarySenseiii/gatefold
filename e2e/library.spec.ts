@@ -69,7 +69,6 @@ test('builds a playlist, reorders it, and keeps the order', async ({ page }) => 
   const to = await page.getByRole('button', { name: /^Move Ridge/ }).boundingBox();
   await page.mouse.move(from!.x + 10, from!.y + 20);
   await page.mouse.down();
-  // One step per frame, as a hand would.
   for (let y = from!.y + 20; y > to!.y; y -= 9) {
     await page.mouse.move(from!.x + 10, y);
     await page.waitForTimeout(25);
@@ -115,7 +114,6 @@ test('writes history only after real listening', async ({ page }) => {
   await page.getByRole('button', { name: 'Play', exact: true }).first().click();
   await expectPlaying(page, 'Blue Oblong');
   await expect.poll(() => position(page), { timeout: 40_000 }).toBeGreaterThan(21);
-  // Leaving the page is what records the play, so the next one can load just before it is kept.
   await expect(async () => {
     await page.goto('/library?tab=history');
     await expect(row(page, 'Blue Oblong')).toBeVisible({ timeout: 3000 });

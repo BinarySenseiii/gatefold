@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Ref } from '@/modules/catalog';
 import { track } from '@/testing/tracks';
-import { SMART_START, fixedChance, smartRefs, smartTracks } from './smart';
+import { fixedChance } from '@/lib/chance';
+import { SMART_START, smartRefs, smartTracks } from './smart';
 import { EMPTY_LIBRARY, type SmartRules, type Snapshot } from './types';
 
 const NOW = Date.parse('2026-12-22T12:00:00.000Z');

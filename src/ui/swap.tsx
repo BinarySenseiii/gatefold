@@ -3,7 +3,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import type { ReactNode } from 'react';
 
-/** One picture turning into another, for buttons that do the opposite once pressed. */
 export function Swap({ shown, children }: { shown: string; children: ReactNode }) {
   return (
     <span className="relative grid place-items-center">

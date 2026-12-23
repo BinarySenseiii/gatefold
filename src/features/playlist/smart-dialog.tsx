@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { GENRES } from '@/modules/catalog';
 import { SMART_START, type Playlist, type SmartRules } from '@/modules/library';
@@ -9,11 +8,11 @@ import { Dialog } from '@/ui/dialog';
 import { Field } from '@/ui/field';
 import { count } from '@/ui/format';
 import { Pick } from '@/ui/pick';
-import { useLibrary, useLibraryActions } from '../library/library-provider';
+import { useLibrary, useEdits } from '../library/library-provider';
 import { setUi, useUi } from '../shell/ui-store';
+import { allOutOfReach } from '../music/missing';
 import { PRESETS, WORDS, useSmartTracks } from './smart';
 
-/** Sits in the root layout, so the menu, the palette and the library can all open it. */
 export function SmartPlaylistDialog() {
   const smart = useUi((state) => state.smart);
   const playlist = useLibrary((state) =>
@@ -39,12 +38,11 @@ const GENRE_WORDS: Record<string, string> = {
 };
 
 function SmartForm({ playlist, onDone }: { playlist: Playlist | undefined; onDone: () => void }) {
-  const router = useRouter();
-  const { change, createPlaylist } = useLibraryActions();
+  const { changeRules, createPlaylist } = useEdits();
   const [rules, setRules] = useState<SmartRules>(playlist?.rules ?? SMART_START);
   const [title, setTitle] = useState(playlist?.title ?? '');
   const [error, setError] = useState<string>();
-  const { tracks, pending, isError } = useSmartTracks(rules);
+  const { tracks, found } = useSmartTracks(rules);
   const set = (next: Partial<SmartRules>) => setRules((now) => ({ ...now, ...next }));
   const named = PRESETS.some((preset) => preset.name === title);
 
@@ -55,13 +53,8 @@ function SmartForm({ playlist, onDone }: { playlist: Playlist | undefined; onDon
       return;
     }
     onDone();
-    if (playlist) {
-      const { id, description } = playlist;
-      void change({ type: 'playlist.edit', id, title: name, description, rules });
-      return;
-    }
-    const id = createPlaylist(name, [], '', rules);
-    if (id) router.push(`/playlist/${id}`);
+    if (playlist) void changeRules(playlist.id, name, rules);
+    else createPlaylist({ title: name, rules, open: true });
   }
 
   return (
@@ -141,9 +134,9 @@ function SmartForm({ playlist, onDone }: { playlist: Playlist | undefined; onDon
         .
       </p>
       <p role="status" className="mt-4 min-h-6 text-sm text-dust figures">
-        {isError
+        {allOutOfReach(found)
           ? 'The catalogue did not answer, so matches cannot be counted just now.'
-          : pending
+          : found.coming
             ? 'Counting'
             : tracks.length
               ? `${count(tracks.length, 'track')} right now, starting with ${tracks[0]!.title}`

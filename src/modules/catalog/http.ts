@@ -12,7 +12,6 @@ type Options = { fresh?: number; timeout?: number };
 
 const RETRY_AFTER_MS = 350;
 
-/** GET JSON with a deadline, one retry on a server fault, and a short shared cache. */
 export async function getJson<T>(
   url: string,
   { fresh = 120, timeout = 9000 }: Options = {},
@@ -24,7 +23,6 @@ export async function getJson<T>(
         headers: { accept: 'application/json' },
         next: { revalidate: fresh },
       });
-      // Audius answers 400, not 404, to an id it cannot read.
       if (response.status === 404 || response.status === 400)
         throw new CatalogError('not-found', `Nothing at ${new URL(url).pathname}`);
       if (response.ok) return (await response.json()) as T;

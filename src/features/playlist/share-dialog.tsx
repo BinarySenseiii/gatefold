@@ -1,12 +1,12 @@
 'use client';
 
 import { Copy } from 'lucide-react';
-import { toast } from 'sonner';
+import { toInvite } from '@/lib/address';
 import type { Playlist } from '@/modules/library';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/ui/dialog';
 import { SwitchRow } from '@/ui/setting';
-import { useLibraryActions, useListener } from '../library/library-provider';
+import { useEdits, useListener } from '../library/library-provider';
 import { copyLink } from '../music/track-menu';
 
 export function ShareDialog({
@@ -40,7 +40,7 @@ export function ShareDialog({
 
 function Sharing({ playlist }: { playlist: Playlist }) {
   const { listener } = useListener();
-  const { change, invite, dismiss } = useLibraryActions();
+  const { setOpen, setInvites, replaceInvite, letGo } = useEdits();
   const { id, sharing } = playlist;
   const { open, key, editors } = sharing;
   const path = `/playlist/${id}`;
@@ -52,7 +52,7 @@ function Sharing({ playlist }: { playlist: Playlist }) {
         note={`They need no account, and see that it is by ${sharing.owner?.name ?? listener?.name}.`}
         joined
         on={open}
-        onChange={(on) => void change({ type: 'playlist.open', id, open: on })}
+        onChange={(on) => void setOpen(id, on)}
       />
       {open && <LinkRow label="Copy listening link" path={path} />}
       <SwitchRow
@@ -60,18 +60,11 @@ function Sharing({ playlist }: { playlist: Playlist }) {
         note="Whoever joins can add, remove and reorder tracks."
         joined
         on={key !== null}
-        onChange={(on) =>
-          void (on ? invite(id) : change({ type: 'playlist.invite', id, key: null }))
-        }
+        onChange={(on) => void setInvites(id, on)}
       />
       {key && (
-        <LinkRow label="Copy invite link" path={`${path}/join?key=${key}`}>
-          <Button
-            variant="ghost"
-            onClick={() =>
-              void invite(id).then((kept) => kept && toast('New link made. The old one is off.'))
-            }
-          >
+        <LinkRow label="Copy invite link" path={toInvite(id, key)}>
+          <Button variant="ghost" onClick={() => void replaceInvite(id)}>
             Replace link
           </Button>
         </LinkRow>
@@ -88,11 +81,7 @@ function Sharing({ playlist }: { playlist: Playlist }) {
                 <Button
                   variant="ghost"
                   aria-label={`Remove ${editor.name}`}
-                  onClick={() =>
-                    void dismiss(id, editor.id).then(
-                      (kept) => kept && toast(`${editor.name} can no longer edit`),
-                    )
-                  }
+                  onClick={() => void letGo(id, editor)}
                 >
                   Remove
                 </Button>

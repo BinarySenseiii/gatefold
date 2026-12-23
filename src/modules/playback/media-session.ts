@@ -1,7 +1,6 @@
 import type { Playback } from './engine';
 import { currentItem } from './queue';
 
-/** Lock-screen artwork, headphone buttons and keyboard media keys. */
 export function connectMediaSession(playback: Playback): () => void {
   if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return () => {};
   const session = navigator.mediaSession;

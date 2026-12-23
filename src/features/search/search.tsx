@@ -4,9 +4,10 @@ import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 import { Search as SearchIcon, X } from 'lucide-react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
-import { GENRES, MOODS, type SearchFilters } from '@/modules/catalog';
+import { debounce, useQueryStates } from 'nuqs';
+import { useRef } from 'react';
+import { FILTER_GENRES, FILTER_MOODS, searchAddress, type SearchAddress } from '@/lib/address';
+import { GENRES, sourcesThat, type SearchFilters } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
 import { BlankRows } from '@/ui/blank';
 import { Button } from '@/components/ui/button';
@@ -22,24 +23,25 @@ import { SleeveGrid } from '../music/sleeve';
 import { TrackList } from '../music/track-list';
 import { useRecentSearches } from './use-recent-searches';
 
-const LENGTHS = {
-  any: { label: 'Any length', from: undefined, to: undefined },
-  short: { label: 'Under 3 minutes', from: undefined, to: 180 },
+type Length = SearchAddress['length'];
+const LENGTHS: Record<Length, { label: string; from?: number; to?: number }> = {
+  any: { label: 'Any length' },
+  short: { label: 'Under 3 minutes', to: 180 },
   middle: { label: '3 to 6 minutes', from: 180, to: 360 },
-  long: { label: 'Over 6 minutes', from: 360, to: undefined },
-} as const;
-const SORTS = { relevant: 'Best match', popular: 'Most played', recent: 'Newest' } as const;
-const AUDIUS_GENRES = [...new Set(GENRES.flatMap((genre) => genre.query.genres ?? []))].sort();
-const AUDIUS_MOODS = [...new Set(MOODS.flatMap((mood) => mood.query.moods ?? []))].sort();
+  long: { label: 'Over 6 minutes', from: 360 },
+};
+type Sort = SearchAddress['sort'];
+const SORTS: Record<Sort, string> = {
+  relevant: 'Best match',
+  popular: 'Most played',
+  recent: 'Newest',
+};
+const TYPING = debounce(260);
 
 export function SearchPage() {
-  const params = useSearchParams();
   const input = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState(params.get('q') ?? '');
-  const [genre, setGenre] = useState(params.get('genre') ?? '');
-  const [mood, setMood] = useState(params.get('mood') ?? '');
-  const [sort, setSort] = useState<keyof typeof SORTS>('relevant');
-  const [length, setLength] = useState<keyof typeof LENGTHS>('any');
+  const [{ q: text, genre, mood, sort, length }, setAddress] = useQueryStates(searchAddress);
+  const setText = (q: string) => void setAddress({ q }, q ? { limitUrlUpdates: TYPING } : {});
   const query = useSettled(text.trim());
   const { searches, remember, forget } = useRecentSearches();
 
@@ -51,14 +53,6 @@ export function SearchPage() {
     maxSeconds: LENGTHS[length].to,
   };
   const narrowed = Boolean(genre || mood || length !== 'any');
-
-  useEffect(() => {
-    const next = new URLSearchParams();
-    if (query) next.set('q', query);
-    if (genre) next.set('genre', genre);
-    if (mood) next.set('mood', mood);
-    window.history.replaceState(null, '', next.size ? `/search?${next}` : '/search');
-  }, [query, genre, mood]);
 
   const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ['search', query, filters],
@@ -175,56 +169,49 @@ export function SearchPage() {
           <Pick
             label="Sort"
             value={sort}
-            onChange={setSort}
-            options={Object.entries(SORTS) as [keyof typeof SORTS, string][]}
+            onChange={(sort) => void setAddress({ sort })}
+            options={Object.entries(SORTS) as [Sort, string][]}
             plain="relevant"
           />
           <Pick
             label="Genre"
             plain=""
             value={genre}
-            onChange={setGenre}
+            onChange={(genre) => void setAddress({ genre })}
             options={[
               ['', 'Any genre'],
-              ...AUDIUS_GENRES.map((name): [string, string] => [name, name]),
+              ...FILTER_GENRES.map((name): [string, string] => [name, name]),
             ]}
           />
           <Pick
             label="Mood"
             plain=""
             value={mood}
-            onChange={setMood}
+            onChange={(mood) => void setAddress({ mood })}
             options={[
               ['', 'Any mood'],
-              ...AUDIUS_MOODS.map((name): [string, string] => [name, name]),
+              ...FILTER_MOODS.map((name): [string, string] => [name, name]),
             ]}
           />
           <Pick
             label="Length"
             value={length}
-            onChange={setLength}
-            options={(Object.keys(LENGTHS) as (keyof typeof LENGTHS)[]).map((key) => [
-              key,
-              LENGTHS[key].label,
-            ])}
+            onChange={(length) => void setAddress({ length })}
+            options={(Object.keys(LENGTHS) as Length[]).map((key) => [key, LENGTHS[key].label])}
             plain="any"
           />
           {narrowed && (
             <Button
               variant="ghost"
-              onClick={() => {
-                setGenre('');
-                setMood('');
-                setLength('any');
-              }}
+              onClick={() => void setAddress({ genre: null, mood: null, length: null })}
             >
               Clear filters
             </Button>
           )}
           {narrowed && (
             <p className="w-full text-sm text-dust">
-              Filters apply to songs from Audius. Albums, artists and live tapes are hidden while
-              they are on.
+              Filters apply to songs from {sourcesThat((source) => source.takesFilters)}. Albums,
+              artists and live tapes are hidden while they are on.
             </p>
           )}
         </div>

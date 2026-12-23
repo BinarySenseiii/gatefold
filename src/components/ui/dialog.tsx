@@ -23,7 +23,6 @@ function DialogOverlay({ className, ...props }: ComponentProps<typeof DialogPrim
   );
 }
 
-/** Rises from the bottom edge on a phone, and sits in the middle on anything wider. */
 export const dialogPanel =
   'pointer-events-auto max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-cut border border-crease bg-popover p-6 text-popover-foreground shadow-pop outline-none data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-2 data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:ease-out-soft data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4 sm:m-4';
 export const dialogFrame =
@@ -35,7 +34,6 @@ function DialogContent({
   overlay,
   ...props
 }: ComponentProps<typeof DialogPrimitive.Content> & {
-  /** Leaves size, place and surface to whoever asked. */
   bare?: boolean;
   overlay?: string;
 }) {

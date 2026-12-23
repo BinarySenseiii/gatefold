@@ -118,7 +118,6 @@ function Measure({
   );
 }
 
-/** The settings people reach for while something is playing, without leaving the page they are on. */
 export function SoundCard() {
   const processed = usePlayback((state) => state.processed);
   return (

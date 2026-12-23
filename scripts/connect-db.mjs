@@ -1,8 +1,3 @@
-/**
- * Connects accounts to their database: asks for the Supabase database password,
- * checks that it works, then writes DATABASE_URL and DIRECT_URL to .env.local.
- * The password is never shown, and goes nowhere except your database and that file.
- */
 import fs from 'node:fs';
 import readline from 'node:readline';
 import { Writable } from 'node:stream';
@@ -18,7 +13,6 @@ function stop(message) {
   process.exit(1);
 }
 
-/** Everything after the last @, so a password with an @ in it cannot confuse this. */
 function hostOf(address) {
   const [host = '', port = ''] = address.slice(address.lastIndexOf('@') + 1).split(/[:/?]/);
   return { host, port };
@@ -37,7 +31,6 @@ const user = project ? `postgres.${project}` : /\/\/([^:@/]+)/.exec(named)?.[1];
 if (!host || !user)
   stop(`The address in DATABASE_URL could not be read. Copy it again from Supabase.`);
 
-/** Local databases use one port. Supabase has a pooler for the app and one for migrations. */
 const pooled = host.endsWith('.pooler.supabase.com');
 const own = hostOf(named).port || '5432';
 const escaped = (password) =>
@@ -60,7 +53,6 @@ async function ask(question) {
   const { value, done } = await typed.next();
   process.stdout.write('\n');
   if (done) stop('Nothing was changed.');
-  // Copied passwords often bring quotes, spaces or the placeholder's brackets along.
   return value.trim().replace(/^(["'[])(.*)(["'\]])$/, '$2');
 }
 
@@ -107,7 +99,6 @@ for (let left = 3; left > 0; left--) {
   const { tables, error } = await tryOut(direct);
   if (error) {
     console.log(explain(error));
-    // Another password would not help with these.
     if (/circuit|ENOTFOUND|ETIMEDOUT|ECONNREFUSED|timeout/i.test(`${error.code} ${error.message}`))
       break;
     continue;
@@ -119,7 +110,6 @@ for (let left = 3; left > 0; left--) {
   ]) {
     const line = `${name}="${value}"`;
     const old = new RegExp(`^[ \\t]*${name}[ \\t]*=.*$`, 'm');
-    // A function, because $ means something in a replacement string.
     next = old.test(next) ? next.replace(old, () => line) : `${next.trimEnd()}\n${line}\n`;
   }
   fs.writeFileSync(FILE, next);

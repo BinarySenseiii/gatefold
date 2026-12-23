@@ -11,14 +11,12 @@ const useStored = create<Stored>()(
   persist((): Stored => ({ byListener: {} }), {
     name: 'gatefold.searches',
     version: 1,
-    // Version 0 was one list shared by everyone using the browser, so nobody can claim it.
     migrate: (): Stored => ({ byListener: {} }),
   }),
 );
 
 const NONE: string[] = [];
 
-/** Kept on this device for each listener. Searches made by a guest are not kept. */
 export function useRecentSearches() {
   const id = useListener().listener?.id;
   const searches = useStored((state) => (id ? state.byListener[id] : undefined) ?? NONE);

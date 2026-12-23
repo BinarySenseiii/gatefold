@@ -1,8 +1,3 @@
-/**
- * Sortable text keys for playlist order. A key can always be made between two
- * others, so moving a track changes that track alone. Keys compare correctly
- * with plain `<` in JavaScript and with the "C" collation in Postgres.
- */
 const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const BASE = DIGITS.length;
 const digit = (key: string, at: number) => DIGITS.indexOf(key[at] ?? '0');
@@ -32,7 +27,6 @@ function following(before: string | null): string {
   return last < BASE - 1 ? before.slice(0, -1) + DIGITS[last + 1] : `${before}1`;
 }
 
-/** `count` keys in order after `before`. */
 export function positionsAfter(before: string | null, count: number): string[] {
   const keys: string[] = [];
   let last = before;
@@ -45,7 +39,6 @@ export function positionsAfter(before: string | null, count: number): string[] {
 
 type Placed = { id: string; position: string };
 
-/** Two people can add at the same moment and get the same key. The id then decides. */
 export const byPosition = (a: Placed, b: Placed) =>
   a.position < b.position
     ? -1
@@ -57,10 +50,6 @@ export const byPosition = (a: Placed, b: Placed) =>
           ? 1
           : 0;
 
-/**
- * New keys for the item just dropped at `at` in `order`. Usually one. When the
- * items after it share a key with the one before, they are spread out as well.
- */
 export function drop(order: Placed[], at: number): Placed[] {
   const before = order[at - 1]?.position ?? null;
   const after = order.slice(at + 1);

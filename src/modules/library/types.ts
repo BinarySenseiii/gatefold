@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isRef, type Ref } from '@/modules/catalog';
+import { heardSchema, playSchema } from '@/modules/listening';
 import { isPosition } from './position';
 
 const ref = z.custom<Ref>(isRef, 'Not a music reference');
@@ -11,20 +12,17 @@ const description = z.string().trim().max(500);
 const slugs = z.array(z.string().max(40)).max(40);
 
 export const PLAYLIST_LIMIT = 1000;
-export const RECENT_LIMIT = 500;
 export const EDITOR_LIMIT = 50;
 
 const kind = z.enum(['track', 'album', 'artist']);
 const newItem = z.object({ id, ref, position });
 const person = z.object({ id, name: z.string() });
-/** The secret in an invite link. Made in the owner's browser. */
+export type Person = z.infer<typeof person>;
 const inviteKey = z.string().regex(/^[\w-]{32}$/);
 
-/** What a smart playlist looks for. Every answer comes from the listener's own library. */
 export const smartRules = z.object({
   from: z.enum(['liked', 'played', 'either']),
   heard: z.enum(['any', 'week', 'month', 'not-month', 'not-quarter', 'never']),
-  /** Heard at least this many times. */
   times: z.number().int().min(0).max(100),
   genre: z.string().max(40).nullable(),
   length: z.enum(['any', 'short', 'long']),
@@ -34,11 +32,8 @@ export const smartRules = z.object({
 
 const sharing = z.object({
   role: z.enum(['owner', 'editor', 'listener']),
-  /** Null until the server has said. A listener's own new playlist starts that way. */
   owner: person.nullable(),
-  /** Anyone with the link can listen. */
   open: z.boolean(),
-  /** Only the owner is ever told the key. */
   key: inviteKey.nullable(),
   editors: z.array(person),
 });
@@ -52,32 +47,32 @@ export const UNSHARED: Sharing = {
 };
 
 const snapshot = z.object({
-  saved: z.array(z.object({ kind, ref, at: when })).max(20000),
-  playlists: z
-    .array(
-      z.object({
-        id,
-        title,
-        description,
-        createdAt: when,
-        updatedAt: when,
-        items: z
-          .array(newItem.extend({ at: when, by: id.nullable().default(null) }))
-          .max(PLAYLIST_LIMIT),
-        /** Set for a smart playlist, whose items are always empty. */
-        rules: smartRules.nullable().default(null),
-        sharing: sharing.default(UNSHARED),
-      }),
-    )
-    .max(1000),
-  /** Most recent first, each piece of music once, with how often it was heard. */
-  recent: z
-    .array(z.object({ ref, at: when, times: z.number().int().min(1).default(1) }))
-    .max(RECENT_LIMIT),
+  saved: z.array(z.object({ kind, ref, at: when })),
+  playlists: z.array(
+    z.object({
+      id,
+      title,
+      description,
+      createdAt: when,
+      updatedAt: when,
+      items: z.array(newItem.extend({ at: when, by: id.nullable().default(null) })),
+      rules: smartRules.nullable().default(null),
+      sharing: sharing.default(UNSHARED),
+    }),
+  ),
+  recent: z.array(heardSchema),
   taste: z.object({ genres: slugs, moods: slugs, onboardedAt: when.nullable() }),
 });
 
-/** Every way the library can change. The browser and the server both read this. */
+const importable = snapshot.refine(
+  ({ saved, playlists, recent }) =>
+    saved.length <= 20_000 &&
+    playlists.length <= 1000 &&
+    recent.length <= 1000 &&
+    playlists.every(({ items }) => items.length <= PLAYLIST_LIMIT),
+  'That is too much to bring in at once.',
+);
+
 export const libraryChange = z.discriminatedUnion('type', [
   z.object({ type: z.literal('save'), kind, ref }),
   z.object({ type: z.literal('unsave'), kind, ref }),
@@ -107,19 +102,23 @@ export const libraryChange = z.discriminatedUnion('type', [
     id,
     itemIds: z.array(id).min(1).max(PLAYLIST_LIMIT),
   }),
-  z.object({ type: z.literal('playlist.move'), id, itemId: id, position }),
-  /** Turns the listening link on or off. */
+  z.object({
+    type: z.literal('playlist.move'),
+    id,
+    moves: z
+      .array(z.object({ itemId: id, position }))
+      .min(1)
+      .max(PLAYLIST_LIMIT),
+  }),
   z.object({ type: z.literal('playlist.open'), id, open: z.boolean() }),
-  /** Sets the invite key, replaces it, or takes it away. */
   z.object({ type: z.literal('playlist.invite'), id, key: inviteKey.nullable() }),
-  /** Lets one editor go. If invites are on they move to `key`, so the old link stops working. */
   z.object({ type: z.literal('playlist.dismiss'), id, personId: id, key: inviteKey }),
   z.object({ type: z.literal('playlist.join'), id, key: inviteKey }),
   z.object({ type: z.literal('playlist.leave'), id }),
-  z.object({ type: z.literal('listened'), ref, seconds: z.number().int().min(1).max(86400) }),
+  z.object({ type: z.literal('listened'), play: playSchema }),
   z.object({ type: z.literal('history.clear') }),
   z.object({ type: z.literal('taste'), genres: slugs, moods: slugs }),
-  z.object({ type: z.literal('import'), snapshot }),
+  z.object({ type: z.literal('import'), snapshot: importable }),
 ]);
 
 export const librarySnapshot = snapshot;
@@ -136,3 +135,13 @@ export const EMPTY_LIBRARY: Snapshot = {
   recent: [],
   taste: { genres: [], moods: [], onboardedAt: null },
 };
+
+export const REFUSALS = {
+  full: `A playlist holds up to ${PLAYLIST_LIMIT.toLocaleString('en')} tracks.`,
+  notYours: 'That playlist is not yours to change.',
+  notEditable: 'You cannot change that playlist.',
+  notShareable: 'That playlist cannot be shared.',
+  badInvite: 'That invite no longer works.',
+  crowded: `Up to ${EDITOR_LIMIT} people can edit a playlist.`,
+  needsOthers: 'Sharing needs a database, and this copy of Gatefold has not connected one yet.',
+} as const;

@@ -1,59 +1,51 @@
 'use client';
 
 import { Copy, ListFilter, MoreHorizontal, Trash2 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import type { Playlist, SmartRules } from '@/modules/library';
 import { BlankRows } from '@/ui/blank';
 import { Button } from '@/components/ui/button';
 import { Empty } from '@/ui/empty';
-import { count, runningTime } from '@/ui/format';
+import { count } from '@/ui/format';
 import { IconButton } from '@/ui/icon-button';
 import { Dropdown, MenuItem, MenuLine } from '@/ui/menu';
-import { useLibraryActions } from '../library/library-provider';
-import { GatefoldFrame } from '../music/gatefold';
-import { PlayAll, ShuffleAll } from '../music/play-buttons';
+import { useEdits } from '../library/library-provider';
+import { OutOfReach, allOutOfReach } from '../music/missing';
 import { TrackList } from '../music/track-list';
 import { setUi } from '../shell/ui-store';
-import { Mosaic } from './mosaic';
-import { DeleteDialog } from './playlist-page';
+import { DeleteDialog } from './dialogs';
+import { CORNER, PlaylistFrame, sourceFor } from './frame';
 import { describe, useSmartTracks } from './smart';
 
 export function SmartPage({ playlist, rules }: { playlist: Playlist; rules: SmartRules }) {
-  const router = useRouter();
-  const { createPlaylist } = useLibraryActions();
-  const { tracks, pending, isError, refetch } = useSmartTracks(rules);
+  const { createPlaylist } = useEdits();
+  const { tracks, found } = useSmartTracks(rules);
   const [deleting, setDeleting] = useState(false);
   const { id, title } = playlist;
-  const source = { label: title, key: `playlist:${id}` };
+  const source = sourceFor(playlist);
   const change = () => setUi({ smart: { id } });
 
-  function keepAsIs() {
-    const made = createPlaylist(
+  const keepAsIs = () =>
+    createPlaylist({
       title,
-      tracks.map((track) => track.ref),
-      playlist.description,
-    );
-    if (!made) return;
-    router.push(`/playlist/${made}`);
-    toast('Saved as a normal playlist');
-  }
+      refs: tracks.map((track) => track.ref),
+      description: playlist.description,
+      open: true,
+      said: 'Saved as a normal playlist',
+    });
 
   return (
     <article className="gutter pt-6 md:pt-10">
       <div className="max-w-[72rem]">
-        <GatefoldFrame
-          cover={<Mosaic refs={tracks.map((track) => track.ref)} title={playlist.title} />}
-        >
-          <div className="flex h-full flex-col justify-between gap-8 p-6 sm:p-9">
+        <PlaylistFrame
+          playlist={playlist}
+          refs={tracks.map((track) => track.ref)}
+          tracks={tracks}
+          length={`${count(tracks.length, 'track')} now`}
+          menu={
             <Dropdown
               trigger={
-                <IconButton
-                  label="More for this playlist"
-                  tip={false}
-                  className="absolute! top-5 right-4 sm:top-7 sm:right-6"
-                >
+                <IconButton label="More for this playlist" tip={false} className={CORNER}>
                   <MoreHorizontal className="size-5" />
                 </IconButton>
               }
@@ -66,40 +58,25 @@ export function SmartPage({ playlist, rules }: { playlist: Playlist; rules: Smar
                 Delete playlist
               </MenuItem>
             </Dropdown>
-            <div>
-              <h1 className="line-clamp-4 pr-12 pb-[0.1em] text-3xl spine wrap-break-word">
-                {title}
-              </h1>
-              <p className="mt-4 max-w-md text-lg">{describe(rules)}</p>
-              <p className="mt-4 flex gap-5 text-dust figures">
-                <span>{count(tracks.length, 'track')} now</span>
-                {tracks.length > 0 && (
-                  <span>{runningTime(tracks.reduce((sum, track) => sum + track.duration, 0))}</span>
-                )}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <PlayAll tracks={tracks} source={source} size="lg" />
-              <ShuffleAll tracks={tracks} source={source} size="lg" />
-              <Button variant="outline" size="lg" className="px-5!" onClick={change}>
-                <ListFilter className="size-4.5" />
-                Change rules
-              </Button>
-            </div>
-          </div>
-        </GatefoldFrame>
+          }
+          actions={
+            <Button variant="outline" size="lg" className="px-5!" onClick={change}>
+              <ListFilter className="size-4.5" />
+              Change rules
+            </Button>
+          }
+        >
+          <p className="mt-4 max-w-md text-lg">{describe(rules)}</p>
+        </PlaylistFrame>
 
         <div className="mt-10">
           {tracks.length ? (
             <TrackList tracks={tracks} source={source} plays />
-          ) : isError ? (
-            <Empty
-              title="The catalogue did not answer"
-              action={<Button onClick={() => void refetch()}>Try again</Button>}
-            >
+          ) : allOutOfReach(found) ? (
+            <OutOfReach found={found}>
               Your rules are safe. The tracks could not be read just now.
-            </Empty>
-          ) : pending ? (
+            </OutOfReach>
+          ) : found.coming ? (
             <BlankRows />
           ) : (
             <Empty

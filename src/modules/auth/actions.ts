@@ -5,18 +5,17 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
-import { safeNext } from './next-path';
+import { NEXT_COOKIE, safeNext } from './next-path';
+import { toSignIn } from '@/lib/address';
 import { getAccount, getSupabase } from './server';
 
 export type FormState = {
-  /** `done` means signed in, for a form that stays where it is. */
   status: 'idle' | 'error' | 'sent' | 'done';
   message?: string;
   fields?: Partial<Record<string, string>>;
   values?: Record<string, string>;
 };
 
-const NEXT_COOKIE = 'gf-auth-next';
 const NOT_CONFIGURED =
   'Accounts are not set up on this copy of Gatefold. You can still listen to everything.';
 
@@ -65,7 +64,6 @@ async function origin() {
   return process.env.NEXT_PUBLIC_SITE_URL ?? `${protocol}://${host}`;
 }
 
-/** Remembered in a cookie because Supabase drops unlisted redirect URLs. */
 async function rememberNext(path: string) {
   (await cookies()).set(NEXT_COOKIE, path, {
     httpOnly: true,
@@ -139,7 +137,7 @@ export async function signInWithGoogle(form: FormData) {
     provider: 'google',
     options: { redirectTo: `${await origin()}/auth/callback` },
   });
-  redirect(data.url ?? '/sign-in?problem=google');
+  redirect(data.url ?? toSignIn({ problem: 'google' }));
 }
 
 export async function signOut() {

@@ -1,14 +1,14 @@
 'use client';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 import { LayoutGrid, LibraryBig, ListFilter, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { debounce, useQueryState, useQueryStates } from 'nuqs';
+import type { ReactNode } from 'react';
+import { libraryAddress, type LibraryAddress } from '@/lib/address';
 import type { Ref } from '@/modules/catalog';
-import { catalogClient } from '@/modules/catalog/client';
-import type { Playlist, SavedKind, SmartRules } from '@/modules/library';
+import { useAlbums, useArtists, useTracks } from '@/modules/catalog/react';
+import { seenBy, type Playlist, type SavedKind, type SmartRules } from '@/modules/library';
 import { BlankRows, BlankSleeves } from '@/ui/blank';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +20,7 @@ import { count } from '@/ui/format';
 import { Pick } from '@/ui/pick';
 import { Underline } from '@/ui/underline';
 import { ArtistRow } from '../music/artists';
+import { Missing, OutOfReach, allOutOfReach } from '../music/missing';
 import { PlayAll, ShuffleAll } from '../music/play-buttons';
 import { SleeveGrid } from '../music/sleeve';
 import { Spines } from '../music/spines';
@@ -27,19 +28,23 @@ import { TrackList } from '../music/track-list';
 import { Mosaic } from '../playlist/mosaic';
 import { useSmartTracks } from '../playlist/smart';
 import { SignInPanel } from '../auth/sign-in-panel';
-import { useLibrary, useLibraryActions, useListener } from './library-provider';
+import { useLibrary, useListener, useNewPlaylist } from './library-provider';
 
-const TABS = [
-  ['songs', 'Songs'],
-  ['albums', 'Albums'],
-  ['artists', 'Artists'],
-  ['playlists', 'Playlists'],
-  ['history', 'History'],
-] as const;
-type Tab = (typeof TABS)[number][0];
-
-const ORDERS = { added: 'Recently added', title: 'Title', artist: 'Artist' } as const;
-type Order = keyof typeof ORDERS;
+type Tab = LibraryAddress['tab'];
+const TABS: Record<Tab, string> = {
+  songs: 'Songs',
+  albums: 'Albums',
+  artists: 'Artists',
+  playlists: 'Playlists',
+  history: 'History',
+};
+type Order = LibraryAddress['order'];
+const ORDERS: Record<Order, string> = {
+  added: 'Recently added',
+  title: 'Title',
+  artist: 'Artist',
+};
+const TYPING = debounce(260);
 
 export function LibraryPage() {
   const { listener } = useListener();
@@ -56,22 +61,15 @@ export function LibraryPage() {
 }
 
 function Shelves() {
-  const params = useSearchParams();
-  const router = useRouter();
-  const asked = params.get('tab');
-  const tab: Tab = TABS.find(([id]) => id === asked)?.[0] ?? 'songs';
-  const [filter, setFilter] = useState('');
-  const [order, setOrder] = useState<Order>('added');
+  const [{ tab, order: asked, filter }, setAddress] = useQueryStates(libraryAddress);
+  const order = tab === 'artists' && asked === 'title' ? 'artist' : asked;
   const status = useLibrary((state) => state.status);
   const { onAccount } = useListener();
 
   return (
     <Tabs
       value={tab}
-      onValueChange={(next) => {
-        setFilter('');
-        router.replace(`/library?tab=${next}`, { scroll: false });
-      }}
+      onValueChange={(next) => void setAddress({ tab: next as Tab, filter: null })}
       className="gutter pt-8 md:pt-12"
     >
       <h1 className="text-3xl spine">Your library</h1>
@@ -82,7 +80,7 @@ function Shelves() {
       </p>
       <div className="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b border-crease">
         <TabsList aria-label="Library" className="-mb-px no-scrollbar overflow-x-auto">
-          {TABS.map(([id, label]) => (
+          {Object.entries(TABS).map(([id, label]) => (
             <TabsTrigger key={id} value={id} className="h-12">
               {label}
               {tab === id && <Underline id="library-tab" className="bottom-0" />}
@@ -95,7 +93,9 @@ function Shelves() {
             <span className="sr-only">Filter this list</span>
             <Input
               value={filter}
-              onChange={(event) => setFilter(event.target.value)}
+              onChange={({ target }) =>
+                void setAddress({ filter: target.value }, { limitUrlUpdates: TYPING })
+              }
               placeholder="Filter"
               className="h-10 w-28 border-0 text-sm"
             />
@@ -104,7 +104,7 @@ function Shelves() {
             <Pick
               label="Order"
               value={order}
-              onChange={setOrder}
+              onChange={(order) => void setAddress({ order })}
               options={(Object.entries(ORDERS) as [Order, string][])
                 .filter(([id]) => tab !== 'artists' || id !== 'title')
                 .map(([id, label]) => [id, tab === 'artists' && id === 'artist' ? 'Name' : label])}
@@ -167,61 +167,25 @@ function arrange<T>(
   return [...items].sort((a, b) => by(a).localeCompare(by(b)));
 }
 
-export function useTracks(refs: string[]) {
-  return useQuery({
-    queryKey: ['tracks', refs],
-    queryFn: () => catalogClient.tracks(refs),
-    enabled: refs.length > 0,
-    placeholderData: keepPreviousData,
-  });
-}
-
-function useSummaries(kind: 'albums' | 'artists', refs: Ref[]) {
-  return useQuery({
-    queryKey: ['summaries', kind, refs],
-    queryFn: () => catalogClient.summaries({ albums: [], artists: [], [kind]: refs.slice(0, 100) }),
-    enabled: refs.length > 0,
-    placeholderData: keepPreviousData,
-  });
-}
-
-const Lost = ({ retry }: { retry: () => void }) => (
-  <Empty title="The catalogue did not answer" action={<Button onClick={retry}>Try again</Button>}>
-    Your library is safe. Titles and artwork come from the source each time, and it is out of reach.
-  </Empty>
-);
-
 const FindMusic = ({ children = 'Find some music' }: { children?: ReactNode }) => (
   <Link href="/explore" className={buttonVariants()}>
     {children}
   </Link>
 );
 
-function Withdrawn({ missing }: { missing: number }) {
-  if (missing < 1) return null;
-  return (
-    <p className="mt-5 text-sm text-dust">
-      {count(missing, 'track')} you saved {missing === 1 ? 'is' : 'are'} no longer available from
-      the source.
-    </p>
-  );
-}
-
 function Songs({ filter, order }: { filter: string; order: Order }) {
   const refs = useSavedRefs('track');
-  const { data, isError, refetch } = useTracks(refs);
+  const found = useTracks(refs);
   if (!refs.length)
     return (
       <Empty title="No liked songs yet" action={<FindMusic />}>
         Press the heart beside any track and it will be kept here.
       </Empty>
     );
-  if (isError) return <Lost retry={() => void refetch()} />;
-  if (!data) return <BlankRows />;
-  const wanted = new Set<string>(refs);
-  const kept = data.filter((track) => wanted.has(track.ref));
+  if (allOutOfReach(found)) return <OutOfReach found={found} />;
+  if (!found.here.length && found.coming) return <BlankRows />;
   const tracks = arrange(
-    kept.filter((track) => has(filter, track.title, track.artist.name)),
+    found.here.filter((track) => has(filter, track.title, track.artist.name)),
     order,
     (t) => t.title,
     (t) => t.artist.name,
@@ -235,28 +199,25 @@ function Songs({ filter, order }: { filter: string; order: Order }) {
         <span className="ml-2 text-sm text-dust figures">{count(tracks.length, 'song')}</span>
       </div>
       <TrackList tracks={tracks} source={source} plays />
-      <Withdrawn missing={data.length === kept.length ? refs.length - kept.length : 0} />
+      <Missing found={found} />
     </>
   );
 }
 
 function Albums({ filter, order }: { filter: string; order: Order }) {
   const refs = useSavedRefs('album');
-  const [view, setView] = useState<'sleeves' | 'spines'>('sleeves');
-  const { data, isError, refetch } = useSummaries('albums', refs);
+  const [view, setView] = useQueryState('view', libraryAddress.view);
+  const found = useAlbums(refs);
   if (!refs.length)
     return (
       <Empty title="Your shelf is empty" action={<FindMusic>Find an album</FindMusic>}>
         Open any album and press Add to shelf.
       </Empty>
     );
-  if (isError) return <Lost retry={() => void refetch()} />;
-  if (!data) return <BlankSleeves />;
-  const wanted = new Set<string>(refs);
+  if (allOutOfReach(found)) return <OutOfReach found={found} />;
+  if (!found.here.length && found.coming) return <BlankSleeves />;
   const albums = arrange(
-    data.albums.filter(
-      (album) => wanted.has(album.ref) && has(filter, album.title, album.artist.name),
-    ),
+    found.here.filter((album) => has(filter, album.title, album.artist.name)),
     order,
     (a) => a.title,
     (a) => a.artist.name,
@@ -269,7 +230,7 @@ function Albums({ filter, order }: { filter: string; order: Order }) {
           icons
           label="Show as"
           value={view}
-          onChange={setView}
+          onChange={(view) => void setView(view)}
           options={[
             { value: 'sleeves', name: 'Show sleeves', label: <LayoutGrid className="size-4.5" /> },
             { value: 'spines', name: 'Show spines', label: <LibraryBig className="size-4.5" /> },
@@ -277,31 +238,34 @@ function Albums({ filter, order }: { filter: string; order: Order }) {
         />
       </div>
       {view === 'sleeves' ? <SleeveGrid albums={albums} /> : <Spines albums={albums} />}
+      <Missing found={found} what="album" />
     </>
   );
 }
 
 function Artists({ filter, order }: { filter: string; order: Order }) {
   const refs = useSavedRefs('artist');
-  const { data, isError, refetch } = useSummaries('artists', refs);
+  const found = useArtists(refs);
   if (!refs.length)
     return (
       <Empty title="You are not following anyone" action={<FindMusic>Find an artist</FindMusic>}>
         Follow artists to keep their pages close.
       </Empty>
     );
-  if (isError) return <Lost retry={() => void refetch()} />;
-  if (!data) return <BlankSleeves />;
-  const wanted = new Set<string>(refs);
+  if (allOutOfReach(found)) return <OutOfReach found={found} />;
+  if (!found.here.length && found.coming) return <BlankSleeves />;
   return (
-    <ArtistRow
-      artists={arrange(
-        data.artists.filter((artist) => wanted.has(artist.ref) && has(filter, artist.name)),
-        order,
-        (a) => a.name,
-        (a) => a.name,
-      )}
-    />
+    <>
+      <ArtistRow
+        artists={arrange(
+          found.here.filter((artist) => has(filter, artist.name)),
+          order,
+          (a) => a.name,
+          (a) => a.name,
+        )}
+      />
+      <Missing found={found} what="artist" />
+    </>
   );
 }
 
@@ -309,7 +273,7 @@ function Playlists({ filter }: { filter: string }) {
   const playlists = useLibrary((state) => state.snapshot.playlists).filter((playlist) =>
     has(filter, playlist.title),
   );
-  const { newPlaylist, newSmartPlaylist } = useLibraryActions();
+  const { newPlaylist, newSmartPlaylist } = useNewPlaylist();
   const make = (
     <div className="flex flex-wrap gap-3">
       <Button onClick={() => newPlaylist()}>
@@ -357,12 +321,10 @@ function Playlists({ filter }: { filter: string }) {
   );
 }
 
-function below({ rules, items, sharing }: Playlist): string {
-  if (rules) return 'Smart playlist';
-  const tracks = count(items.length, 'track');
-  if (sharing.role === 'editor' && sharing.owner) return `${tracks}, with ${sharing.owner.name}`;
-  if (!sharing.editors.length) return tracks;
-  return `${tracks}, ${count(sharing.editors.length + 1, 'person', 'people')}`;
+function below(playlist: Playlist): string {
+  if (playlist.rules) return 'Smart playlist';
+  const { company } = seenBy(playlist, null);
+  return [count(playlist.items.length, 'track'), company].filter(Boolean).join(', ');
 }
 
 function SmartCover({ playlist, rules }: { playlist: Playlist; rules: SmartRules }) {
@@ -382,16 +344,16 @@ function History({ filter }: { filter: string }) {
   const refs = useLibrary((state) => state.snapshot.recent)
     .slice(0, HISTORY_SHOWN)
     .map((item) => item.ref);
-  const { data, isError, refetch } = useTracks(refs);
+  const found = useTracks(refs);
   if (!refs.length)
     return (
       <Empty title="Nothing played yet" action={<FindMusic />}>
         A track is listed here once you have heard half of it, or thirty seconds.
       </Empty>
     );
-  if (isError) return <Lost retry={() => void refetch()} />;
-  if (!data) return <BlankRows />;
-  const tracks = data.filter((track) => has(filter, track.title, track.artist.name));
+  if (allOutOfReach(found)) return <OutOfReach found={found} />;
+  if (!found.here.length && found.coming) return <BlankRows />;
+  const tracks = found.here.filter((track) => has(filter, track.title, track.artist.name));
   return (
     <div className={cn(!tracks.length && 'text-dust')}>
       {tracks.length ? (
@@ -399,6 +361,7 @@ function History({ filter }: { filter: string }) {
       ) : (
         'No match in your history.'
       )}
+      <Missing found={found} />
     </div>
   );
 }

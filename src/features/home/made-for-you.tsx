@@ -2,33 +2,38 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { ListPlus } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { catalogClient } from '@/modules/catalog/client';
-import { dailyMix, mixReady } from '@/modules/mix';
+import { tracksByRef } from '@/modules/catalog/react';
+import { dailyMix, mixKey, mixReady, type MixCatalog } from '@/modules/mix';
 import { BlankRows } from '@/ui/blank';
 import { Button } from '@/components/ui/button';
 import { Section } from '@/ui/section';
-import { useLibrary, useLibraryActions, useListener } from '../library/library-provider';
+import { useEdits, useLibrary, useListener } from '../library/library-provider';
 import { PlayAll, ShuffleAll } from '../music/play-buttons';
 import { TrackList } from '../music/track-list';
 
 const SHOWN = 10;
 
-/** A mix a day, from what the listener likes and plays. Absent until there is something to go on. */
+const music: MixCatalog = {
+  async tracks(refs) {
+    const { here, outOfReach } = await tracksByRef.ask(refs);
+    if (!here.length && outOfReach) throw new Error('The catalogue did not answer.');
+    return here;
+  },
+  similar: catalogClient.similar,
+};
+
 export function MadeForYou() {
-  const router = useRouter();
   const { listener } = useListener();
-  const { createPlaylist } = useLibraryActions();
+  const { createPlaylist } = useEdits();
   const snapshot = useLibrary((state) => state.snapshot);
   const ready = useLibrary((state) => state.status === 'ready') && mixReady(snapshot);
   const [now] = useState(() => Date.now());
   const [all, setAll] = useState(false);
   const { data, isPending } = useQuery({
-    // The library is left out on purpose: playing the mix must not change it.
-    queryKey: ['mix', listener?.id, new Date(now).toDateString()],
-    queryFn: () => dailyMix(listener!.id, snapshot, catalogClient, now),
+    queryKey: ['mix', ...mixKey(listener?.id ?? '', snapshot, now)],
+    queryFn: () => dailyMix(listener!.id, snapshot, music, now),
     enabled: listener !== null && ready,
     staleTime: Infinity,
   });
@@ -41,13 +46,12 @@ export function MadeForYou() {
 
   function save() {
     const day = new Date(now).toLocaleDateString('en', { day: 'numeric', month: 'long' });
-    const id = createPlaylist(
-      `Mix from ${day}`,
-      tracks.map((track) => track.ref),
-    );
-    if (!id) return;
-    router.push(`/playlist/${id}`);
-    toast('Mix saved to your playlists');
+    createPlaylist({
+      title: `Mix from ${day}`,
+      refs: tracks.map((track) => track.ref),
+      open: true,
+      said: 'Mix saved to your playlists',
+    });
   }
 
   return (

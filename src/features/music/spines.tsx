@@ -7,10 +7,6 @@ import { refPath, type AlbumSummary } from '@/modules/catalog';
 import { Cover } from '@/ui/cover';
 import { setUi } from '../shell/ui-store';
 
-/**
- * Albums filed on a shelf, spine out. One is always pulled out far enough to
- * see its sleeve. Each spine is a slice of its own artwork.
- */
 export function Spines({ albums }: { albums: AlbumSummary[] }) {
   const [out, setOut] = useState(0);
   const touched = useRef(false);

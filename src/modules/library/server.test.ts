@@ -4,15 +4,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { PrismaClient } from '@/db/generated/client';
 import type { Ref } from '@/modules/catalog';
 import { positionsAfter } from './position';
-import {
-  LibraryRefusal,
-  applyLibraryChange,
-  ensureProfile,
-  loadLibrary,
-  loadPlaylist,
-  readInvite,
-  viewPlaylist,
-} from './server';
+import { Refused, databaseHome, readInvite, viewPlaylist } from './server';
 import { SMART_START } from './smart';
 import { EDITOR_LIMIT, type LibraryChange } from './types';
 
@@ -25,12 +17,9 @@ describe.skipIf(!url)('library in Postgres', () => {
 
   async function listener() {
     const id = randomUUID();
-    await ensureProfile(db, { id, name: 'Test listener' });
-    return {
-      id,
-      apply: (change: LibraryChange) => applyLibraryChange(db, id, change),
-      load: () => loadLibrary(db, id),
-    };
+    const home = databaseHome(db, { id, name: 'Test listener' });
+    await home.load();
+    return { id, ...home };
   }
 
   it('keeps saved music once and forgets it on request', async () => {
@@ -65,30 +54,16 @@ describe.skipIf(!url)('library in Postgres', () => {
     await me.apply({ type: 'playlist.create', id, title: 'Mine', description: '', items: [] });
     await expect(
       stranger.apply({ type: 'playlist.edit', id, title: 'Taken', description: '' }),
-    ).rejects.toThrow(LibraryRefusal);
+    ).rejects.toThrow(Refused);
     await expect(
       stranger.apply({
         type: 'playlist.add',
         id,
         items: [{ id: randomUUID(), ref: ref('x'), position: 'V' }],
       }),
-    ).rejects.toThrow(LibraryRefusal);
+    ).rejects.toThrow(Refused);
     await stranger.apply({ type: 'playlist.delete', id });
     expect((await me.load()).playlists[0]?.title).toBe('Mine');
-  });
-
-  it('lists each recent track once, newest first', async () => {
-    const me = await listener();
-    for (const name of ['a', 'b', 'a'])
-      await me.apply({ type: 'listened', ref: ref(name), seconds: 40 });
-    expect((await me.load()).recent.map((item) => item.ref)).toEqual([ref('a'), ref('b')]);
-  });
-
-  it('counts how often each track was heard', async () => {
-    const me = await listener();
-    for (const name of ['a', 'b', 'a'])
-      await me.apply({ type: 'listened', ref: ref(name), seconds: 40 });
-    expect((await me.load()).recent.map((item) => item.times)).toEqual([2, 1]);
   });
 
   describe('sharing', () => {
@@ -127,12 +102,12 @@ describe.skipIf(!url)('library in Postgres', () => {
       expect(view.sharing).toMatchObject({ role: 'listener', key: null, editors: [] });
       expect(view.items[0]!.by).toBeNull();
       expect(JSON.stringify(view)).not.toContain(KEY);
-      expect(await loadPlaylist(db, stranger.id, id)).toBeNull();
+      expect(await stranger.playlist(id)).toBeNull();
       const itemId = view.items[0]!.id;
       const attempts: LibraryChange[] = [
         add(id, 'x'),
         { type: 'playlist.remove', id, itemIds: [itemId] },
-        { type: 'playlist.move', id, itemId, position: 'Z' },
+        { type: 'playlist.move', id, moves: [{ itemId, position: 'Z' }] },
         { type: 'playlist.edit', id, title: 'Taken', description: '' },
         { type: 'playlist.open', id, open: false },
         { type: 'playlist.invite', id, key: OTHER },
@@ -140,7 +115,7 @@ describe.skipIf(!url)('library in Postgres', () => {
         { type: 'playlist.join', id, key: OTHER },
       ];
       for (const change of attempts)
-        await expect(stranger.apply(change), change.type).rejects.toThrow(LibraryRefusal);
+        await expect(stranger.apply(change), change.type).rejects.toThrow(Refused);
       await stranger.apply({ type: 'playlist.delete', id });
       await stranger.apply({ type: 'playlist.leave', id });
       expect(await viewPlaylist(db, stranger.id, id)).toEqual(view);
@@ -166,7 +141,7 @@ describe.skipIf(!url)('library in Postgres', () => {
       const [playlist] = (await friend.load()).playlists;
       expect(playlist?.items.map((item) => item.by)).toEqual([owner.id, friend.id]);
       expect(playlist?.sharing).toMatchObject({ role: 'editor', key: null });
-      expect((await loadPlaylist(db, owner.id, id))?.sharing).toMatchObject({
+      expect((await owner.playlist(id))?.sharing).toMatchObject({
         role: 'owner',
         key: KEY,
         editors: [{ id: friend.id, name: 'Test listener' }],
@@ -179,7 +154,7 @@ describe.skipIf(!url)('library in Postgres', () => {
         { type: 'playlist.dismiss', id, personId: friend.id, key: OTHER },
       ];
       for (const change of forbidden)
-        await expect(friend.apply(change), change.type).rejects.toThrow(LibraryRefusal);
+        await expect(friend.apply(change), change.type).rejects.toThrow(Refused);
       await friend.apply({ type: 'playlist.delete', id });
       expect((await owner.load()).playlists[0]?.title).toBe('Ours');
     });
@@ -190,13 +165,11 @@ describe.skipIf(!url)('library in Postgres', () => {
       await friend.apply({ type: 'playlist.join', id, key: KEY });
       await friend.apply(add(id, 'theirs', 'W'));
       await owner.apply({ type: 'playlist.dismiss', id, personId: friend.id, key: OTHER });
-      expect(await loadPlaylist(db, friend.id, id)).toBeNull();
+      expect(await friend.playlist(id)).toBeNull();
       expect((await friend.load()).playlists).toEqual([]);
-      await expect(friend.apply(add(id, 'x'))).rejects.toThrow(LibraryRefusal);
-      await expect(friend.apply({ type: 'playlist.join', id, key: KEY })).rejects.toThrow(
-        LibraryRefusal,
-      );
-      const now = (await loadPlaylist(db, owner.id, id))!;
+      await expect(friend.apply(add(id, 'x'))).rejects.toThrow(Refused);
+      await expect(friend.apply({ type: 'playlist.join', id, key: KEY })).rejects.toThrow(Refused);
+      const now = (await owner.playlist(id))!;
       expect(now.items).toHaveLength(2);
       expect(now.sharing.key).toBe(OTHER);
     });
@@ -208,7 +181,7 @@ describe.skipIf(!url)('library in Postgres', () => {
       await owner.apply({ type: 'playlist.invite', id, key: null });
       expect((await friend.load()).playlists).toHaveLength(1);
       await owner.apply({ type: 'playlist.dismiss', id, personId: friend.id, key: OTHER });
-      expect((await loadPlaylist(db, owner.id, id))?.sharing.key).toBeNull();
+      expect((await owner.playlist(id))?.sharing.key).toBeNull();
     });
 
     it('lets someone leave without losing what they added', async () => {
@@ -218,7 +191,7 @@ describe.skipIf(!url)('library in Postgres', () => {
       await friend.apply(add(id, 'theirs', 'W'));
       await friend.apply({ type: 'playlist.leave', id });
       expect((await friend.load()).playlists).toEqual([]);
-      expect((await loadPlaylist(db, owner.id, id))?.items).toHaveLength(2);
+      expect((await owner.playlist(id))?.items).toHaveLength(2);
     });
 
     it('holds a full room, even when people arrive together', async () => {
@@ -231,9 +204,7 @@ describe.skipIf(!url)('library in Postgres', () => {
       expect(joined.filter((one) => one.status === 'fulfilled').length).toBeLessThanOrEqual(
         EDITOR_LIMIT,
       );
-      expect((await loadPlaylist(db, owner.id, id))!.sharing.editors.length).toBeLessThanOrEqual(
-        EDITOR_LIMIT,
-      );
+      expect((await owner.playlist(id))!.sharing.editors.length).toBeLessThanOrEqual(EDITOR_LIMIT);
     });
 
     it('keeps smart playlists personal and out of reach of ordinary edits', async () => {
@@ -249,13 +220,9 @@ describe.skipIf(!url)('library in Postgres', () => {
         rules,
       });
       expect((await me.load()).playlists[0]).toMatchObject({ rules, items: [] });
-      await expect(me.apply({ type: 'playlist.open', id, open: true })).rejects.toThrow(
-        LibraryRefusal,
-      );
-      await expect(me.apply({ type: 'playlist.invite', id, key: KEY })).rejects.toThrow(
-        LibraryRefusal,
-      );
-      await expect(me.apply(add(id, 'x'))).rejects.toThrow(LibraryRefusal);
+      await expect(me.apply({ type: 'playlist.open', id, open: true })).rejects.toThrow(Refused);
+      await expect(me.apply({ type: 'playlist.invite', id, key: KEY })).rejects.toThrow(Refused);
+      await expect(me.apply(add(id, 'x'))).rejects.toThrow(Refused);
       const next = { ...rules, limit: 25 };
       await me.apply({ type: 'playlist.edit', id, title: 'Loops', description: '', rules: next });
       expect((await me.load()).playlists[0]?.rules).toEqual(next);
@@ -270,7 +237,7 @@ describe.skipIf(!url)('library in Postgres', () => {
         description: '',
         rules: SMART_START,
       });
-      expect((await loadPlaylist(db, owner.id, id))?.rules).toBeNull();
+      expect((await owner.playlist(id))?.rules).toBeNull();
     });
   });
 

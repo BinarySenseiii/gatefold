@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { CatalogError } from '@/modules/catalog/server';
 
-/** Turn catalogue failures into honest status codes. */
 export async function respond<T>(work: () => Promise<T>, maxAge = 60): Promise<NextResponse> {
   try {
     return NextResponse.json(await work(), {

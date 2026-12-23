@@ -64,7 +64,9 @@ The database tests run when `TEST_DATABASE_URL` points at an empty Postgres with
 ```
 src/modules/catalog    what can be played, from any provider
 src/modules/playback   the queue, two decks and the audio chain
+src/modules/listening  what counts as a play, and the history made of them
 src/modules/library    what a listener keeps, on a device or in an account
+src/modules/mix        the daily mix
 src/modules/auth       Supabase sign-in
 src/features           screens and the parts they share
 src/ui                 buttons, dialogs, covers

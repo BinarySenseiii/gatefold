@@ -51,7 +51,6 @@ export function SwitchRow({
   note?: string;
   on: boolean;
   onChange: (on: boolean) => void;
-  /** Keeps the switch beside its words, and what follows part of the same block. */
   joined?: boolean;
 }) {
   const id = useId();

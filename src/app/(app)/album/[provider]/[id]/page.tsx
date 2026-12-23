@@ -4,6 +4,7 @@ import { cache } from 'react';
 import { AlbumGatefold } from '@/features/music/gatefold';
 import { TrackList } from '@/features/music/track-list';
 import { SleeveShelf } from '@/features/music/sleeve';
+import { sourceOf } from '@/modules/catalog';
 import { catalog, CatalogError } from '@/modules/catalog/server';
 import { Empty } from '@/ui/empty';
 import { count } from '@/ui/format';
@@ -94,7 +95,7 @@ export default async function AlbumPage({ params }: Props) {
                 rel="noopener noreferrer"
                 className="underline decoration-dust underline-offset-3 hover:decoration-label"
               >
-                {provider === 'archive' ? 'The Internet Archive' : 'Audius'}
+                {sourceOf(album.ref).name}
               </a>
             </Note>
             {album.tags.length > 0 && <Note term="Filed under">{album.tags.join(', ')}</Note>}

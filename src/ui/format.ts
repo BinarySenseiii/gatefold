@@ -19,6 +19,8 @@ export const shortNumber = (value: number) => compact.format(value);
 export const count = (value: number, one: string, many = `${one}s`) =>
   `${value.toLocaleString('en')} ${value === 1 ? one : many}`;
 
+export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 function parseDay(value: string): Date | null {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;

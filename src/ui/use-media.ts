@@ -15,7 +15,6 @@ export function useMedia(query: string): boolean {
 }
 
 const never = () => () => {};
-/** False during server render and hydration, true afterwards. */
 export const useMounted = () =>
   useSyncExternalStore(
     never,

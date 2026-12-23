@@ -3,12 +3,10 @@
 import { ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { refPath, type Track } from '@/modules/catalog';
+import { refPath, sourceOf, type Track } from '@/modules/catalog';
 import { usePlayback } from '@/modules/playback/react';
 import { longDate, shortNumber } from '@/ui/format';
-import { providerName } from '../music/track-menu';
 
-/** Who made it, what it is, and what you may do with it. */
 export function LinerNotes({ track }: { track: Track }) {
   const processed = usePlayback((state) => state.processed);
   const facts: [string, ReactNode][] = [
@@ -74,7 +72,7 @@ export function LinerNotes({ track }: { track: Track }) {
         className="mt-5 inline-flex items-center gap-2 text-sm text-dust hover:text-ink"
       >
         <ExternalLink className="size-4" />
-        Streamed from {providerName(track.ref)}
+        Streamed from {sourceOf(track.ref).spoken}
       </a>
       {!processed && (
         <p className="mt-3 text-sm text-dust">

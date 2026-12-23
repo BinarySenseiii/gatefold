@@ -1,16 +1,13 @@
 export const PROVIDERS = ['audius', 'archive'] as const;
 export type ProviderId = (typeof PROVIDERS)[number];
 
-/** `provider:id`. The only thing the app ever stores about a piece of music. */
 export type Ref = `${ProviderId}:${string}`;
 
 export type Artwork = {
   small: string;
   medium: string;
   large: string;
-  /** Other hosts holding the same file, tried in order when one is down. */
   mirrors: string[];
-  /** True when the host allows cross-origin pixel access (needed for WebGL). */
   readable: boolean;
 };
 
@@ -54,7 +51,6 @@ export type Album = AlbumSummary & {
   tracks: Track[];
   notes: string | null;
   tags: string[];
-  /** Tracks the artist sells or restricts, which we cannot stream. */
   withheld: number;
 };
 
@@ -89,6 +85,5 @@ export type SearchResult = {
   tracks: Track[];
   albums: AlbumSummary[];
   artists: ArtistSummary[];
-  /** Providers that failed to answer. Results from the others still stand. */
   unavailable: ProviderId[];
 };

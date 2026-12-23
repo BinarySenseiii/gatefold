@@ -1,4 +1,3 @@
-/** Everything that opens over the page fades its veil and comes and goes the same way. */
 export const veil =
   'fixed inset-0 z-60 bg-veil data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0';
 
