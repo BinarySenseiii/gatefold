@@ -3,10 +3,18 @@ import type { Ref } from '@/modules/catalog';
 import { applyChange } from './apply';
 import { accountHome, deviceHome, guestHome, leftBehind } from './homes';
 import { SignInNeeded, createLibrary, type LibraryHome } from './library';
-import { between, isPosition, positionsAfter } from './position';
-import { EMPTY_LIBRARY, libraryChange, type LibraryChange, type Snapshot } from './types';
+import { between, byPosition, drop, isPosition, positionsAfter } from './position';
+import {
+  EMPTY_LIBRARY,
+  UNSHARED,
+  libraryChange,
+  type LibraryChange,
+  type Playlist,
+  type Snapshot,
+} from './types';
 
 const AT = '2026-12-22T10:00:00.000Z';
+const KEY = 'k'.repeat(32);
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const ref = (name: string) => `audius:${name}` as Ref;
 const save = (name: string): LibraryChange => ({ type: 'save', kind: 'track', ref: ref(name) });
@@ -36,6 +44,39 @@ describe('playlist positions', () => {
     const keys = positionsAfter(null, 1000);
     expect([...keys].sort((a, b) => (a < b ? -1 : 1))).toEqual(keys);
     expect(Math.max(...keys.map((key) => key.length))).toBeLessThan(20);
+  });
+});
+
+describe('dropping a track into place', () => {
+  const list = (...positions: string[]) =>
+    positions.map((position, i) => ({ id: uuid(i), position }));
+  /** Moves one item, keeps the new keys, and reads the order back the way everyone sorts it. */
+  function move(items: { id: string; position: string }[], from: number, to: number) {
+    const order = [...items];
+    const [moved] = order.splice(from, 1);
+    order.splice(to, 0, moved!);
+    const changed = drop(order, to);
+    const next = order.map((item) => changed.find(({ id }) => id === item.id) ?? item);
+    return {
+      changed,
+      wanted: order.map((o) => o.id),
+      got: [...next].sort(byPosition).map((o) => o.id),
+    };
+  }
+
+  it('changes one key when there is room', () => {
+    const { changed, wanted, got } = move(list('A', 'B', 'C', 'D'), 3, 1);
+    expect(changed).toHaveLength(1);
+    expect(got).toEqual(wanted);
+  });
+
+  it('works anywhere among tracks that were added at the same moment', () => {
+    const items = list('A', 'B', 'B', 'B', 'C', 'C');
+    for (let from = 0; from < items.length; from++)
+      for (let to = 0; to < items.length; to++) {
+        const { wanted, got } = move(items, from, to);
+        expect(got, `${from} to ${to}`).toEqual(wanted);
+      }
   });
 });
 
@@ -80,7 +121,17 @@ describe('library changes', () => {
     let library = EMPTY_LIBRARY;
     for (const name of ['a', 'b', 'a'])
       library = applyChange(library, { type: 'listened', ref: ref(name), seconds: 40 }, AT);
-    expect(library.recent.map((item) => item.ref)).toEqual([ref('a'), ref('b')]);
+    expect(library.recent.map((item) => [item.ref, item.times])).toEqual([
+      [ref('a'), 2],
+      [ref('b'), 1],
+    ]);
+  });
+
+  it('never carries sharing over when a library is imported', () => {
+    const device = playlist();
+    device.playlists[0]!.sharing = { ...UNSHARED, open: true, key: KEY };
+    const merged = applyChange(EMPTY_LIBRARY, { type: 'import', snapshot: device }, AT);
+    expect(merged.playlists[0]!.sharing).toEqual(UNSHARED);
   });
 
   it('merges a device library into an account without losing either', () => {
@@ -107,6 +158,7 @@ describe('library', () => {
     const seen: string[] = [];
     const stub: LibraryHome = {
       load: async () => EMPTY_LIBRARY,
+      playlist: async () => null,
       apply: async (change) => {
         await new Promise((resolve) => setTimeout(resolve, 1));
         seen.push('ref' in change ? change.ref : change.type);
@@ -152,6 +204,86 @@ describe('library', () => {
   });
 });
 
+describe('reading a shared playlist again', () => {
+  const mine: LibraryChange = {
+    type: 'playlist.create',
+    id: uuid(9),
+    title: 'Ours',
+    description: '',
+    items: [{ id: uuid(1), ref: ref('a'), position: 'V' }],
+  };
+  const start = applyChange(EMPTY_LIBRARY, mine, AT);
+  const theirs = applyChange(
+    start,
+    { type: 'playlist.add', id: uuid(9), items: [{ id: uuid(2), ref: ref('b'), position: 'W' }] },
+    AT,
+  ).playlists[0]!;
+
+  function open(now: () => Playlist | null) {
+    const log: string[] = [];
+    const library = createLibrary(
+      {
+        load: async () => start,
+        playlist: async () => {
+          log.push('read');
+          return now();
+        },
+        apply: async (change) => {
+          await new Promise((resolve) => setTimeout(resolve, 2));
+          log.push(change.type);
+        },
+      },
+      () => AT,
+    );
+    const tracks = () =>
+      library.state.getState().snapshot.playlists[0]?.items.map((item) => item.ref);
+    return { library, log, tracks };
+  }
+
+  it('brings in what someone else added', async () => {
+    const { library, tracks } = open(() => theirs);
+    await library.load();
+    await library.refresh(uuid(9));
+    expect(tracks()).toEqual([ref('a'), ref('b')]);
+  });
+
+  it('waits for changes made here, so none of them blink out', async () => {
+    const { library, log, tracks } = open(() => theirs);
+    await library.load();
+    const kept = library.change({
+      type: 'playlist.add',
+      id: uuid(9),
+      items: [{ id: uuid(3), ref: ref('c'), position: 'X' }],
+    });
+    const read = library.refresh(uuid(9));
+    const later = library.change({ type: 'playlist.remove', id: uuid(9), itemIds: [uuid(1)] });
+    expect(tracks()).toEqual([ref('c')]);
+    await Promise.all([kept, read, later]);
+    expect(log).toEqual(['playlist.add', 'read', 'playlist.remove']);
+    expect(tracks()).toEqual([ref('b')]);
+  });
+
+  it('drops a playlist this listener was let go from, and adds one just joined', async () => {
+    let now: Playlist | null = null;
+    const { library, tracks } = open(() => now);
+    await library.load();
+    await library.refresh(uuid(9));
+    expect(tracks()).toBeUndefined();
+    now = theirs;
+    await library.refresh(uuid(9));
+    expect(tracks()).toHaveLength(2);
+  });
+
+  it('keeps what it has when the server cannot be reached', async () => {
+    const { library, tracks } = open(() => {
+      throw new Error('offline');
+    });
+    await library.load();
+    await library.refresh(uuid(9));
+    expect(tracks()).toEqual([ref('a')]);
+  });
+});
+
 describe('who may keep a library', () => {
   beforeEach(() => {
     const kept = new Map<string, string>();
@@ -173,6 +305,11 @@ describe('who may keep a library', () => {
     { type: 'playlist.add', id, items: [{ id: uuid(2), ref: ref('a'), position: 'V' }] },
     { type: 'playlist.remove', id, itemIds: [uuid(2)] },
     { type: 'playlist.move', id, itemId: uuid(2), position: 'W' },
+    { type: 'playlist.open', id, open: true },
+    { type: 'playlist.invite', id, key: KEY },
+    { type: 'playlist.dismiss', id, personId: uuid(3), key: KEY },
+    { type: 'playlist.join', id, key: KEY },
+    { type: 'playlist.leave', id },
     { type: 'listened', ref: ref('a'), seconds: 40 },
     { type: 'history.clear' },
     { type: 'taste', genres: ['jazz'], moods: [] },
@@ -198,6 +335,29 @@ describe('who may keep a library', () => {
     expect((await deviceHome('ann').load()).saved).toHaveLength(1);
     expect((await deviceHome('ben').load()).saved).toHaveLength(0);
     expect((await guestHome.load()).saved).toHaveLength(0);
+  });
+
+  it('still reads a library kept before sharing and smart playlists', async () => {
+    const at = AT;
+    const items = [{ id: uuid(1), ref: ref('a'), position: 'V', at }];
+    const old = {
+      saved: [],
+      playlists: [
+        { id: uuid(9), title: 'Old', description: '', createdAt: at, updatedAt: at, items },
+      ],
+      recent: [{ ref: ref('a'), at }],
+      taste: { genres: [], moods: [], onboardedAt: null },
+    };
+    localStorage.setItem('gatefold.library.ann', JSON.stringify(old));
+    const { playlists, recent } = await deviceHome('ann').load();
+    expect(playlists[0]).toMatchObject({ title: 'Old', rules: null, sharing: UNSHARED });
+    expect(recent[0]!.times).toBe(1);
+  });
+
+  it('will not pretend to share from a single browser', async () => {
+    await expect(
+      deviceHome('ann').apply({ type: 'playlist.open', id, open: true }),
+    ).rejects.toThrow('database');
   });
 
   it('hands over what was saved before accounts were needed, once', () => {

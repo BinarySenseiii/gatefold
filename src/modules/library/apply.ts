@@ -1,9 +1,12 @@
-import type { LibraryChange, Playlist, Snapshot } from './types';
-
-const RECENT_LIMIT = 60;
-
-const byPosition = (a: { position: string }, b: { position: string }) =>
-  a.position < b.position ? -1 : a.position > b.position ? 1 : 0;
+import { byPosition } from './position';
+import {
+  RECENT_LIMIT,
+  UNSHARED,
+  type LibraryChange,
+  type Playlist,
+  type Sharing,
+  type Snapshot,
+} from './types';
 
 function editPlaylist(
   snapshot: Snapshot,
@@ -18,6 +21,19 @@ function editPlaylist(
     ),
   };
 }
+
+const editSharing = (
+  snapshot: Snapshot,
+  id: string,
+  at: string,
+  edit: (sharing: Sharing) => Partial<Sharing>,
+) =>
+  editPlaylist(snapshot, id, at, ({ sharing }) => ({ sharing: { ...sharing, ...edit(sharing) } }));
+
+const without = (snapshot: Snapshot, id: string) => ({
+  ...snapshot,
+  playlists: snapshot.playlists.filter((playlist) => playlist.id !== id),
+});
 
 /** What the library looks like after a change. Applying a change twice is safe. */
 export function applyChange(snapshot: Snapshot, change: LibraryChange, at: string): Snapshot {
@@ -36,32 +52,46 @@ export function applyChange(snapshot: Snapshot, change: LibraryChange, at: strin
       };
     case 'playlist.create': {
       if (snapshot.playlists.some((playlist) => playlist.id === change.id)) return snapshot;
-      const { id, title, description } = change;
-      const items = change.items.map((item) => ({ ...item, at })).sort(byPosition);
-      return {
-        ...snapshot,
-        playlists: [
-          { id, title, description, items, createdAt: at, updatedAt: at },
-          ...snapshot.playlists,
-        ],
+      const { id, title, description, rules = null } = change;
+      const made: Playlist = {
+        id,
+        title,
+        description,
+        rules,
+        items: change.items.map((item) => ({ ...item, at, by: null })).sort(byPosition),
+        sharing: UNSHARED,
+        createdAt: at,
+        updatedAt: at,
       };
+      return { ...snapshot, playlists: [made, ...snapshot.playlists] };
     }
     case 'playlist.edit':
-      return editPlaylist(snapshot, change.id, at, () => ({
+      return editPlaylist(snapshot, change.id, at, ({ rules }) => ({
         title: change.title,
         description: change.description,
+        rules: rules && (change.rules ?? rules),
       }));
     case 'playlist.delete':
-      return {
-        ...snapshot,
-        playlists: snapshot.playlists.filter((playlist) => playlist.id !== change.id),
-      };
+    case 'playlist.leave':
+      return without(snapshot, change.id);
+    case 'playlist.open':
+      return editSharing(snapshot, change.id, at, () => ({ open: change.open }));
+    case 'playlist.invite':
+      return editSharing(snapshot, change.id, at, () => ({ key: change.key }));
+    case 'playlist.dismiss':
+      return editSharing(snapshot, change.id, at, ({ key, editors }) => ({
+        key: key && change.key,
+        editors: editors.filter((editor) => editor.id !== change.personId),
+      }));
+    case 'playlist.join':
+      // Only the server knows what is in it. The library reads it once the join is kept.
+      return snapshot;
     case 'playlist.add':
       return editPlaylist(snapshot, change.id, at, ({ items }) => {
         const known = new Set(items.map((item) => item.id));
         const added = change.items
           .filter((item) => !known.has(item.id))
-          .map((item) => ({ ...item, at }));
+          .map((item) => ({ ...item, at, by: null }));
         return { items: [...items, ...added].sort(byPosition) };
       });
     case 'playlist.remove': {
@@ -78,14 +108,16 @@ export function applyChange(snapshot: Snapshot, change: LibraryChange, at: strin
           )
           .sort(byPosition),
       }));
-    case 'listened':
+    case 'listened': {
+      const before = snapshot.recent.find((item) => item.ref === change.ref)?.times ?? 0;
       return {
         ...snapshot,
         recent: [
-          { ref: change.ref, at },
+          { ref: change.ref, at, times: before + 1 },
           ...snapshot.recent.filter((item) => item.ref !== change.ref),
         ].slice(0, RECENT_LIMIT),
       };
+    }
     case 'history.clear':
       return { ...snapshot, recent: [] };
     case 'taste':
@@ -106,7 +138,9 @@ export function applyChange(snapshot: Snapshot, change: LibraryChange, at: strin
         ),
         playlists: [
           ...snapshot.playlists,
-          ...incoming.playlists.filter((item) => !playlists.has(item.id)),
+          ...incoming.playlists
+            .filter((item) => !playlists.has(item.id))
+            .map((item) => ({ ...item, sharing: UNSHARED })),
         ],
         recent: [...snapshot.recent, ...incoming.recent.filter((item) => !recent.has(item.ref))]
           .sort(newest)

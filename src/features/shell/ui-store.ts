@@ -13,6 +13,8 @@ type UiState = {
   picked: Pick<AlbumSummary, 'ref' | 'title' | 'artist' | 'artwork'> | null;
   /** Tracks waiting for a playlist name. */
   naming: { refs: string[] } | null;
+  /** The smart playlist being made, or changed when it has an id. */
+  smart: { id?: string } | null;
 };
 
 export const useUi = create<UiState>(() => ({
@@ -22,6 +24,7 @@ export const useUi = create<UiState>(() => ({
   light: null,
   picked: null,
   naming: null,
+  smart: null,
 }));
 
 export const setUi = useUi.setState;

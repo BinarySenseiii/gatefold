@@ -29,7 +29,7 @@ Copy `.env.example` to `.env.local` and fill in what you want:
 | `DATABASE_URL`, `DIRECT_URL`                                       | Libraries that follow the account. Without them, each account's library stays in the browser |
 | `NEXT_PUBLIC_AUTH_GOOGLE=1`                                        | The Google button, once you have added Google credentials in Supabase                        |
 
-Both database addresses are in the Supabase dashboard under **Connect**, then **ORMs**, then **Prisma**. For a new database, run `npm run db:deploy` once.
+Both database addresses are in the Supabase dashboard under **Connect**, then **ORMs**, then **Prisma**. Paste them in as they are, then run `npm run db:connect`: it asks for the database password, checks it, and fills it in for you. Run `npm run db:deploy` for a new database, and again whenever an update adds a migration.
 
 In Supabase, under **Authentication**, then **URL Configuration**, add `http://localhost:3000/**` and your live address to the redirect list. Before opening sign-up to the public, connect your own mail service there too, because the built-in one is only meant for testing.
 
@@ -38,6 +38,8 @@ In Supabase, under **Authentication**, then **URL Configuration**, add `http://l
 - **Playback:** one engine that survives page changes, near-gapless changeovers, crossfade, seven-band equalizer, bass boost, levelling, speed, shuffle, repeat, media keys, and the same second after a reload
 - **Finding music:** trending, 12 genres, 11 moods, search with filters, artist pages, albums, radio from any track
 - **Library:** likes, albums, artists, playlists with drag and keyboard reordering, history, JSON export
+- **Together:** share a playlist by link, or invite people to build one with you. Each track shows who added it
+- **For you:** smart playlists that fill themselves from rules you write as a sentence, and a daily mix that says why each track is in it
 - **Accounts:** listening is open to everyone, and saving asks you to sign in without leaving the page or stopping the music. Email sign-up, reset, deletion
 - **Everywhere:** keyboard shortcuts, Ctrl or ⌘ + K, phone layout, reduced motion, and a front page that works without WebGL
 

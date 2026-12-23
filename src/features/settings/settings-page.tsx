@@ -1,10 +1,12 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { toast } from 'sonner';
 import { deleteAccount, signOut, type FormState } from '@/modules/auth/actions';
+import { forgetMix } from '@/modules/mix';
 import { EQ_BANDS, EQ_LIMIT, EQ_PRESETS } from '@/modules/playback';
 import { getPlayback, usePlayback } from '@/modules/playback/react';
 import { Button, buttonStyle } from '@/ui/button';
@@ -217,6 +219,15 @@ function Taste() {
 function LibraryData() {
   const snapshot = useLibrary((state) => state.snapshot);
   const { change } = useLibraryActions();
+  const { listener } = useListener();
+  const queries = useQueryClient();
+
+  async function clearHistory() {
+    if (!(await change({ type: 'history.clear' }))) return;
+    if (listener) forgetMix(listener.id);
+    queries.removeQueries({ queryKey: ['mix'] });
+    toast('History cleared');
+  }
 
   function exportLibrary() {
     const url = URL.createObjectURL(
@@ -238,14 +249,11 @@ function LibraryData() {
           Export library
         </Button>
       </SettingRow>
-      <SettingRow title="Listening history" note="Used for Played recently, and nothing else.">
-        <Button
-          tone="line"
-          disabled={!snapshot.recent.length}
-          onClick={() =>
-            void change({ type: 'history.clear' }).then((kept) => kept && toast('History cleared'))
-          }
-        >
+      <SettingRow
+        title="Listening history"
+        note="Used for Played recently, your smart playlists and your daily mix. Nobody else sees it."
+      >
+        <Button tone="line" disabled={!snapshot.recent.length} onClick={() => void clearHistory()}>
           Clear history
         </Button>
       </SettingRow>

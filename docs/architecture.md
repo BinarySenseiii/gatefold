@@ -1,6 +1,6 @@
 # Architecture
 
-Gatefold is three deep modules with screens on top. Each hides a lot behind a small interface, and screens never reach past it. ESLint blocks the shortcuts.
+Gatefold is three deep modules, and a small one that joins two of them, with screens on top. Each hides a lot behind a small interface, and screens never reach past it. ESLint blocks the shortcuts.
 
 ## Catalogue
 
@@ -41,6 +41,7 @@ The clock is a separate store from the rest of the state, so four updates a seco
 ```ts
 interface LibraryHome {
   load(): Promise<Snapshot>;
+  playlist(id: string): Promise<Playlist | null>;
   apply(change: LibraryChange): Promise<void>;
 }
 ```
@@ -49,7 +50,36 @@ Every edit is one `LibraryChange`. The same validated value drives the instant u
 
 **The seam:** `LibraryHome`. `accountHome` uses the server. `deviceHome` uses the browser, one library per account, for a copy with no database. `guestHome` is the third, for people who are not signed in: it is always empty and refuses every change.
 
-**Playlist order is a sortable text key** (`position.ts`). A key can always be made between two others, so moving a track writes one row, and two people reordering a shared list later on will not overwrite each other. The Postgres column uses the `C` collation so both sides sort the same way.
+**Playlist order is a sortable text key** (`position.ts`). A key can always be made between two others, so moving a track writes one row, and two people reordering a shared list do not overwrite each other. Two people adding at the same moment can get the same key. The item id then decides the order, and `drop` spreads the keys out if someone moves a track in between. The Postgres column uses the `C` collation so both sides sort the same way.
+
+### Sharing
+
+A playlist is private until its owner says otherwise, in one of two ways:
+
+| Turned on                       | Who gets in                       | What they can do                 |
+| ------------------------------- | --------------------------------- | -------------------------------- |
+| Anyone with the link can listen | Whoever has the address, or guest | Play it, and keep their own copy |
+| Invite people to edit           | Signed-in people with the key     | Add, remove and reorder tracks   |
+
+- The key is 24 random bytes. Only the owner is ever sent it, and letting an editor go replaces it, so an old link cannot be used to come back.
+- Opening an invite changes nothing. Joining takes a press.
+- `present` in `library/server.ts` decides what each viewer is told. Someone who is only listening sees the owner's name, not who the editors are or who added what.
+- Every change holds the playlist's row until it is done, so people editing at once take turns.
+- `Library.refresh` reads one playlist again. It waits behind changes already made here, so a slow answer never undoes them on screen.
+
+### Smart playlists
+
+A smart playlist stores rules, never tracks. `smartRefs` answers what the library alone can tell, and `smartTracks` checks genre and length against the catalogue. They run in the browser, so a like or a play shows up at once. They cannot be shared, because that would show what someone listens to. Saving one as a normal playlist is how to pass it on.
+
+## Daily mix
+
+`src/modules/mix`
+
+```ts
+dailyMix(listenerId, snapshot, catalog, now): Promise<{ track; because }[]>
+```
+
+It picks up to five tracks the listener likes or plays most, with recent ones counting for more, and asks each one's provider for similar music. It takes from those answers in turn, with at most two tracks by any artist and nothing already liked or heard in the last two weeks. Every pick carries the track it was chosen for, and the screen says so. A mix is kept for the day as references in the browser, so it does not change while someone listens to it.
 
 ## Accounts and data safety
 

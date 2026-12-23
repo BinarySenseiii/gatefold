@@ -1,12 +1,22 @@
 'use client';
 
-import { Copy, GripVertical, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import {
+  Copy,
+  GripVertical,
+  Link2,
+  LogOut,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+  UserRoundPlus,
+} from 'lucide-react';
 import { Reorder, useDragControls } from 'motion/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { between, type Playlist } from '@/modules/library';
+import type { Track } from '@/modules/catalog';
+import { drop, type Playlist } from '@/modules/library';
 import { getPlayback } from '@/modules/playback/react';
 import { BlankRows } from '@/ui/blank';
 import { Button, buttonStyle } from '@/ui/button';
@@ -22,25 +32,35 @@ import { useLibrary, useLibraryActions, useListener } from '../library/library-p
 import { GatefoldFrame } from '../music/gatefold';
 import { PlayAll, ShuffleAll } from '../music/play-buttons';
 import { TrackRow } from '../music/track-list';
+import { copyLink } from '../music/track-menu';
 import { Mosaic } from './mosaic';
+import { ShareDialog } from './share-dialog';
+import { SmartPage } from './smart-page';
 
 type Item = Playlist['items'][number];
 
-export function PlaylistPage({ id }: { id: string }) {
+/**
+ * `shared` is what the server found for someone who only has the address. A
+ * playlist in the listener's own library wins, because that one is live.
+ */
+export function PlaylistPage({ id, shared }: { id: string; shared: Playlist | null }) {
   const { listener } = useListener();
   const status = useLibrary((state) => state.status);
-  const playlist = useLibrary((state) =>
+  const mine = useLibrary((state) =>
     state.snapshot.playlists.find((candidate) => candidate.id === id),
   );
+  if (mine?.rules) return <SmartPage playlist={mine} rules={mine.rules} />;
+  if (mine) return <Open playlist={mine} />;
+  if (shared?.sharing.role === 'listener') return <Open playlist={shared} />;
   if (!listener)
     return (
       <div className="gutter">
         <SignInPanel title="Sign in to open your playlists" reason="library">
-          Playlists are private to the account that made them.
+          This one is private, or it does not exist. Playlists stay with the account that made them
+          unless their owner shares them.
         </SignInPanel>
       </div>
     );
-  if (playlist) return <Open playlist={playlist} />;
   if (status === 'loading')
     return (
       <div className="gutter pt-10">
@@ -57,18 +77,62 @@ export function PlaylistPage({ id }: { id: string }) {
           </Link>
         }
       >
-        It may have been deleted, or it belongs to another account.
+        It may have been deleted, or its owner has not shared it with you.
       </Empty>
     </div>
   );
 }
 
+const CATCH_UP = 6000;
+
+/** Reads the playlist again every few seconds while it is on screen and others can edit it. */
+function useOthersEdits(id: string, together: boolean) {
+  const { refresh } = useLibraryActions();
+  useEffect(() => {
+    if (!together) return;
+    const read = () => {
+      if (document.visibilityState === 'visible') void refresh(id);
+    };
+    read();
+    const timer = setInterval(read, CATCH_UP);
+    document.addEventListener('visibilitychange', read);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', read);
+    };
+  }, [id, together, refresh]);
+}
+
+function byline({ role, owner, editors }: Playlist['sharing'], me: string | undefined) {
+  const names = [owner, ...editors]
+    .filter((one) => one !== null)
+    .map((one) => (one.id === me ? 'you' : one.name));
+  if (role === 'listener') return names[0] && `By ${names[0]}`;
+  if (names.length < 2) return undefined;
+  const shown = names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} others`] : names;
+  return `By ${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}`;
+}
+
 function Open({ playlist }: { playlist: Playlist }) {
   const router = useRouter();
-  const { change, createPlaylist } = useLibraryActions();
-  const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null);
+  const { listener } = useListener();
+  const { change, withAccount } = useLibraryActions();
+  const [dialog, setDialog] = useState<'edit' | 'delete' | 'share' | 'leave' | null>(null);
   const [dragged, setDragged] = useState<Item[] | null>(null);
   const items = dragged ?? playlist.items;
+  const { sharing } = playlist;
+  const { role, owner, editors, open } = sharing;
+  const together = role === 'editor' || (role === 'owner' && (editors.length > 0 || !!sharing.key));
+  useOthersEdits(playlist.id, together);
+  const people = new Map([...(owner ? [owner] : []), ...editors].map((one) => [one.id, one.name]));
+  const addedBy = ({ by }: Item) =>
+    !by || !(role === 'editor' || editors.length)
+      ? undefined
+      : by === listener?.id
+        ? 'added by you'
+        : people.has(by)
+          ? `added by ${people.get(by)}`
+          : undefined;
   const { data, isError, refetch } = useTracks(
     [...new Set(playlist.items.map((item) => item.ref))].sort(),
   );
@@ -77,12 +141,30 @@ function Open({ playlist }: { playlist: Playlist }) {
   const tracks = rows.map((row) => row.track).filter((track) => track !== undefined);
   const missing = data ? playlist.items.length - tracks.length : 0;
   const source = { label: playlist.title, key: `playlist:${playlist.id}` };
+  const path = `/playlist/${playlist.id}`;
+  const play = (track: Track) => getPlayback().play(tracks, { at: tracks.indexOf(track), source });
 
   function place(order: Item[], itemId: string) {
     const at = order.findIndex((item) => item.id === itemId);
-    const position = between(order[at - 1]?.position ?? null, order[at + 1]?.position ?? null);
-    void change({ type: 'playlist.move', id: playlist.id, itemId, position });
+    for (const { id, position } of drop(order, at))
+      void change({ type: 'playlist.move', id: playlist.id, itemId: id, position });
   }
+
+  const remove = (itemId: string) =>
+    void change({ type: 'playlist.remove', id: playlist.id, itemIds: [itemId] });
+
+  /** Works for a guest too, who signs in on the way. */
+  const copy = () =>
+    withAccount('copy', (actions) => {
+      const made = actions.createPlaylist(
+        role === 'owner' ? `${playlist.title} copy`.slice(0, 100) : playlist.title,
+        playlist.items.map((item) => item.ref),
+        playlist.description,
+      );
+      if (!made) return;
+      router.push(`/playlist/${made}`);
+      toast(role === 'owner' ? 'Playlist duplicated' : 'A copy is in your playlists');
+    });
 
   function shift(itemId: string, by: 1 | -1) {
     const order = [...playlist.items];
@@ -100,14 +182,62 @@ function Open({ playlist }: { playlist: Playlist }) {
           cover={<Mosaic refs={playlist.items.map((item) => item.ref)} title={playlist.title} />}
         >
           <div className="flex h-full flex-col justify-between gap-8 p-6 sm:p-9">
+            {role === 'listener' ? (
+              <IconButton
+                label="Copy link"
+                className="absolute! top-5 right-4 sm:top-7 sm:right-6"
+                onClick={() => void copyLink(path)}
+              >
+                <Link2 className="size-5" />
+              </IconButton>
+            ) : (
+              <Dropdown
+                trigger={
+                  <IconButton
+                    label="More for this playlist"
+                    tip={false}
+                    className="absolute! top-5 right-4 sm:top-7 sm:right-6"
+                  >
+                    <MoreHorizontal className="size-5" />
+                  </IconButton>
+                }
+              >
+                {role === 'owner' && (
+                  <MenuItem icon={<Pencil />} onSelect={() => setDialog('edit')}>
+                    Edit details
+                  </MenuItem>
+                )}
+                <MenuItem icon={<Copy />} onSelect={copy}>
+                  {role === 'owner' ? 'Duplicate' : 'Save a copy'}
+                </MenuItem>
+                {open && (
+                  <MenuItem icon={<Link2 />} onSelect={() => void copyLink(path)}>
+                    Copy link
+                  </MenuItem>
+                )}
+                <MenuLine />
+                {role === 'owner' ? (
+                  <MenuItem icon={<Trash2 />} onSelect={() => setDialog('delete')}>
+                    Delete playlist
+                  </MenuItem>
+                ) : (
+                  <MenuItem icon={<LogOut />} onSelect={() => setDialog('leave')}>
+                    Leave playlist
+                  </MenuItem>
+                )}
+              </Dropdown>
+            )}
             <div>
-              <h1 className="line-clamp-4 pb-[0.1em] text-3xl spine wrap-break-word">
+              <h1 className="line-clamp-4 pr-12 pb-[0.1em] text-3xl spine wrap-break-word">
                 {playlist.title}
               </h1>
               {playlist.description && (
                 <p className="mt-4 max-w-md whitespace-pre-line text-dust">
                   {playlist.description}
                 </p>
+              )}
+              {byline(sharing, listener?.id) && (
+                <p className="mt-4 text-lg">{byline(sharing, listener?.id)}</p>
               )}
               <p className="mt-4 flex gap-5 text-dust figures">
                 <span>{count(playlist.items.length, 'track')}</span>
@@ -119,62 +249,58 @@ function Open({ playlist }: { playlist: Playlist }) {
             <div className="flex flex-wrap items-center gap-3">
               <PlayAll tracks={tracks} source={source} size="lg" />
               <ShuffleAll tracks={tracks} source={source} size="lg" />
-              <Dropdown
-                trigger={
-                  <IconButton label="More for this playlist" tip={false} size="lg">
-                    <MoreHorizontal className="size-5" />
-                  </IconButton>
-                }
-                align="start"
-              >
-                <MenuItem icon={<Pencil />} onSelect={() => setDialog('edit')}>
-                  Edit details
-                </MenuItem>
-                <MenuItem
-                  icon={<Copy />}
-                  onSelect={() => {
-                    const copy = createPlaylist(
-                      `${playlist.title} copy`.slice(0, 100),
-                      playlist.items.map((item) => item.ref),
-                      playlist.description,
-                    );
-                    if (!copy) return;
-                    router.push(`/playlist/${copy}`);
-                    toast('Playlist duplicated');
-                  }}
-                >
-                  Duplicate
-                </MenuItem>
-                <MenuLine />
-                <MenuItem icon={<Trash2 />} onSelect={() => setDialog('delete')}>
-                  Delete playlist
-                </MenuItem>
-              </Dropdown>
+              {role === 'owner' && (
+                <Button tone="line" size="lg" className="px-5!" onClick={() => setDialog('share')}>
+                  <UserRoundPlus className="size-4.5" />
+                  Share
+                </Button>
+              )}
+              {role === 'listener' && (
+                <Button tone="line" size="lg" className="px-5!" onClick={copy}>
+                  <Copy className="size-4.5" />
+                  Save a copy
+                </Button>
+              )}
             </div>
           </div>
         </GatefoldFrame>
 
         <div className="mt-10">
           {!playlist.items.length ? (
-            <Empty
-              title="Nothing in here yet"
-              action={
-                <Link href="/search" className={buttonStyle('solid')}>
-                  Search for music
-                </Link>
-              }
-            >
-              Use the menu beside any track, then Add to playlist.
-            </Empty>
+            role === 'listener' ? (
+              <Empty title="Nothing in here yet">Come back once its owner has added some.</Empty>
+            ) : (
+              <Empty
+                title="Nothing in here yet"
+                action={
+                  <Link href="/search" className={buttonStyle('solid')}>
+                    Search for music
+                  </Link>
+                }
+              >
+                Use the menu beside any track, then Add to playlist.
+              </Empty>
+            )
           ) : isError ? (
             <Empty
               title="The catalogue did not answer"
               action={<Button onClick={() => void refetch()}>Try again</Button>}
             >
-              Your playlist is safe. Its titles could not be read just now.
+              The playlist is safe. Its titles could not be read just now.
             </Empty>
           ) : !data ? (
             <BlankRows rows={Math.min(8, playlist.items.length)} />
+          ) : role === 'listener' ? (
+            <ol>
+              {rows.map(
+                ({ item, track }, index) =>
+                  track && (
+                    <li key={item.id}>
+                      <TrackRow track={track} index={index} plays onPlay={() => play(track)} />
+                    </li>
+                  ),
+              )}
+            </ol>
           ) : (
             <Reorder.Group as="ol" axis="y" values={items} onReorder={setDragged}>
               {rows.map(({ item, track }, index) => (
@@ -193,30 +319,16 @@ function Open({ playlist }: { playlist: Playlist }) {
                       track={track}
                       index={index}
                       plays
-                      onPlay={() =>
-                        getPlayback().play(tracks, { at: tracks.indexOf(track), source })
-                      }
+                      note={addedBy(item)}
+                      onPlay={() => play(track)}
                       edits={{
                         up: index > 0 ? () => shift(item.id, -1) : undefined,
                         down: index < items.length - 1 ? () => shift(item.id, 1) : undefined,
-                        remove: () =>
-                          void change({
-                            type: 'playlist.remove',
-                            id: playlist.id,
-                            itemIds: [item.id],
-                          }),
+                        remove: () => remove(item.id),
                       }}
                     />
                   ) : (
-                    <Gone
-                      onRemove={() =>
-                        void change({
-                          type: 'playlist.remove',
-                          id: playlist.id,
-                          itemIds: [item.id],
-                        })
-                      }
-                    />
+                    <Gone onRemove={() => remove(item.id)} />
                   )}
                 </Row>
               ))}
@@ -230,6 +342,11 @@ function Open({ playlist }: { playlist: Playlist }) {
         </div>
       </div>
 
+      <ShareDialog
+        playlist={playlist}
+        open={dialog === 'share'}
+        onOpenChange={(open) => !open && setDialog(null)}
+      />
       <Dialog
         open={dialog === 'edit'}
         onOpenChange={(open) => !open && setDialog(null)}
@@ -237,31 +354,80 @@ function Open({ playlist }: { playlist: Playlist }) {
       >
         <EditForm playlist={playlist} onDone={() => setDialog(null)} />
       </Dialog>
-      <Dialog
+      <DeleteDialog
+        playlist={playlist}
         open={dialog === 'delete'}
         onOpenChange={(open) => !open && setDialog(null)}
-        title={`Delete ${playlist.title}?`}
-        description="The playlist goes for good. The tracks in it stay wherever else you saved them."
+      />
+      <Dialog
+        open={dialog === 'leave'}
+        onOpenChange={(open) => !open && setDialog(null)}
+        title={`Leave ${playlist.title}?`}
+        description="What you added stays in it. To edit it again you would need a new invite."
       >
         <div className="flex justify-end gap-3">
           <Button tone="quiet" onClick={() => setDialog(null)}>
-            Keep it
+            Stay
           </Button>
           <Button
             tone="danger"
             onClick={() => {
               setDialog(null);
               router.replace('/library?tab=playlists');
-              void change({ type: 'playlist.delete', id: playlist.id }).then(
-                (kept) => kept && toast(`Deleted ${playlist.title}`),
+              void change({ type: 'playlist.leave', id: playlist.id }).then(
+                (kept) => kept && toast(`Left ${playlist.title}`),
               );
             }}
           >
-            Delete playlist
+            Leave playlist
           </Button>
         </div>
       </Dialog>
     </article>
+  );
+}
+
+export function DeleteDialog({
+  playlist,
+  open,
+  onOpenChange,
+}: {
+  playlist: Playlist;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const router = useRouter();
+  const { change } = useLibraryActions();
+  const others = playlist.sharing.editors.length;
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Delete ${playlist.title}?`}
+      description={
+        others
+          ? `It goes for good, for you and for the ${count(others, 'other person', 'other people')} who can edit it.`
+          : 'The playlist goes for good. The tracks in it stay wherever else you saved them.'
+      }
+    >
+      <div className="flex justify-end gap-3">
+        <Button tone="quiet" onClick={() => onOpenChange(false)}>
+          Keep it
+        </Button>
+        <Button
+          tone="danger"
+          onClick={() => {
+            onOpenChange(false);
+            router.replace('/library?tab=playlists');
+            void change({ type: 'playlist.delete', id: playlist.id }).then(
+              (kept) => kept && toast(`Deleted ${playlist.title}`),
+            );
+          }}
+        >
+          Delete playlist
+        </Button>
+      </div>
+    </Dialog>
   );
 }
 

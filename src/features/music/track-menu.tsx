@@ -68,7 +68,7 @@ export function TrackMenuItems({
 }) {
   const router = useRouter();
   const liked = useSaved('track', track.ref);
-  const playlists = useLibrary((state) => state.snapshot.playlists);
+  const playlists = useLibrary((state) => state.snapshot.playlists).filter((one) => !one.rules);
   const { toggleSaved, addToPlaylist, newPlaylist } = useLibraryActions();
   const item = { kit };
 

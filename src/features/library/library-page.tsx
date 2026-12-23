@@ -2,14 +2,14 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { clsx } from 'clsx';
-import { LayoutGrid, LibraryBig, Plus, Search } from 'lucide-react';
+import { LayoutGrid, LibraryBig, ListFilter, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Tabs } from 'radix-ui';
 import { useState, type ReactNode } from 'react';
 import type { Ref } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
-import type { SavedKind } from '@/modules/library';
+import type { Playlist, SavedKind, SmartRules } from '@/modules/library';
 import { BlankRows, BlankSleeves } from '@/ui/blank';
 import { Button, buttonStyle } from '@/ui/button';
 import { Empty } from '@/ui/empty';
@@ -21,6 +21,7 @@ import { SleeveGrid } from '../music/sleeve';
 import { Spines } from '../music/spines';
 import { TrackList } from '../music/track-list';
 import { Mosaic } from '../playlist/mosaic';
+import { useSmartTracks } from '../playlist/smart';
 import { SignInPanel } from '../auth/sign-in-panel';
 import { useLibrary, useLibraryActions, useListener } from './library-provider';
 
@@ -323,17 +324,24 @@ function Playlists({ filter }: { filter: string }) {
   const playlists = useLibrary((state) => state.snapshot.playlists).filter((playlist) =>
     has(filter, playlist.title),
   );
-  const { newPlaylist } = useLibraryActions();
+  const { newPlaylist, newSmartPlaylist } = useLibraryActions();
   const make = (
-    <Button onClick={() => newPlaylist()}>
-      <Plus className="size-4" />
-      New playlist
-    </Button>
+    <div className="flex flex-wrap gap-3">
+      <Button onClick={() => newPlaylist()}>
+        <Plus className="size-4" />
+        New playlist
+      </Button>
+      <Button tone="line" onClick={newSmartPlaylist}>
+        <ListFilter className="size-4" />
+        New smart playlist
+      </Button>
+    </div>
   );
   if (!playlists.length && !filter)
     return (
       <Empty title="No playlists yet" action={make}>
-        Make one, then add to it from the menu beside any track.
+        Make one, then add to it from the menu beside any track. A smart one fills itself from rules
+        you choose.
       </Empty>
     );
   return (
@@ -343,17 +351,19 @@ function Playlists({ filter }: { filter: string }) {
         {playlists.map((playlist) => (
           <li key={playlist.id} className="min-w-0">
             <Link href={`/playlist/${playlist.id}`} className="group block">
-              <Mosaic
-                refs={playlist.items.map((item) => item.ref)}
-                title={playlist.title}
-                className="transition-opacity group-hover:opacity-85"
-              />
+              {playlist.rules ? (
+                <SmartCover playlist={playlist} rules={playlist.rules} />
+              ) : (
+                <Mosaic
+                  refs={playlist.items.map((item) => item.ref)}
+                  title={playlist.title}
+                  className="transition-opacity group-hover:opacity-85"
+                />
+              )}
               <span className="mt-3.5 block truncate text-lg spine group-hover:text-ivory">
                 {playlist.title}
               </span>
-              <span className="block text-sm text-dust figures">
-                {count(playlist.items.length, 'track')}
-              </span>
+              <span className="block truncate text-sm text-dust figures">{below(playlist)}</span>
             </Link>
           </li>
         ))}
@@ -362,8 +372,31 @@ function Playlists({ filter }: { filter: string }) {
   );
 }
 
+function below({ rules, items, sharing }: Playlist): string {
+  if (rules) return 'Smart playlist';
+  const tracks = count(items.length, 'track');
+  if (sharing.role === 'editor' && sharing.owner) return `${tracks}, with ${sharing.owner.name}`;
+  if (!sharing.editors.length) return tracks;
+  return `${tracks}, ${count(sharing.editors.length + 1, 'person', 'people')}`;
+}
+
+function SmartCover({ playlist, rules }: { playlist: Playlist; rules: SmartRules }) {
+  const { tracks } = useSmartTracks(rules);
+  return (
+    <Mosaic
+      refs={tracks.map((track) => track.ref)}
+      title={playlist.title}
+      className="transition-opacity group-hover:opacity-85"
+    />
+  );
+}
+
+const HISTORY_SHOWN = 100;
+
 function History({ filter }: { filter: string }) {
-  const refs = useLibrary((state) => state.snapshot.recent).map((item) => item.ref);
+  const refs = useLibrary((state) => state.snapshot.recent)
+    .slice(0, HISTORY_SHOWN)
+    .map((item) => item.ref);
   const { data, isError, refetch } = useTracks(refs);
   if (!refs.length)
     return (

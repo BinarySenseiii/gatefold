@@ -1,9 +1,20 @@
 'use client';
 
 import { clsx } from 'clsx';
-import { Compass, House, Library, Plus, Search, Settings, UserRound } from 'lucide-react';
+import {
+  Compass,
+  House,
+  Library,
+  ListFilter,
+  Plus,
+  Search,
+  Settings,
+  UserRound,
+  UsersRound,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import type { Playlist } from '@/modules/library';
 import { IconButton } from '@/ui/icon-button';
 import { Logo } from '@/ui/logo';
 import { Levels } from '../music/levels';
@@ -71,8 +82,7 @@ export function Rail() {
         {playlists.map((playlist) => (
           <PlaylistLink
             key={playlist.id}
-            id={playlist.id}
-            title={playlist.title}
+            playlist={playlist}
             here={path === `/playlist/${playlist.id}`}
           />
         ))}
@@ -101,7 +111,10 @@ export function Rail() {
   );
 }
 
-function PlaylistLink({ id, title, here }: { id: string; title: string; here: boolean }) {
+const together = ({ sharing }: Playlist) => sharing.role === 'editor' || sharing.editors.length > 0;
+
+function PlaylistLink({ playlist, here }: { playlist: Playlist; here: boolean }) {
+  const { id, title, rules } = playlist;
   const { active, playing } = useSourcePlaying(`playlist:${id}`);
   return (
     <li>
@@ -114,6 +127,10 @@ function PlaylistLink({ id, title, here }: { id: string; title: string; here: bo
         )}
       >
         <span className={clsx('truncate', active && 'text-ivory')}>{title}</span>
+        {rules && <ListFilter aria-label="Smart playlist" className="size-3.5 shrink-0" />}
+        {together(playlist) && (
+          <UsersRound aria-label="Made together" className="size-3.5 shrink-0" />
+        )}
         {active && <Levels paused={!playing} className="ml-auto h-3!" />}
       </Link>
     </li>

@@ -24,11 +24,13 @@ type ListProps = {
   plays?: boolean;
   /** Leave the artist off when every row would repeat it. */
   hideArtist?: string;
+  /** Why a track is here, said after the artist. */
+  note?: (track: Track) => string | undefined;
   columns?: boolean;
   className?: string;
 };
 
-export function TrackList({ tracks, source, columns, className, ...row }: ListProps) {
+export function TrackList({ tracks, source, columns, className, note, ...row }: ListProps) {
   return (
     <ol className={clsx(columns && 'lg:columns-2 lg:gap-x-12', className)}>
       {tracks.map((track, index) => (
@@ -36,6 +38,7 @@ export function TrackList({ tracks, source, columns, className, ...row }: ListPr
           <TrackRow
             track={track}
             index={index}
+            note={note?.(track)}
             onPlay={() => getPlayback().play(tracks, { at: index, source })}
             {...row}
           />
@@ -45,7 +48,8 @@ export function TrackList({ tracks, source, columns, className, ...row }: ListPr
   );
 }
 
-type RowProps = Omit<ListProps, 'tracks' | 'source' | 'columns' | 'className'> & {
+type RowProps = Omit<ListProps, 'tracks' | 'source' | 'columns' | 'className' | 'note'> & {
+  note?: string;
   track: Track;
   index: number;
   onPlay: () => void;
@@ -60,6 +64,7 @@ export const TrackRow = memo(function TrackRow({
   art = true,
   plays,
   hideArtist,
+  note,
   edits,
 }: RowProps) {
   const current = useCurrentTrack()?.ref === track.ref;
@@ -144,6 +149,7 @@ export const TrackRow = memo(function TrackRow({
             ) : (
               track.artist.name
             )}
+            {note && `, ${note}`}
           </span>
         )}
       </span>
@@ -159,7 +165,7 @@ export const TrackRow = memo(function TrackRow({
         on={liked}
         onClick={() => void toggleSaved('track', track.ref, track.title)}
         className={clsx(
-          'hidden sm:inline-grid',
+          'max-sm:hidden',
           !liked && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100',
         )}
       >

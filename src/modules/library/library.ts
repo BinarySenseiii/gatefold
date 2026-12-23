@@ -1,6 +1,6 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { applyChange } from './apply';
-import { EMPTY_LIBRARY, type LibraryChange, type Snapshot } from './types';
+import { EMPTY_LIBRARY, type LibraryChange, type Playlist, type Snapshot } from './types';
 
 /** Thrown by a home when there is no signed-in listener to keep the change for. */
 export class SignInNeeded extends Error {}
@@ -8,6 +8,8 @@ export class SignInNeeded extends Error {}
 /** Where a library is kept. A library belongs to an account, so guests have one that keeps nothing. */
 export interface LibraryHome {
   load(): Promise<Snapshot>;
+  /** One playlist as it stands now, or null if this listener can no longer edit it. */
+  playlist(id: string): Promise<Playlist | null>;
   /** Rejects if the change was not kept, with `SignInNeeded` if signing in would fix it. */
   apply(change: LibraryChange): Promise<void>;
 }
@@ -27,6 +29,11 @@ export interface Library {
    * Anything but `kept` means the change has been undone.
    */
   change(change: LibraryChange): Promise<Outcome>;
+  /**
+   * Reads one playlist again, for what other people have done to it. Waits its
+   * turn behind changes already made here, so it never brings back an old state.
+   */
+  refresh(id: string): Promise<void>;
 }
 
 type Pending = { change: LibraryChange; at: string };
@@ -83,6 +90,21 @@ export function createLibrary(
       });
       line = sent;
       return sent;
+    },
+    refresh(id) {
+      const read = line.then(async () => {
+        await opened;
+        const found = await home.playlist(id).catch(() => undefined);
+        if (found === undefined) return;
+        const known = kept.playlists.some((playlist) => playlist.id === id);
+        const playlists = kept.playlists.flatMap((playlist) =>
+          playlist.id === id ? (found ?? []) : playlist,
+        );
+        kept = { ...kept, playlists: !known && found ? [found, ...playlists] : playlists };
+        show();
+      });
+      line = read;
+      return read;
     },
   };
 }

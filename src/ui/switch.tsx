@@ -1,5 +1,6 @@
 'use client';
 
+import { clsx } from 'clsx';
 import { Switch as Radix } from 'radix-ui';
 import { useId, type ReactNode } from 'react';
 
@@ -8,14 +9,21 @@ export function SettingRow({
   note,
   children,
   htmlFor,
+  joined,
 }: {
   title: string;
   note?: string;
   children: ReactNode;
   htmlFor?: string;
+  joined?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b border-crease py-5">
+    <div
+      className={clsx(
+        'flex items-center justify-between gap-x-8 gap-y-3 border-crease py-5',
+        joined ? 'border-t' : 'flex-wrap border-b',
+      )}
+    >
       <div className="max-w-md min-w-0">
         <label htmlFor={htmlFor} className="font-medium">
           {title}
@@ -32,15 +40,18 @@ export function SwitchRow({
   note,
   on,
   onChange,
+  joined,
 }: {
   title: string;
   note?: string;
   on: boolean;
   onChange: (on: boolean) => void;
+  /** Keeps the switch beside its words, and what follows part of the same block. */
+  joined?: boolean;
 }) {
   const id = useId();
   return (
-    <SettingRow title={title} note={note} htmlFor={id}>
+    <SettingRow title={title} note={note} htmlFor={id} joined={joined}>
       <Radix.Root
         id={id}
         checked={on}

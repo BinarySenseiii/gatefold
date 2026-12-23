@@ -14,6 +14,7 @@ import {
   type LibraryState,
   type Playlist,
   type SavedKind,
+  type SmartRules,
 } from '@/modules/library';
 import { onListened } from '@/modules/playback/react';
 import { toast } from 'sonner';
@@ -81,7 +82,108 @@ const verbs: Record<SavedKind, { saved: string; removed: string }> = {
 
 const NOT_KEPT = 'That was not saved. Check your connection and try again.';
 
-export type LibraryActions = ReturnType<typeof useLibraryActions>;
+export type LibraryActions = ReturnType<typeof actionsFor>;
+
+/** 24 random bytes, written so they fit in an address. */
+const newKey = () =>
+  btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24))))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_');
+
+/** True when it is fine to go on. Otherwise sign-in has been opened. */
+function allowed(signedIn: boolean, reason: Reason, resume?: (actions: LibraryActions) => void) {
+  if (!signedIn) askToSignIn({ reason, resume });
+  return signedIn;
+}
+
+function actionsFor(library: Library, signedIn: boolean) {
+  const change = async (value: Parameters<Library['change']>[0]) => {
+    if (!allowed(signedIn, 'change')) return false;
+    const outcome = await library.change(value);
+    if (outcome === 'failed') toast.error(NOT_KEPT);
+    if (outcome === 'signed-out') askToSignIn({ reason: 'expired' });
+    return outcome === 'kept';
+  };
+  const find = (id: string) =>
+    library.state.getState().snapshot.playlists.find((playlist) => playlist.id === id);
+  const newItems = (refs: Ref[], after: string | null) => {
+    const positions = positionsAfter(after, refs.length);
+    return refs.map((ref, index) => ({
+      id: crypto.randomUUID(),
+      ref,
+      position: positions[index] ?? 'V',
+    }));
+  };
+
+  return {
+    change,
+    /** Opens the naming dialog, with any tracks that should go into the new playlist. */
+    newPlaylist(refs: Ref[] = []): void {
+      if (allowed(signedIn, 'playlist', (actions) => actions.newPlaylist(refs)))
+        setUi({ naming: { refs } });
+    },
+    newSmartPlaylist(): void {
+      if (allowed(signedIn, 'playlist', (actions) => actions.newSmartPlaylist()))
+        setUi({ smart: {} });
+    },
+    async toggleSaved(kind: SavedKind, ref: Ref, name: string) {
+      // Signing in may reveal it was saved already, and then it should stay saved.
+      const finish = (actions: LibraryActions) => void actions.keep(kind, ref, name);
+      if (!allowed(signedIn, kind, finish)) return false;
+      const saved = library.state
+        .getState()
+        .snapshot.saved.some((item) => item.kind === kind && item.ref === ref);
+      const kept = change({ type: saved ? 'unsave' : 'save', kind, ref });
+      toast(
+        kind === 'artist'
+          ? `${saved ? verbs.artist.removed : verbs.artist.saved} ${name}`
+          : saved
+            ? verbs[kind].removed
+            : verbs[kind].saved,
+      );
+      return kept;
+    },
+    async keep(kind: SavedKind, ref: Ref, name: string) {
+      toast(kind === 'artist' ? `${verbs.artist.saved} ${name}` : verbs[kind].saved);
+      return change({ type: 'save', kind, ref });
+    },
+    /** The new playlist's id, or null for a guest. */
+    createPlaylist(
+      title: string,
+      refs: Ref[] = [],
+      description = '',
+      rules?: SmartRules,
+    ): string | null {
+      if (!allowed(signedIn, 'playlist')) return null;
+      const id = crypto.randomUUID();
+      void change({
+        type: 'playlist.create',
+        id,
+        title,
+        description,
+        items: newItems(refs, null),
+        rules,
+      });
+      return id;
+    },
+    addToPlaylist(playlist: Playlist, refs: Ref[]) {
+      if (!allowed(signedIn, 'playlist')) return;
+      const last = find(playlist.id)?.items.at(-1)?.position ?? null;
+      void change({ type: 'playlist.add', id: playlist.id, items: newItems(refs, last) });
+      toast(`Added to ${playlist.title}`);
+    },
+    /** Turns invites on, or replaces the link so the old one stops working. */
+    invite: (id: string) => change({ type: 'playlist.invite', id, key: newKey() }),
+    dismiss: (id: string, personId: string) =>
+      change({ type: 'playlist.dismiss', id, personId, key: newKey() }),
+    async join(id: string, key: string) {
+      const joined = await change({ type: 'playlist.join', id, key });
+      if (joined) await library.refresh(id);
+      return joined;
+    },
+    refresh: (id: string) => library.refresh(id),
+  };
+}
 
 /**
  * Library edits with their messages. Every edit shows at once and undoes itself if it fails.
@@ -91,79 +193,12 @@ export function useLibraryActions() {
   const { library, listener } = useValue();
   const signedIn = listener !== null;
   return useMemo(() => {
-    /** True when it is fine to go on. Otherwise sign-in has been opened. */
-    const allowed = (reason: Reason, resume?: (actions: LibraryActions) => void) => {
-      if (!signedIn) askToSignIn({ reason, resume });
-      return signedIn;
-    };
-    const change = async (value: Parameters<Library['change']>[0]) => {
-      if (!allowed('change')) return false;
-      const outcome = await library.change(value);
-      if (outcome === 'failed') toast.error(NOT_KEPT);
-      if (outcome === 'signed-out') askToSignIn({ reason: 'expired' });
-      return outcome === 'kept';
-    };
-    const find = (id: string) =>
-      library.state.getState().snapshot.playlists.find((playlist) => playlist.id === id);
-    const newItems = (refs: Ref[], after: string | null) => {
-      const positions = positionsAfter(after, refs.length);
-      return refs.map((ref, index) => ({
-        id: crypto.randomUUID(),
-        ref,
-        position: positions[index] ?? 'V',
-      }));
-    };
-
+    const actions = actionsFor(library, signedIn);
     return {
-      change,
-      /** Opens the naming dialog, with any tracks that should go into the new playlist. */
-      newPlaylist(refs: Ref[] = []) {
-        if (allowed('playlist', (actions) => actions.newPlaylist(refs)))
-          setUi({ naming: { refs } });
-      },
-      /** Runs `go` for a listener. A guest signs in first, then it runs. */
-      withAccount(reason: Reason, go: () => void) {
-        if (allowed(reason, go)) go();
-      },
-      async toggleSaved(kind: SavedKind, ref: Ref, name: string) {
-        // Signing in may reveal it was saved already, and then it should stay saved.
-        const finish = (actions: LibraryActions) => void actions.keep(kind, ref, name);
-        if (!allowed(kind, finish)) return false;
-        const saved = library.state
-          .getState()
-          .snapshot.saved.some((item) => item.kind === kind && item.ref === ref);
-        const kept = change({ type: saved ? 'unsave' : 'save', kind, ref });
-        toast(
-          kind === 'artist'
-            ? `${saved ? verbs.artist.removed : verbs.artist.saved} ${name}`
-            : saved
-              ? verbs[kind].removed
-              : verbs[kind].saved,
-        );
-        return kept;
-      },
-      async keep(kind: SavedKind, ref: Ref, name: string) {
-        toast(kind === 'artist' ? `${verbs.artist.saved} ${name}` : verbs[kind].saved);
-        return change({ type: 'save', kind, ref });
-      },
-      /** The new playlist's id, or null for a guest. */
-      createPlaylist(title: string, refs: Ref[] = [], description = ''): string | null {
-        if (!allowed('playlist')) return null;
-        const id = crypto.randomUUID();
-        void change({
-          type: 'playlist.create',
-          id,
-          title,
-          description,
-          items: newItems(refs, null),
-        });
-        return id;
-      },
-      addToPlaylist(playlist: Playlist, refs: Ref[]) {
-        if (!allowed('playlist')) return;
-        const last = find(playlist.id)?.items.at(-1)?.position ?? null;
-        void change({ type: 'playlist.add', id: playlist.id, items: newItems(refs, last) });
-        toast(`Added to ${playlist.title}`);
+      ...actions,
+      /** Runs `go` for a listener. A guest signs in first, then it runs with their library. */
+      withAccount(reason: Reason, go: (actions: LibraryActions) => void) {
+        if (allowed(signedIn, reason, go)) go(actions);
       },
     };
   }, [library, signedIn]);

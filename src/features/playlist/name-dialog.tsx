@@ -22,7 +22,7 @@ export function NewPlaylistDialog() {
 
 function NewPlaylistForm({ refs, onDone }: { refs: Ref[]; onDone: () => void }) {
   const router = useRouter();
-  const { createPlaylist } = useLibraryActions();
+  const { createPlaylist, newSmartPlaylist } = useLibraryActions();
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string>();
   return (
@@ -51,7 +51,19 @@ function NewPlaylistForm({ refs, onDone }: { refs: Ref[]; onDone: () => void }) 
           setError(undefined);
         }}
       />
-      <div className="mt-7 flex justify-end gap-3">
+      <div className="mt-7 flex flex-wrap items-center justify-end gap-3">
+        {!refs.length && (
+          <Button
+            tone="quiet"
+            className="mr-auto pl-0!"
+            onClick={() => {
+              onDone();
+              newSmartPlaylist();
+            }}
+          >
+            Make a smart one
+          </Button>
+        )}
         <Button tone="quiet" onClick={onDone}>
           Cancel
         </Button>

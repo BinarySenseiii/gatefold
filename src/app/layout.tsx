@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { SignInDialog } from '@/features/auth/sign-in-dialog';
 import { Dock } from '@/features/player/dock';
 import { NewPlaylistDialog } from '@/features/playlist/name-dialog';
+import { SmartPlaylistDialog } from '@/features/playlist/smart-dialog';
 import { Providers } from '@/features/providers';
 import { CommandPalette } from '@/features/shell/command';
 import { TabBar } from '@/features/shell/nav';
@@ -51,6 +52,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <Dock />
           <CommandPalette />
           <NewPlaylistDialog />
+          <SmartPlaylistDialog />
           <SignInDialog accountsOpen={supabaseEnv !== null} />
         </Providers>
       </body>

@@ -8,6 +8,7 @@ import {
   Heart,
   House,
   Library,
+  ListFilter,
   ListMusic,
   Pause,
   Play,
@@ -63,7 +64,7 @@ function Palette() {
   const playing = usePlayback((state) => state.status === 'playing');
   const settings = usePlayback((state) => state.settings);
   const playlists = useLibrary((state) => state.snapshot.playlists);
-  const { toggleSaved, newPlaylist } = useLibraryActions();
+  const { toggleSaved, newPlaylist, newSmartPlaylist } = useLibraryActions();
   const playback = getPlayback();
 
   const search = useQuery({
@@ -139,6 +140,13 @@ function Palette() {
       icon: Plus,
       run: () => newPlaylist(),
       words: 'create',
+    },
+    {
+      id: 'new-smart',
+      label: 'New smart playlist',
+      icon: ListFilter,
+      run: () => newSmartPlaylist(),
+      words: 'rules automatic filter',
     },
   ];
   const places: Entry[] = [

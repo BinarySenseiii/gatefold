@@ -1,6 +1,12 @@
 import { applyChange } from './apply';
 import { SignInNeeded, type LibraryHome } from './library';
-import { EMPTY_LIBRARY, librarySnapshot, type Snapshot } from './types';
+import {
+  EMPTY_LIBRARY,
+  librarySnapshot,
+  playlistSchema,
+  type LibraryChange,
+  type Snapshot,
+} from './types';
 
 /** Held one library for everyone on the device, before saving needed an account. */
 const UNCLAIMED = 'gatefold.library';
@@ -18,17 +24,29 @@ function read(key: string): Snapshot {
 /** Nobody is signed in: always empty, and refuses every change. */
 export const guestHome: LibraryHome = {
   load: async () => EMPTY_LIBRARY,
+  playlist: async () => null,
   apply: async () => {
     throw new SignInNeeded();
   },
 };
+
+/** These mean nothing in one browser, because nobody else can reach what is kept there. */
+const NEEDS_OTHERS: LibraryChange['type'][] = [
+  'playlist.open',
+  'playlist.invite',
+  'playlist.dismiss',
+  'playlist.join',
+  'playlist.leave',
+];
 
 /** For a signed-in listener on a copy with no database. Each account has its own. */
 export function deviceHome(listenerId: string): LibraryHome {
   const key = keyFor(listenerId);
   return {
     load: async () => read(key),
+    playlist: async (id) => read(key).playlists.find((playlist) => playlist.id === id) ?? null,
     apply: async (change) => {
+      if (NEEDS_OTHERS.includes(change.type)) throw new Error('Sharing needs a database');
       const next = applyChange(read(key), change, new Date().toISOString());
       localStorage.setItem(key, JSON.stringify(next));
     },
@@ -40,6 +58,12 @@ export const accountHome: LibraryHome = {
     const response = await fetch('/api/library', { cache: 'no-store' });
     if (!response.ok) throw new Error(`Library answered ${response.status}`);
     return librarySnapshot.parse(await response.json());
+  },
+  async playlist(id) {
+    const response = await fetch(`/api/library/playlist?id=${id}`, { cache: 'no-store' });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`Library answered ${response.status}`);
+    return playlistSchema.parse(await response.json());
   },
   async apply(change) {
     const body = JSON.stringify(change);

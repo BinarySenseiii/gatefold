@@ -7,6 +7,8 @@ const REASONS = {
   album: ['Sign in to keep albums', 'We will put this one on your shelf.'],
   artist: ['Sign in to follow artists', 'We will add this one to the artists you follow.'],
   playlist: ['Sign in to make playlists', 'You can name yours as soon as you are in.'],
+  copy: ['Sign in to keep a copy', 'The copy will be yours to change.'],
+  join: ['Sign in to join in', 'You can add to this playlist as soon as you are in.'],
   taste: ['Sign in to pick what you like', 'Your home page will follow your picks.'],
   library: ['Sign in to your library', 'Your likes, albums, artists and playlists are kept there.'],
   change: ['Sign in to save that', 'Changes are kept in your account.'],

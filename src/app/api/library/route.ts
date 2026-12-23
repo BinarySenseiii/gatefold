@@ -1,30 +1,14 @@
 import { NextResponse } from 'next/server';
-import { getDb } from '@/db/client';
-import { getAccount } from '@/modules/auth/server';
 import {
-  LibraryRefusal,
   applyLibraryChange,
   ensureProfile,
   libraryChange,
   loadLibrary,
 } from '@/modules/library/server';
 import { refuse } from '../respond';
+import { fail, open } from './open';
 
 const LARGEST_BODY = 4_000_000;
-
-async function open() {
-  const account = await getAccount();
-  if (!account) return { refused: refuse('Sign in to use your account library.', 401) };
-  const db = getDb();
-  if (!db) return { refused: refuse('This copy of Gatefold has no database yet.', 503) };
-  return { account, db };
-}
-
-function fail(error: unknown) {
-  if (error instanceof LibraryRefusal) return refuse(error.message, 409);
-  console.error(error);
-  return refuse('Your library could not be reached.', 503);
-}
 
 export async function GET() {
   const { refused, account, db } = await open();

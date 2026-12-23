@@ -18,6 +18,12 @@ test('a phone gets tabs, a small player and a full one', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
+test('nothing invisible can be tapped in a track row', async ({ page }) => {
+  await page.goto('/album/audius/al1');
+  await expect(page.getByRole('button', { name: 'More for Ridge' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Like Ridge' })).toHaveCount(0);
+});
+
 for (const path of [
   '/',
   '/home',
