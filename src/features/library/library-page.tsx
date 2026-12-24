@@ -310,6 +310,9 @@ function Playlists({ filter }: { filter: string }) {
       <Button variant="outline" onClick={newSmartPlaylist}>
         New smart playlist
       </Button>
+      <Link href="/describe" className={buttonVariants({ variant: 'outline' })}>
+        Describe one
+      </Link>
     </div>
   );
   if (!playlists.length && !filter)

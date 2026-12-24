@@ -97,7 +97,14 @@ export async function Front() {
 
 export function MoodLine() {
   return (
-    <Section title="What is it for?">
+    <Section
+      title="What is it for?"
+      action={
+        <Link href="/describe" className={buttonVariants({ variant: 'outline' })}>
+          Say it in your own words
+        </Link>
+      }
+    >
       <ul className="-mx-3 flex flex-wrap items-baseline">
         {MOODS.map((mood) => (
           <li key={mood.slug}>

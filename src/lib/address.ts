@@ -1,5 +1,6 @@
 import {
   createLoader,
+  parseAsInteger,
   createSerializer,
   parseAsString,
   parseAsStringLiteral,
@@ -37,6 +38,11 @@ export const libraryAddress = {
   filter: parseAsString.withDefault(''),
 };
 export type LibraryAddress = inferParserType<typeof libraryAddress>;
+
+export const describeAddress = {
+  q: parseAsString.withDefault(''),
+  take: parseAsInteger.withDefault(0),
+};
 
 export const listeningAddress = {
   period: parseAsStringLiteral(PERIOD_NAMES).withDefault('month'),

@@ -1,7 +1,16 @@
 type Screen = { width: number; height: number };
 export type Hinge = { along: 'side' | 'foot'; at: number };
 
-const SHELF = ['home', 'explore', 'podcasts', 'search', 'library', 'listening', 'settings'];
+const SHELF = [
+  'home',
+  'explore',
+  'podcasts',
+  'search',
+  'library',
+  'listening',
+  'describe',
+  'settings',
+];
 const OUTSIDE = /^\/(sign-in|sign-up|forgot-password|reset-password|onboarding|credits)?(\/|$)/;
 export const isInside = (path: string) => !OUTSIDE.test(path);
 

@@ -6,7 +6,7 @@ import { motion } from 'motion/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '@/components/ui/popover';
 import { menuSurface } from '@/components/ui/surface';
 import { seenBy, type Playlist } from '@/modules/library';
@@ -24,7 +24,7 @@ import { setUi, useUi } from './ui-store';
 const CORNERS = {
   tl: { href: '/home', label: 'Home', also: [] },
   tr: { href: '/explore', label: 'Explore', also: ['/podcasts', '/podcast'] },
-  bl: { href: '/library', label: 'Library', also: ['/playlist', '/listening'] },
+  bl: { href: '/library', label: 'Library', also: ['/playlist', '/listening', '/describe'] },
   br: { href: '/search', label: 'Search', also: [] },
 } as const;
 
@@ -191,6 +191,13 @@ function PlaylistsMenu() {
             <Button variant="outline" onClick={make(newSmartPlaylist)}>
               New smart playlist
             </Button>
+            <Link
+              href="/describe"
+              onClick={close}
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              Describe one
+            </Link>
           </div>
         </PopoverContent>
       </PopoverPortal>

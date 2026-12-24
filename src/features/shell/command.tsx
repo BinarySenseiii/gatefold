@@ -14,6 +14,7 @@ import {
   Plus,
   Search,
   Settings,
+  TextCursorInput,
   UserRound,
   type LucideIcon,
 } from 'lucide-react';
@@ -95,6 +96,13 @@ function Palette() {
       icon: ListFilter,
       run: () => newSmartPlaylist(),
       words: 'rules automatic filter',
+    },
+    {
+      id: 'describe',
+      label: 'Describe a playlist',
+      icon: TextCursorInput,
+      run: go('/describe'),
+      words: 'make generate wish words ai mood',
     },
     ...THEMES.filter(({ value }) => value !== theme.theme).map(({ value, name, icon }) => ({
       id: `theme-${value}`,
