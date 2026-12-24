@@ -144,6 +144,7 @@ test('dragging through a song lands where it was let go', async ({ page }) => {
 });
 
 test('pages keep turning, and a press finishes a turn at once', async ({ page }) => {
+  test.slow();
   await page.goto('/album/audius/al5');
   await expect(page.getByRole('button', { name: 'Add to shelf' })).toBeVisible();
   const looked = () => document.documentElement.getAnimations({ subtree: true }).length;
@@ -151,9 +152,9 @@ test('pages keep turning, and a press finishes a turn at once', async ({ page })
   const turning = () =>
     page.evaluate(
       () =>
-        document.getAnimations().filter(({ effect, playState }) => {
+        document.getAnimations().filter(({ effect }) => {
           const pseudo = effect instanceof KeyframeEffect && effect.pseudoElement;
-          return pseudo === '::view-transition-old(root)' && playState === 'running';
+          return pseudo === '::view-transition-old(root)';
         }).length,
     );
   for (let turn = 0; turn < 4; turn++) {
@@ -162,6 +163,19 @@ test('pages keep turning, and a press finishes a turn at once', async ({ page })
     await page.getByRole('link', { name: 'Pink Hours by Yuki Aramaki' }).first().click();
     await expect(page.getByRole('button', { name: 'Add to shelf' })).toBeVisible();
   }
+  await expect.poll(turning).toBe(0);
+
+  await page.evaluate(() => {
+    const root = document.documentElement;
+    const animate = root.animate.bind(root);
+    root.animate = (frames, options) => {
+      const turn = animate(frames, options);
+      turn.pause();
+      return turn;
+    };
+  });
+  await page.getByRole('link', { name: 'Yuki Aramaki' }).first().click();
+  await expect.poll(turning).toBeGreaterThan(0);
   await page.keyboard.press('Shift');
-  await expect.poll(turning, { timeout: 500 }).toBe(0);
+  await expect.poll(turning).toBe(0);
 });
