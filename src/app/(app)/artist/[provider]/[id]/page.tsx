@@ -10,6 +10,7 @@ import { Tapes } from '@/features/music/tapes';
 import { TrackList } from '@/features/music/track-list';
 import { LightFrom } from '@/features/shell/world';
 import { cn } from '@/lib/utils';
+import { shareCard } from '@/lib/share-card';
 import { sourceOf } from '@/modules/catalog';
 import { catalog, CatalogError } from '@/modules/catalog/server';
 import { Cover } from '@/ui/cover';
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: artist.name,
     description: artist.bio?.slice(0, 180) ?? `Listen to ${artist.name} on Gatefold.`,
-    openGraph: artist.image ? { images: [artist.image.large] } : undefined,
+    openGraph: shareCard(artist.image?.large),
   };
 }
 

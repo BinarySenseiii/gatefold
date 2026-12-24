@@ -4,6 +4,7 @@ import { cache } from 'react';
 import { AlbumGatefold } from '@/features/music/gatefold';
 import { TrackList } from '@/features/music/track-list';
 import { SleeveShelf } from '@/features/music/sleeve';
+import { shareCard } from '@/lib/share-card';
 import { sourceOf } from '@/modules/catalog';
 import { catalog, CatalogError } from '@/modules/catalog/server';
 import { Empty } from '@/ui/empty';
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description:
       album.notes?.slice(0, 180) ??
       `${count(album.tracks.length, 'track')} by ${album.artist.name}.`,
-    openGraph: album.artwork ? { images: [album.artwork.large] } : undefined,
+    openGraph: shareCard(album.artwork?.large),
   };
 }
 

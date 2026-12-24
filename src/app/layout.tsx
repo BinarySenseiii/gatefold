@@ -10,6 +10,7 @@ import { CommandPalette } from '@/features/shell/command';
 import { Frame } from '@/features/shell/frame';
 import { Corners } from '@/features/shell/nav';
 import { World } from '@/features/shell/world';
+import { shareCard } from '@/lib/share-card';
 import { supabaseEnv } from '@/modules/auth/env';
 import { getAccount } from '@/modules/auth/server';
 import { PageTurn } from '@/ui/turn';
@@ -31,12 +32,18 @@ const instrument = localFont({
   display: 'swap',
 });
 
+function siteAddress() {
+  const live = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  return process.env.NEXT_PUBLIC_SITE_URL ?? (live ? `https://${live}` : 'http://localhost:3000');
+}
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
+  metadataBase: new URL(siteAddress()),
   title: { default: 'Gatefold', template: '%s on Gatefold' },
   description:
     'A free, open-source player for independent artists, openly licensed records and live concert tapes.',
   applicationName: 'Gatefold',
+  openGraph: shareCard(),
 };
 
 export const viewport: Viewport = {

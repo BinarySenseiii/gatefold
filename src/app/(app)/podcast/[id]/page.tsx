@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { ShowPage } from '@/features/podcasts/show-page';
+import { shareCard } from '@/lib/share-card';
 import { catalog, CatalogError } from '@/modules/catalog/server';
 
 type Props = PageProps<'/podcast/[id]'>;
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: show.title,
     description: show.notes?.slice(0, 180) ?? `Episodes of ${show.title}.`,
-    openGraph: show.artwork ? { images: [show.artwork.large] } : undefined,
+    openGraph: shareCard(show.artwork?.large),
   };
 }
 

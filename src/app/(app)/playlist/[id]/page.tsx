@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: PageProps<'/playlist/[id]'>):
   if (!playlist?.sharing.open) return { title: 'Playlist', robots };
   const title = playlist.title;
   const description = playlist.description || `A playlist by ${playlist.sharing.owner?.name}.`;
-  return { title, description, robots, openGraph: { title, description } };
+  return { title, description, robots };
 }
 
 export default async function Page({ params }: PageProps<'/playlist/[id]'>) {
