@@ -29,6 +29,7 @@ export type Track = {
   licence: Licence;
   sourceUrl: string;
   streamUrl: string;
+  downloadable?: boolean;
   notes?: string;
   transcript?: boolean;
 };
@@ -82,6 +83,7 @@ export type SearchFilters = {
   sort?: 'relevant' | 'popular' | 'recent';
   minSeconds?: number;
   maxSeconds?: number;
+  downloadable?: boolean;
 };
 
 export type SearchResult = {

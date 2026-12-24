@@ -119,6 +119,7 @@ function toEpisode(item: Item, show?: Pick<AlbumSummary, 'title' | 'artwork'>): 
     licence: OWNED,
     sourceUrl: secure(item.link) ?? pageOf(item.feedId),
     streamUrl,
+    downloadable: true,
     notes: plainText(item.description, 900) ?? undefined,
     ...(written(item).length > 0 && { transcript: true }),
   };

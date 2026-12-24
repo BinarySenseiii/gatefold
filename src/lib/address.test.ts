@@ -25,7 +25,12 @@ describe('the address', () => {
       genre: FILTER_GENRES[0]!,
       sort: 'recent',
     } as const;
-    expect(loadSearch(query(toSearch(asked)))).toEqual({ ...asked, mood: '', length: 'any' });
+    expect(loadSearch(query(toSearch(asked)))).toEqual({
+      ...asked,
+      mood: '',
+      length: 'any',
+      keep: 'any',
+    });
     expect(loadLibrary(query(toLibrary({ tab: 'albums', view: 'spines' })))).toMatchObject({
       tab: 'albums',
       view: 'spines',

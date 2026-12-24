@@ -193,6 +193,7 @@ export function createAudius(baseUrl = 'https://api.audius.co/v1'): Provider {
     id: 'audius',
 
     async search(query, filters, limit) {
+      if (filters.downloadable) return { tracks: [], albums: [], artists: [] };
       const narrowed = Boolean(
         filters.genre || filters.mood || filters.minSeconds || filters.maxSeconds,
       );

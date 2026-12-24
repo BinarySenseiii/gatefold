@@ -42,11 +42,16 @@ const SPOKEN: Record<Sort, string> = {
   popular: 'the most played',
   recent: 'the newest',
 };
+type Keep = SearchAddress['keep'];
+const KEEPS: Record<Keep, { label: string; spoken: string }> = {
+  any: { label: 'All music', spoken: 'to stream' },
+  download: { label: 'Can be downloaded', spoken: 'to download' },
+};
 const TYPING = debounce(260);
 
 export function SearchPage() {
   const input = useRef<HTMLInputElement>(null);
-  const [{ q: text, genre, mood, sort, length }, setAddress] = useQueryStates(searchAddress);
+  const [{ q: text, genre, mood, sort, length, keep }, setAddress] = useQueryStates(searchAddress);
   const setText = (q: string) => void setAddress({ q }, q ? { limitUrlUpdates: TYPING } : {});
   const query = useSettled(text.trim());
   const { searches, remember, forget } = useRecentSearches();
@@ -57,6 +62,7 @@ export function SearchPage() {
     sort,
     minSeconds: LENGTHS[length].from,
     maxSeconds: LENGTHS[length].to,
+    downloadable: keep === 'download' || undefined,
   };
   const narrowed = Boolean(genre || mood || length !== 'any');
 
@@ -222,12 +228,23 @@ export function SearchPage() {
               says={(length) => LENGTHS[length].spoken}
               plain="any"
             />
+            ,{' '}
+            <Pick
+              label="Downloads"
+              value={keep}
+              onChange={(keep) => void setAddress({ keep })}
+              options={(Object.keys(KEEPS) as Keep[]).map((key) => [key, KEEPS[key].label])}
+              says={(keep) => KEEPS[keep].spoken}
+              plain="any"
+            />
             .{' '}
-            {narrowed && (
+            {(narrowed || keep !== 'any') && (
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => void setAddress({ genre: null, mood: null, length: null })}
+                onClick={() =>
+                  void setAddress({ genre: null, mood: null, length: null, keep: null })
+                }
               >
                 Clear filters
               </Button>
@@ -260,7 +277,7 @@ export function SearchPage() {
       {nothing && (
         <div className="gutter">
           <Empty title={`Nothing found for “${query}”`}>
-            {narrowed
+            {narrowed || keep !== 'any'
               ? 'Try taking a filter off.'
               : 'Gatefold carries independent and openly licensed music, so big-label names are usually missing. Try a genre, a city or a venue.'}
           </Empty>

@@ -20,6 +20,7 @@ export const searchAddress = {
   genre: parseAsStringLiteral(['', ...FILTER_GENRES]).withDefault(''),
   mood: parseAsStringLiteral(['', ...FILTER_MOODS]).withDefault(''),
   length: parseAsStringLiteral(['any', 'short', 'middle', 'long']).withDefault('any'),
+  keep: parseAsStringLiteral(['any', 'download']).withDefault('any'),
 };
 export type SearchAddress = inferParserType<typeof searchAddress>;
 

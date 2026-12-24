@@ -170,6 +170,8 @@ export function createArchive(baseUrl = 'https://archive.org'): Provider {
     }
     const { metadata } = found;
     const summary = toSummary(metadata);
+    const downloadable =
+      summary.licence !== LICENCE_NOT_STATED && !many(metadata.collection).includes('stream_only');
     const tracks = pickAudioFiles(found.files).map((file): Track => {
       const performer = file.artist?.trim() || file.creator?.trim() || summary.artist.name;
       return {
@@ -188,6 +190,7 @@ export function createArchive(baseUrl = 'https://archive.org'): Provider {
         licence: summary.licence,
         sourceUrl: summary.sourceUrl,
         streamUrl: `${baseUrl}/download/${encodeURIComponent(identifier)}/${file.name.split('/').map(encodeURIComponent).join('/')}`,
+        downloadable,
       };
     });
     return {

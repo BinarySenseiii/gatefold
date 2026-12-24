@@ -107,6 +107,16 @@ describe('Audius', () => {
     });
   });
 
+  it('never marks a song as one to keep, because its terms allow streaming only', async () => {
+    answers['/tracks/trending'] = { data: [song('a', { is_downloadable: true })] };
+    const [track] = await createAudius('https://audius.test/v1').charts(10);
+    expect(track?.downloadable).toBeUndefined();
+    asked = [];
+    answers['/advancedsearch.php'] = { response: { docs: [] } };
+    expect((await catalog.search('night', { downloadable: true })).tracks).toEqual([]);
+    expect(asked.every((url) => url.host === 'archive.test')).toBe(true);
+  });
+
   it('asks for several genres and moods in one search', async () => {
     answers['/tracks/search'] = { data: [song('a')] };
     answers['/advancedsearch.php'] = { response: { docs: [] } };
@@ -136,6 +146,21 @@ describe('Internet Archive', () => {
       'https://archive.test/download/band1977-05-08.sbd/d1t02%20%26%20more.mp3',
     );
     expect(album.notes).toBe('Taped from row nine.\nSet & encore.x');
+  });
+
+  it('allows downloads unless a tape is stream only, or nobody stated a licence', async () => {
+    const tapeThat = (change: object) => {
+      answers['/metadata/band1977-05-08.sbd'] = {
+        ...tape,
+        metadata: { ...tape.metadata, ...change },
+      };
+      return catalog
+        .album('archive:band1977-05-08.sbd')
+        .then((album) => album.tracks.map((track) => track.downloadable));
+    };
+    expect(await tapeThat({})).toEqual([true, true]);
+    expect(await tapeThat({ collection: ['etree', 'stream_only'] })).toEqual([false, false]);
+    expect(await tapeThat({ collection: ['netlabels'] })).toEqual([false, false]);
   });
 
   it('cannot be tricked by quotes in an artist name', async () => {

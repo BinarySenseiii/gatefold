@@ -15,7 +15,7 @@ const link = 'font-semibold underline underline-offset-4 hover:decoration-2';
 const SOURCES = [
   {
     name: 'Audius',
-    text: 'Songs, charts, most albums and artist pages. Artists upload their own music. Unless an artist states another licence, it is offered to players like this one under the Audius Open Music License.',
+    text: 'Songs, charts, most albums and artist pages. Artists upload their own music. Unless an artist states another licence, it is offered to players like this one under the Audius Open Music License. Its terms let apps stream songs but not keep them, so they cannot be downloaded here.',
     links: [
       ['Open Music License', 'https://audius.org/open-music-license.pdf'],
       ['API terms', 'https://audius.co/documents/ApiTerms.pdf'],
@@ -24,7 +24,7 @@ const SOURCES = [
   },
   {
     name: 'The Internet Archive',
-    text: 'Live concert tapes from the Live Music Archive, and netlabel releases under Creative Commons licences. Bands in the Live Music Archive allow non-commercial sharing. Recordings marked stream-only are left out.',
+    text: 'Live concert tapes from the Live Music Archive, and netlabel releases under Creative Commons licences. Bands in the Live Music Archive allow non-commercial sharing. Recordings marked stream-only are left out. The rest can be downloaded, to play with no internet.',
     links: [
       ['Live Music Archive', 'https://archive.org/details/etree'],
       ['Netlabels', 'https://archive.org/details/netlabels'],
@@ -55,8 +55,8 @@ export default function CreditsPage() {
           <Folded text="Where the music comes from" max={9} />
         </div>
         <p className="mt-8 max-w-xl text-xl">
-          Gatefold hosts no audio. Each track plays straight from the service that holds it, and its
-          page shows the licence and a link back.
+          Gatefold hosts no audio. What you download is kept in your own browser. Each track plays
+          straight from the service that holds it, and its page shows the licence and a link back.
         </p>
         {SOURCES.map((source) => (
           <section

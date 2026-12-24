@@ -10,6 +10,10 @@ const query = z.object({
   sort: z.enum(['relevant', 'popular', 'recent']).optional(),
   minSeconds: z.coerce.number().int().min(0).optional(),
   maxSeconds: z.coerce.number().int().min(1).optional(),
+  downloadable: z
+    .literal('true')
+    .transform(() => true)
+    .optional(),
   limit: z.coerce.number().int().min(1).max(50).default(24),
 });
 
