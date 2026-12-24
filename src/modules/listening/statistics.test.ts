@@ -126,6 +126,22 @@ describe.skipIf(!url)('statistics in Postgres', () => {
     expect(angeles.days).toEqual([{ day: '2026-12-18', seconds: 60 }]);
   });
 
+  it('gives podcasts their time, and leaves the songs to the songs', async () => {
+    const me = await listener([['a', 'ann', 200, '2026-12-22T09:00:00Z']]);
+    await db.play.create({
+      data: {
+        profileId: me,
+        provider: 'podcast',
+        externalId: '7/70',
+        seconds: 1500,
+        playedAt: '2026-12-22T10:00:00Z',
+      },
+    });
+    const found = await listeningStatistics(db, me, { period: 'month', zone: 'UTC' }, now);
+    expect(found).toMatchObject({ seconds: 1700, podcasts: 1500, plays: 1, songs: 1, artists: 1 });
+    expect(found.topSongs.map(({ ref }) => ref)).toEqual(['audius:a']);
+  });
+
   it('never counts a history that was carried over', async () => {
     const me = await listener();
     await carryOverPlays(db, me, [

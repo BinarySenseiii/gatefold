@@ -4,7 +4,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { PrismaClient } from '@/db/generated/client';
 import type { Ref } from '@/modules/catalog';
 import { track } from '@/testing/tracks';
-import { carryOver, countsAsPlay, hear, playOf, type Heard } from '.';
+import { carryOver, countsAsPlay, hear, isFinished, playOf, resumeAt, type Heard } from '.';
 import { carryOverPlays, forgetPlays, keepPlay, recentlyHeard } from './server';
 
 const HOUR = 3_600_000;
@@ -29,6 +29,28 @@ describe('a play', () => {
       seconds: 42,
       at: at.toISOString(),
     });
+  });
+});
+
+describe('a place in an episode', () => {
+  const place = (seconds: number, duration = 1800) => ({
+    ref: ref('x'),
+    seconds,
+    duration,
+    at: ago(1).toISOString(),
+  });
+
+  it('is picked up a breath before it was left', () => {
+    expect(resumeAt(place(600))).toBe(597);
+    expect(resumeAt(place(600, 0))).toBe(597);
+    expect(resumeAt(undefined)).toBe(0);
+  });
+
+  it('starts over when it had barely begun, or was as good as over', () => {
+    expect(resumeAt(place(9))).toBe(0);
+    expect(resumeAt(place(1770))).toBe(0);
+    expect(isFinished(place(1770))).toBe(true);
+    expect(isFinished(place(1700))).toBe(false);
   });
 });
 

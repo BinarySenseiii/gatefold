@@ -3,16 +3,17 @@
 import { ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { refPath, sourceOf, type Track } from '@/modules/catalog';
+import { isPodcast, refPath, sourceOf, type Track } from '@/modules/catalog';
 import { usePlayback } from '@/modules/playback/react';
-import { longDate, shortNumber } from '@/ui/format';
+import { longDate, runningTime, shortNumber } from '@/ui/format';
 
 export function LinerNotes({ track }: { track: Track }) {
   const processed = usePlayback((state) => state.processed);
+  const episode = isPodcast(track.ref);
   const facts: [string, ReactNode][] = [
     [
       'Artist',
-      track.artist.ref ? (
+      episode ? null : track.artist.ref ? (
         <Link
           href={refPath('artist', track.artist.ref)}
           className="hover:text-label hover:underline"
@@ -24,14 +25,15 @@ export function LinerNotes({ track }: { track: Track }) {
       ),
     ],
     [
-      'Album',
+      episode ? 'Show' : 'Album',
       track.album && (
         <Link href={refPath('album', track.album.ref)} className="hover:text-label hover:underline">
           {track.album.title}
         </Link>
       ),
     ],
-    ['Released', longDate(track.releasedAt)],
+    [episode ? 'Published' : 'Released', longDate(track.releasedAt)],
+    ['Length', episode && track.duration > 0 && runningTime(track.duration)],
     ['Genre', track.genre],
     ['Mood', track.mood],
     ['Key', track.key],
@@ -39,7 +41,7 @@ export function LinerNotes({ track }: { track: Track }) {
     ['Plays', track.plays !== null && shortNumber(track.plays)],
     [
       'Licence',
-      track.licence.url ? (
+      episode ? null : track.licence.url ? (
         <a
           href={track.licence.url}
           target="_blank"
@@ -65,6 +67,7 @@ export function LinerNotes({ track }: { track: Track }) {
             </div>
           ))}
       </dl>
+      {track.notes && <p className="mt-6 text-[0.9375rem] whitespace-pre-line">{track.notes}</p>}
       <a
         href={track.sourceUrl}
         target="_blank"
@@ -72,11 +75,12 @@ export function LinerNotes({ track }: { track: Track }) {
         className="mt-5 inline-flex items-center gap-2 text-sm text-dust hover:text-ink"
       >
         <ExternalLink className="size-4" />
-        Streamed from {sourceOf(track.ref).spoken}
+        {episode ? 'The episode’s own page' : `Streamed from ${sourceOf(track.ref).spoken}`}
       </a>
       {!processed && (
         <p className="mt-3 text-sm text-dust">
-          This host blocks audio processing, so the equalizer is off for this track.
+          This host blocks audio processing, so the equalizer is off for this{' '}
+          {episode ? 'episode' : 'track'}.
         </p>
       )}
     </div>

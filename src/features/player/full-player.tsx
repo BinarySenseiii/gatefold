@@ -6,10 +6,10 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { refPath, sourceOf, type Track } from '@/modules/catalog';
+import { isPodcast, refPath, sourceOf, type Track } from '@/modules/catalog';
 import { getPlayback, useCurrentTrack, usePlayback } from '@/modules/playback/react';
 import { Letters, halves, relaxLetters, stretchLetters } from '@/ui/folded';
-import { clockTime } from '@/ui/format';
+import { clockTime, longDate } from '@/ui/format';
 import { IconButton } from '@/ui/icon-button';
 import { Dropdown } from '@/ui/menu';
 import { useWide } from '@/ui/use-media';
@@ -23,7 +23,7 @@ import { LinerNotes } from './liner-notes';
 import { QueueView } from './queue';
 import { CreaseSeek } from './scrubber';
 import { SoundCard } from './sound';
-import { NextButton, PlayToggle, PreviousButton, RepeatButton, ShuffleButton } from './transport';
+import { JustAfter, PlayToggle, JustBefore, FarAfter, FarBefore } from './transport';
 
 const close = () => setUi({ fullPlayer: false });
 const glow = '[text-shadow:0_0_14px_var(--deep),0_0_5px_var(--deep)]';
@@ -78,7 +78,9 @@ function Spread({ track, backed, ...props }: SpreadProps) {
       <SplitTitle track={track} className="absolute inset-x-0 top-[49.5vh]" />
       <div className="pointer-events-none! absolute bottom-24 left-12 w-60 text-[0.9375rem] *:pointer-events-auto">
         <p className={glow}>
-          Streaming from {sourceOf(track.ref).spoken}. Free to play, credited to the artist.
+          {isPodcast(track.ref)
+            ? 'Straight from the show’s own host, found through Podcast Index.'
+            : `Streaming from ${sourceOf(track.ref).spoken}. Free to play, credited to the artist.`}
         </p>
         <div className="mt-1 flex gap-5">
           <Button variant="outline" className="px-0" onClick={close}>
@@ -133,7 +135,8 @@ function SplitTitle({ track, className }: { track: Track; className?: string }) 
           <ArtistLink track={track} onClick={close} />
         </p>
         <p className="max-w-[26vw] truncate pl-7 lg:max-w-[min(26vw,calc(50vw-23rem))]">
-          {track.album && (
+          {isPodcast(track.ref) && longDate(track.releasedAt)}
+          {track.album && !isPodcast(track.ref) && (
             <Link
               href={refPath('album', track.album.ref)}
               onClick={close}
@@ -231,14 +234,14 @@ function OnAPhone({ track, ...props }: Omit<SpreadProps, 'backed'>) {
         <PhoneTitle track={track} />
         <div className="absolute inset-x-0 bottom-[max(1.5rem,var(--safe))] grid grid-cols-[1fr_5.25rem_1fr] items-center">
           <div className="flex justify-end">
-            <ShuffleButton />
+            <FarBefore />
             <LikeButton track={track} tip={false} icon="size-5.5" />
-            <PreviousButton />
+            <JustBefore />
           </div>
           <PlayToggle className="size-21" />
           <div className="flex">
-            <NextButton />
-            <RepeatButton />
+            <JustAfter />
+            <FarAfter />
             <SoundCard />
           </div>
         </div>

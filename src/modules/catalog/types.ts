@@ -1,4 +1,4 @@
-export const PROVIDERS = ['audius', 'archive'] as const;
+export const PROVIDERS = ['audius', 'archive', 'podcast'] as const;
 export type ProviderId = (typeof PROVIDERS)[number];
 
 export type Ref = `${ProviderId}:${string}`;
@@ -29,9 +29,10 @@ export type Track = {
   licence: Licence;
   sourceUrl: string;
   streamUrl: string;
+  notes?: string;
 };
 
-export type AlbumKind = 'album' | 'live';
+export type AlbumKind = 'album' | 'live' | 'show';
 
 export type AlbumSummary = {
   ref: Ref;
@@ -52,6 +53,7 @@ export type Album = AlbumSummary & {
   notes: string | null;
   tags: string[];
   withheld: number;
+  serial?: boolean;
 };
 
 export type ArtistSummary = {

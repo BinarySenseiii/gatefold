@@ -141,7 +141,7 @@ function Opening({
   period: Period;
   onPeriod: (period: Period) => void;
 }) {
-  const { seconds, plays, songs, artists } = data;
+  const { seconds, plays, songs, artists, podcasts } = data;
   return (
     <div className="gutter">
       <p className="mt-8 max-w-4xl spine text-3xl leading-[1.12]">
@@ -156,10 +156,12 @@ function Opening({
           says={(name) => SPOKEN[name]}
         />
       </p>
-      {plays > 0 && (
+      {seconds > 0 && (
         <p className="mt-6 max-w-xl text-lg text-dust figures">
-          {count(plays, 'play')} of {count(songs, 'song')}
-          {artists > 0 && ` by ${count(artists, 'artist')}`}.{comparedWith(period, data)}
+          {plays > 0 &&
+            `${count(plays, 'play')} of ${count(songs, 'song')}${artists > 0 ? ` by ${count(artists, 'artist')}` : ''}.`}
+          {podcasts > 0 && ` ${runningTime(podcasts)} of it was podcasts.`}
+          {comparedWith(period, data)}
         </p>
       )}
     </div>

@@ -1,7 +1,14 @@
 import 'server-only';
 import { Prisma, type PrismaClient } from '@/db/generated/client';
 import { makeRef, parseRef, type Ref } from '@/modules/catalog';
-import { carryOverPlays, forgetPlays, keepPlay, recentlyHeard } from '@/modules/listening/server';
+import {
+  carryOverPlays,
+  forgetPlays,
+  keepPlaces,
+  keepPlay,
+  placesReached,
+  recentlyHeard,
+} from '@/modules/listening/server';
 import {
   EDITOR_LIMIT,
   PLAYLIST_LIMIT,
@@ -154,7 +161,7 @@ export async function readInvite(
 }
 
 async function loadLibrary(db: PrismaClient, profileId: string): Promise<Snapshot> {
-  const [saved, playlists, recent, taste] = await Promise.all([
+  const [saved, playlists, recent, places, taste] = await Promise.all([
     db.savedItem.findMany({ where: { profileId }, orderBy: { savedAt: 'desc' } }),
     db.playlist.findMany({
       where: editableBy(profileId),
@@ -162,6 +169,7 @@ async function loadLibrary(db: PrismaClient, profileId: string): Promise<Snapsho
       include: EVERYTHING,
     }),
     recentlyHeard(db, profileId),
+    placesReached(db, profileId),
     db.taste.findUnique({ where: { profileId } }),
   ]);
   return {
@@ -172,6 +180,7 @@ async function loadLibrary(db: PrismaClient, profileId: string): Promise<Snapsho
     })),
     playlists: playlists.map((row) => present(row, profileId)),
     recent,
+    places,
     taste: {
       genres: taste?.genres ?? [],
       moods: taste?.moods ?? [],
@@ -294,6 +303,9 @@ async function apply(tx: Transaction, profileId: string, change: LibraryChange):
     case 'listened':
       await keepPlay(tx, profileId, change.play);
       return;
+    case 'reached':
+      await keepPlaces(tx, profileId, [change.place]);
+      return;
     case 'history.clear':
       await forgetPlays(tx, profileId);
       return;
@@ -308,7 +320,7 @@ async function apply(tx: Transaction, profileId: string, change: LibraryChange):
       return;
     }
     case 'import': {
-      const { saved, playlists, recent, taste } = change.snapshot;
+      const { saved, playlists, recent, places, taste } = change.snapshot;
       await tx.savedItem.createMany({
         data: saved.map((item) => ({
           profileId,
@@ -320,6 +332,7 @@ async function apply(tx: Transaction, profileId: string, change: LibraryChange):
       });
       for (const playlist of playlists) await createPlaylist(tx, profileId, playlist);
       await carryOverPlays(tx, profileId, recent);
+      await keepPlaces(tx, profileId, places);
       if (taste.onboardedAt) {
         await tx.taste.createMany({ data: [{ profileId, ...taste }], skipDuplicates: true });
       }

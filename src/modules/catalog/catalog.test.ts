@@ -224,6 +224,8 @@ it('reads licences however they are written', () => {
 it('keeps references intact through a link', () => {
   expect(parseRef('archive:a/b: c.mp3')).toEqual({ provider: 'archive', id: 'a/b: c.mp3' });
   expect(parseRef('spotify:1')).toBeNull();
+  expect(refPath('album', 'podcast:75075')).toBe('/podcast/75075');
+  expect(refPath('album', 'podcast:75075/16795088')).toBe('/podcast/75075');
   expect(refPath('artist', 'archive:A/C & Friends')).toBe('/artist/archive/A%2FC%20%26%20Friends');
 });
 
@@ -244,10 +246,10 @@ describe('sources', () => {
     summaries: async () => nothing,
   });
 
-  it('has a place on the front page for the albums of every source', async () => {
+  it('has a place on the front page for the albums of every music source', async () => {
     const { albums, releases } = await createCatalog(PROVIDERS.map(provider)).front();
     expect([...albums, ...releases].map(({ title }) => title).sort()).toEqual(
-      [...PROVIDERS].sort(),
+      PROVIDERS.filter((id) => id !== 'podcast').sort(),
     );
   });
 

@@ -23,9 +23,14 @@ export const searchAddress = {
 export type SearchAddress = inferParserType<typeof searchAddress>;
 
 export const libraryAddress = {
-  tab: parseAsStringLiteral(['songs', 'albums', 'artists', 'playlists', 'history']).withDefault(
+  tab: parseAsStringLiteral([
     'songs',
-  ),
+    'albums',
+    'artists',
+    'playlists',
+    'podcasts',
+    'history',
+  ]).withDefault('songs'),
   order: parseAsStringLiteral(['added', 'title', 'artist']).withDefault('added'),
   view: parseAsStringLiteral(['sleeves', 'spines']).withDefault('sleeves'),
   songs: parseAsStringLiteral(['wings', 'list']).withDefault('wings'),

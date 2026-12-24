@@ -4,11 +4,14 @@ import { currentItem } from './queue';
 export function connectMediaSession(playback: Playback): () => void {
   if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return () => {};
   const session = navigator.mediaSession;
+  const at = () => playback.clock.getState().position;
   const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
     ['play', () => playback.toggle()],
     ['pause', () => playback.pause()],
     ['nexttrack', () => playback.next()],
     ['previoustrack', () => playback.previous()],
+    ['seekbackward', ({ seekOffset }) => playback.seek(at() - (seekOffset ?? 15))],
+    ['seekforward', ({ seekOffset }) => playback.seek(at() + (seekOffset ?? 30))],
     ['seekto', ({ seekTime }) => seekTime !== undefined && playback.seek(seekTime)],
   ];
   for (const [action, handler] of handlers) session.setActionHandler(action, handler);

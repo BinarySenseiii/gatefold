@@ -303,6 +303,10 @@ describe('who may keep a library', () => {
     { type: 'playlist.join', id, key: KEY },
     { type: 'playlist.leave', id },
     { type: 'listened', play: playOf(track('a'), 40) },
+    {
+      type: 'reached',
+      place: { ref: 'podcast:7/70', seconds: 60, duration: 1800, at: new Date().toISOString() },
+    },
     { type: 'history.clear' },
     { type: 'taste', genres: ['jazz'], moods: [] },
     { type: 'import', snapshot: EMPTY_LIBRARY },

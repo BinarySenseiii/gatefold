@@ -316,6 +316,95 @@ const doc = ([identifier, creator, date, venue, coverage, collection, licenseurl
   ...(licenseurl && { licenseurl }),
 });
 
+const SHOWS = [
+  [501, 'The Quiet Machine', 'Ines Falk', 'Technology', 'episodic', 26],
+  [502, 'Salt and Iron', 'Tomas Reed', 'History', 'serial', 8],
+  [503, 'Small Hours Radio', 'Nia Okafor', 'Society', 'episodic', 12],
+  [504, 'How Bridges Fail', 'The Structures Desk', 'Science', 'episodic', 5],
+  [505, 'Two Left Feet', 'Marlo and Jude', 'Comedy', 'episodic', 9],
+  [506, 'Kitchen Table Money', 'Priya Nand', 'Business', 'episodic', 7],
+  [507, 'Night Bus Stories', 'Elin Vik', 'Fiction', 'serial', 6],
+  [508, 'Field Notes', 'Harbour Audio', 'Science', 'episodic', 11],
+];
+const SUBJECTS = [
+  'Why old lifts are safer than new ones',
+  'The sound a server room makes',
+  'A clock that has never been right',
+  'What the ferry captain knew',
+  'Letters nobody collected',
+  'The longest shift',
+  'A town built for one factory',
+  'Listening to concrete',
+];
+const show = ([id, title, author, category, itunesType, episodeCount], i) => ({
+  id,
+  title,
+  author,
+  itunesType,
+  episodeCount,
+  description: `${title} is a weekly look at things most people walk past. ${author} talks to the people who keep them going, and stays long enough to hear the real answer. Each season follows one subject from its first plan to its last day.`,
+  link: `https://example.test/show/${id}`,
+  artwork: `${ORIGIN}/art/${String(((i * 7) % 12) + 1).padStart(2, '0')}.webp`,
+  categories: { [i + 1]: category },
+});
+const episodesOf = (row) =>
+  Array.from({ length: row[5] }, (_, i) => {
+    const number = row[5] - i;
+    return {
+      id: row[0] * 100 + number,
+      feedId: row[0],
+      feedTitle: row[1],
+      title: `${number}. ${SUBJECTS[(number + row[0]) % SUBJECTS.length]}`,
+      description: `<p>This week we go and find out. With thanks to everyone who stayed late to talk to us.</p>`,
+      datePublished: Math.floor(Date.now() / 1000) - i * 6 * 86_400 - (row[0] % 7) * 3600,
+      enclosureUrl: `${ORIGIN}/episode/${row[0] * 100 + number}.wav`,
+      enclosureType: 'audio/wav',
+      duration: SECONDS,
+      link: `https://example.test/show/${row[0]}/${number}`,
+    };
+  });
+function answerPodcasts(request, route, q, json) {
+  const { 'x-auth-key': key, 'x-auth-date': date, authorization } = request.headers;
+  const signed = crypto.createHash('sha1').update(`stand-in${'pod$secret'}${date}`).digest('hex');
+  if (key !== 'stand-in' || authorization !== signed) return json({ status: 'false' }, 401);
+  const ids = (q.get('id') ?? '').split(',').map(Number);
+  const max = Number(q.get('max') ?? 10);
+  if (route === '/podcasts/byfeedid') {
+    const at = SHOWS.findIndex((row) => row[0] === ids[0]);
+    return json({ status: 'true', feed: at < 0 ? [] : show(SHOWS[at], at) });
+  }
+  if (route === '/podcasts/trending') {
+    const wanted = q.get('cat')?.split(',');
+    const feeds = SHOWS.map(show).filter(
+      (one) => !wanted || wanted.some((name) => Object.values(one.categories).includes(name)),
+    );
+    return json({ status: 'true', feeds: feeds.slice(0, max) });
+  }
+  if (route === '/search/byterm')
+    return json({
+      status: 'true',
+      feeds: SHOWS.map(show)
+        .filter((one) => matches(q.get('q') ?? '', one.title, one.author))
+        .slice(0, max),
+    });
+  const rows = SHOWS.filter((row) => ids.includes(row[0]));
+  if (route === '/episodes/byfeedid')
+    return json({
+      status: 'true',
+      items: rows
+        .flatMap(episodesOf)
+        .filter((one) => one.datePublished >= Number(q.get('since') ?? 0))
+        .sort((a, b) => b.datePublished - a.datePublished)
+        .slice(0, max),
+    });
+  if (route === '/episodes/byid')
+    return json({
+      status: 'true',
+      episode: SHOWS.flatMap(episodesOf).find((one) => one.id === ids[0]) ?? [],
+    });
+  return json({ status: 'false' }, 400);
+}
+
 const SECONDS = Number(process.env.STAND_IN_SECONDS ?? 60);
 const RATE = 8000;
 const sounds = new Map();
@@ -449,6 +538,10 @@ const server = http.createServer((request, response) => {
       .writeHead(200, { 'content-type': 'image/webp', 'access-control-allow-origin': '*' })
       .end(fs.readFileSync(path.join(SLEEVES, m[1])));
   }
+
+  if (p.startsWith('/podcasts/'))
+    return answerPodcasts(request, p.slice('/podcasts'.length), q, json);
+  if ((m = /^\/episode\/(\d+)\.wav$/.exec(p))) return sendAudio(request, response, m[1]);
 
   if (p.startsWith('/supabase/auth/v1/'))
     return answerAuth(request, p.slice('/supabase/auth/v1'.length), json);

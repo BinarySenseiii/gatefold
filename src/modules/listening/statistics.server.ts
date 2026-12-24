@@ -13,7 +13,7 @@ import {
 } from './statistics';
 
 type Db = PrismaClient | Prisma.TransactionClient;
-type Total = { seconds: number; plays: number; songs: number; artists: number };
+type Total = { seconds: number; plays: number; songs: number; artists: number; podcasts: number };
 type Top = { provider: ProviderId; id: string; plays: number; seconds: number };
 
 export async function listeningStatistics(
@@ -24,14 +24,16 @@ export async function listeningStatistics(
 ): Promise<Statistics> {
   const length = PERIODS[period];
   const mine = Prisma.sql`profile_id = ${profileId}::uuid and not carried`;
+  const music = Prisma.sql`provider <> 'podcast'`;
   const daysAgo = (days: number) =>
     Prisma.sql`(date_trunc('day', ${now}::timestamptz at time zone ${zone}) - make_interval(days => ${days}::int)) at time zone ${zone}`;
   const within = length ? Prisma.sql`${mine} and played_at >= ${daysAgo(length - 1)}` : mine;
 
   const totals = db.$queryRaw<Total[]>`
-    select coalesce(sum(seconds), 0)::int as seconds, count(*)::int as plays,
-      count(distinct (provider, external_id))::int as songs,
-      count(distinct (provider, artist_id)) filter (where artist_id is not null)::int as artists
+    select coalesce(sum(seconds), 0)::int as seconds, count(*) filter (where ${music})::int as plays,
+      count(distinct (provider, external_id)) filter (where ${music})::int as songs,
+      count(distinct (provider, artist_id)) filter (where artist_id is not null)::int as artists,
+      coalesce(sum(seconds) filter (where not (${music})), 0)::int as podcasts
     from plays where ${within}`;
   const earlier = length
     ? db.$queryRaw<{ seconds: number }[]>`
@@ -51,7 +53,7 @@ export async function listeningStatistics(
   const songs = db.$queryRaw<Top[]>`
     select provider::text as provider, external_id as id, count(*)::int as plays,
       sum(seconds)::int as seconds
-    from plays where ${within}
+    from plays where ${within} and ${music}
     group by provider, external_id order by plays desc, seconds desc, external_id limit ${TOP}`;
   const days = db.$queryRaw<Day[]>`
     select to_char(played_at at time zone ${zone}, 'YYYY-MM-DD') as day, sum(seconds)::int as seconds
@@ -83,6 +85,7 @@ export async function listeningStatistics(
     plays: 0,
     songs: 0,
     artists: 0,
+    podcasts: 0,
     ...total,
     before: before?.[0]?.seconds ?? null,
     hours: { week: on(false), weekend: on(true) },

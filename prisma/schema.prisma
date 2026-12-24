@@ -10,6 +10,7 @@ datasource db {
 enum Provider {
   audius
   archive
+  podcast
 
   @@map("provider")
 }
@@ -41,6 +42,7 @@ model Profile {
   added     PlaylistItem[]
   edits     PlaylistEditor[]
   plays     Play[]
+  places    Place[]
 
   @@map("profiles")
 }
@@ -136,4 +138,19 @@ model Play {
   @@unique([profileId, playId])
   @@index([profileId, playedAt(sort: Desc)])
   @@map("plays")
+}
+
+model Place {
+  profileId  String   @map("profile_id") @db.Uuid
+  provider   Provider
+  externalId String   @map("external_id") @db.VarChar(400)
+  seconds    Int
+  duration   Int
+  reachedAt  DateTime @map("reached_at") @db.Timestamptz(3)
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@id([profileId, provider, externalId])
+  @@index([profileId, reachedAt(sort: Desc)])
+  @@map("places")
 }

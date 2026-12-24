@@ -18,8 +18,8 @@ import {
   type LibraryState,
   type SavedKind,
 } from '@/modules/library';
-import { playOf } from '@/modules/listening';
-import { onListened } from '@/modules/playback/react';
+import { playOf, resumeAt } from '@/modules/listening';
+import { keepPlacesIn, onListened } from '@/modules/playback/react';
 import { askToSignIn } from '../auth/ask';
 import { setUi } from '../shell/ui-store';
 
@@ -58,9 +58,20 @@ export function LibraryProvider({ listener, accountReady, children }: Props) {
       (moved) => moved && toast('What you saved on this device is now in your account.'),
     );
     if (!id) return;
-    return onListened(
-      (track, seconds) => void library.change({ type: 'listened', play: playOf(track, seconds) }),
-    );
+    const stops = [
+      onListened(
+        (track, seconds) => void library.change({ type: 'listened', play: playOf(track, seconds) }),
+      ),
+      keepPlacesIn({
+        of: ({ ref }) =>
+          resumeAt(library.state.getState().snapshot.places.find((place) => place.ref === ref)),
+        reached: ({ ref }, seconds, duration) => {
+          const place = { ref, seconds, duration, at: new Date().toISOString() };
+          void library.change({ type: 'reached', place });
+        },
+      }),
+    ];
+    return () => stops.forEach((stop) => stop());
   }, [library, id, onAccount]);
 
   const value = useMemo(

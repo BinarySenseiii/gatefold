@@ -1,4 +1,5 @@
 import {
+  Gauge,
   Heart,
   ListMusic,
   Maximize2,
@@ -12,7 +13,7 @@ import {
   VolumeX,
   type LucideIcon,
 } from 'lucide-react';
-import type { Track } from '@/modules/catalog';
+import { isPodcast, type Track } from '@/modules/catalog';
 import type { Playback, PlaybackSettings, Repeat as RepeatMode, Status } from '@/modules/playback';
 
 export type Now = {
@@ -35,7 +36,7 @@ export type Command = {
   id: string;
   what: string;
   key: { code: string; shift?: true; mod?: true; written: string[][] };
-  needs?: 'track' | 'full player';
+  needs?: 'track' | 'episode' | 'full player';
   name: (now: Now) => string;
   palette?: { says?: (now: Now) => string; words: string; icon: (now: Now) => LucideIcon };
   run: (means: Means, now: Now) => void;
@@ -50,10 +51,17 @@ const REPEATING: Record<RepeatMode, string> = {
   one: 'Repeating this track',
 };
 
+export const isEpisode = ({ track }: Pick<Now, 'track'>) => track !== null && isPodcast(track.ref);
+
 const skip =
-  (seconds: number) =>
-  ({ playback }: Means) =>
-    playback.seek(playback.clock.getState().position + seconds);
+  (music: number, speech: number) =>
+  ({ playback }: Means, now: Now) =>
+    playback.seek(playback.clock.getState().position + (isEpisode(now) ? speech : music));
+
+export const SPEEDS = [1, 1.2, 1.5, 1.75, 2, 0.8] as const;
+export const speedWritten = (rate: number) => `${rate}×`;
+const nextSpeed = (rate: number) =>
+  SPEEDS[(SPEEDS.findIndex((one) => one === rate) + 1) % SPEEDS.length]!;
 const louder =
   (by: number) =>
   ({ playback }: Means, { settings }: Now) =>
@@ -89,19 +97,32 @@ export const COMMANDS = [
   },
   {
     id: 'forward',
-    what: 'Skip ten seconds',
+    what: 'Skip a little',
     key: { code: 'ArrowRight', written: [['→']] },
     needs: 'track',
-    name: () => 'Forward ten seconds',
-    run: skip(10),
+    name: (now) => (isEpisode(now) ? 'Forward thirty seconds' : 'Forward ten seconds'),
+    run: skip(10, 30),
   },
   {
     id: 'back',
-    what: 'Skip ten seconds',
+    what: 'Skip a little',
     key: { code: 'ArrowLeft', written: [['←']] },
     needs: 'track',
-    name: () => 'Back ten seconds',
-    run: skip(-10),
+    name: (now) => (isEpisode(now) ? 'Back fifteen seconds' : 'Back ten seconds'),
+    run: skip(-10, -15),
+  },
+  {
+    id: 'speed',
+    what: 'Change speed, in podcasts',
+    key: { code: 'KeyP', written: [['P']] },
+    needs: 'episode',
+    name: ({ settings }) => `Speed ${speedWritten(settings.rate)}`,
+    palette: {
+      says: ({ settings }) => `Play at ${speedWritten(nextSpeed(settings.rate))}`,
+      words: 'speed faster slower rate',
+      icon: () => Gauge,
+    },
+    run: ({ playback }, { settings }) => playback.set({ rate: nextSpeed(settings.rate) }),
   },
   {
     id: 'louder',
@@ -210,7 +231,13 @@ const all: readonly Command[] = COMMANDS;
 export const command = (id: CommandId): Command => all.find((one) => one.id === id)!;
 
 export const applies = ({ needs }: Command, now: Now) =>
-  needs === 'track' ? now.track !== null : needs === 'full player' ? now.fullPlayer : true;
+  needs === 'track'
+    ? now.track !== null
+    : needs === 'episode'
+      ? isEpisode(now)
+      : needs === 'full player'
+        ? now.fullPlayer
+        : true;
 
 type Press = Pick<KeyboardEvent, 'code' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>;
 

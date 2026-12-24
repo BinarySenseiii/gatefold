@@ -4,7 +4,7 @@ import { PROVIDERS, type ProviderId } from './types';
 export type Source = {
   name: string;
   spoken: string;
-  albums: 'playing' | 'open';
+  albums: 'playing' | 'open' | 'shows';
   ranksTracks: boolean;
   takesFilters: boolean;
 };
@@ -21,6 +21,13 @@ export const SOURCES: Record<ProviderId, Source> = {
     name: 'The Internet Archive',
     spoken: 'the Internet Archive',
     albums: 'open',
+    ranksTracks: false,
+    takesFilters: false,
+  },
+  podcast: {
+    name: 'Podcast Index',
+    spoken: 'Podcast Index',
+    albums: 'shows',
     ranksTracks: false,
     takesFilters: false,
   },

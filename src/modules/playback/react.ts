@@ -4,6 +4,7 @@ import { useStore } from 'zustand';
 import type { Track } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
 import { tracksByRef } from '@/modules/catalog/react';
+import { resumeAt, type Place } from '@/modules/listening';
 import { createPlayback, type Clock, type Playback, type PlaybackState } from './engine';
 import { currentItem } from './queue';
 import { createBrowserRack } from './rack';
@@ -11,6 +12,24 @@ import { browserSession } from './session';
 
 type ListenHandler = (track: Track, seconds: number) => void;
 const listenHandlers = new Set<ListenHandler>();
+
+export type Places = {
+  of(track: Track): number;
+  reached(track: Track, seconds: number, duration: number): void;
+};
+
+const hereOnly = new Map<string, Place>();
+const inThisTab: Places = {
+  of: ({ ref }) => resumeAt(hereOnly.get(ref)),
+  reached: ({ ref }, seconds, duration) =>
+    void hereOnly.set(ref, { ref, seconds, duration, at: new Date().toISOString() }),
+};
+let places = inThisTab;
+
+export function keepPlacesIn(home: Places): () => void {
+  places = home;
+  return () => void (places = inThisTab);
+}
 
 let instance: Playback | null = null;
 
@@ -24,6 +43,8 @@ export function getPlayback(): Playback {
     },
     fetchSimilar: catalogClient.similar,
     onListened: (track, seconds) => listenHandlers.forEach((handler) => handler(track, seconds)),
+    placeOf: (track) => places.of(track),
+    onReached: (track, seconds, duration) => places.reached(track, seconds, duration),
   });
   return instance;
 }

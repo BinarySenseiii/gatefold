@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { Track } from '@/modules/catalog';
+import { isPodcast, type Track } from '@/modules/catalog';
 import { countsAsPlay } from '@/modules/listening';
 import {
   EMPTY_QUEUE,
@@ -42,6 +42,8 @@ export type PlaybackDeps = {
   fetchTracks(refs: string[]): Promise<{ tracks: Track[]; complete: boolean }>;
   fetchSimilar(ref: string): Promise<Track[]>;
   onListened(track: Track, seconds: number): void;
+  placeOf?(track: Track): number;
+  onReached?(track: Track, seconds: number, duration: number): void;
   random?: Random;
 };
 
@@ -70,6 +72,7 @@ const PRELOAD_SECONDS = 15;
 const RESTART_AFTER = 3;
 const GIVE_UP_AFTER = 4;
 const SAVE_EVERY_MS = 4000;
+const TELL_EVERY = 20;
 
 export function createPlayback(deps: PlaybackDeps): Playback {
   const random = deps.random ?? Math.random;
@@ -90,11 +93,12 @@ export function createPlayback(deps: PlaybackDeps): Playback {
   let failures = 0;
   let listened = { uid: '', seconds: 0, last: 0, counted: false };
   let lastSave = 0;
+  let told = { uid: '', seconds: -1 };
   let held: Session | null = null;
 
   function getRack(): Rack {
     if (rack) return rack;
-    rack = deps.createRack(state.getState().settings);
+    rack = deps.createRack(tone());
     rack.decks.forEach((deck, index) => {
       deck.onEvent = (event) => {
         if (index === activeIndex) onActiveDeck(event, deck);
@@ -107,6 +111,23 @@ export function createPlayback(deps: PlaybackDeps): Playback {
   const active = () => getRack().decks[activeIndex];
   const idle = () => getRack().decks[activeIndex === 0 ? 1 : 0];
   const current = () => currentItem(state.getState().queue);
+  const isSpeech = (item: QueueItem | null | undefined) =>
+    Boolean(item && isPodcast(item.track.ref));
+
+  function tone(): Tone {
+    const { settings } = state.getState();
+    return { ...settings, rate: isSpeech(current()) ? settings.rate : 1 };
+  }
+
+  function tellPlace(every = 1) {
+    const item = current();
+    if (!item || !isSpeech(item)) return;
+    const { position, duration } = clock.getState();
+    const seconds = Math.round(position);
+    if (told.uid === item.uid && Math.abs(told.seconds - seconds) < every) return;
+    told = { uid: item.uid, seconds };
+    deps.onReached?.(item.track, seconds, Math.round(duration || item.track.duration));
+  }
 
   function save(force = false) {
     const now = Date.now();
@@ -165,9 +186,13 @@ export function createPlayback(deps: PlaybackDeps): Playback {
   function load(queue: Queue, autoplay: boolean, startAt = 0, restoring = false) {
     const item = currentItem(queue);
     countListen();
+    tellPlace();
     setQueue(queue, restoring);
     if (!item) return;
     const decks = getRack();
+    decks.setTone(tone());
+    startAt ||= isSpeech(item) ? (deps.placeOf?.(item.track) ?? 0) : 0;
+    told = { uid: item.uid, seconds: Math.round(startAt) };
     begin(item);
     if (cued === item.uid && startAt === 0) {
       active().unload();
@@ -194,6 +219,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
     countListen();
     activeIndex = activeIndex === 0 ? 1 : 0;
     setQueue(queue);
+    getRack().setTone(tone());
     begin(item);
     incoming.fade(0, 0);
     start(incoming);
@@ -227,6 +253,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
       }
     }
     countListen();
+    tellPlace();
     wantsToPlay = false;
     active().pause();
     active().seek(0);
@@ -238,7 +265,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
   function hear(position: number) {
     const step = position - listened.last;
     listened.last = position;
-    if (step > 0 && step < 2) listened.seconds += step;
+    if (step > 0 && step < 2) listened.seconds += step / tone().rate;
   }
 
   function onActiveDeck(event: DeckEvent, deck: Deck) {
@@ -261,13 +288,15 @@ export function createPlayback(deps: PlaybackDeps): Playback {
         const { position, duration } = deck;
         clock.setState({ position, duration: duration || clock.getState().duration });
         hear(position);
+        tellPlace(TELL_EVERY);
         save();
         const remaining = duration - position;
         if (!duration || !wantsToPlay || settings.repeat === 'one') break;
         const to = nextCursor(queue, settings.repeat, true);
         const upcoming = to === null ? undefined : queue.items[to];
         if (to === null || !upcoming) break;
-        const lap = settings.crossfade * settings.rate;
+        const spoken = isSpeech(current()) || isSpeech(upcoming);
+        const lap = spoken ? 0 : settings.crossfade;
         if (lap > 0 && duration > lap * 3 && remaining <= lap) {
           overlap({ ...queue, cursor: to }, settings.crossfade);
         } else if (
@@ -344,6 +373,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
       active().pause();
       if (cued === null) idle().unload();
       state.setState({ status: 'paused' });
+      tellPlace();
       save(true);
     },
 
@@ -366,6 +396,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
       active().seek(to);
       listened.last = to;
       clock.setState({ position: to });
+      tellPlace();
       save(true);
     },
 
@@ -392,7 +423,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
     set(change) {
       const settings = { ...state.getState().settings, ...change };
       state.setState({ settings });
-      rack?.setTone(settings);
+      rack?.setTone(tone());
       if (change.shuffle !== undefined)
         editQueue((queue) => setShuffle(queue, settings.shuffle, random));
       save(true);
@@ -431,6 +462,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
 
     flush() {
       countListen();
+      tellPlace();
       save(true);
     },
 

@@ -1,4 +1,4 @@
-import { carryOver, hear } from '@/modules/listening';
+import { carryOver, hear, reach } from '@/modules/listening';
 import { byPosition } from './position';
 import {
   UNSHARED,
@@ -118,8 +118,10 @@ export function applyChange(
     }
     case 'listened':
       return { ...snapshot, recent: hear(snapshot.recent, change.play) };
+    case 'reached':
+      return { ...snapshot, places: reach(snapshot.places, change.place) };
     case 'history.clear':
-      return { ...snapshot, recent: [] };
+      return { ...snapshot, recent: [], places: [] };
     case 'taste':
       return {
         ...snapshot,
@@ -146,6 +148,7 @@ export function applyChange(
             })),
         ].sort(byNewest),
         recent: carryOver(snapshot.recent, incoming.recent),
+        places: reach(snapshot.places, ...incoming.places),
         taste: snapshot.taste.onboardedAt ? snapshot.taste : incoming.taste,
       };
     }

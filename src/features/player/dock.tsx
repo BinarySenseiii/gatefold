@@ -21,14 +21,7 @@ import { writtenKey } from './commands';
 import { FullPlayer } from './full-player';
 import { CreaseSeek, StripSeek } from './scrubber';
 import { SoundCard } from './sound';
-import {
-  NextButton,
-  PlayToggle,
-  PreviousButton,
-  RepeatButton,
-  ShuffleButton,
-  Volume,
-} from './transport';
+import { JustAfter, PlayToggle, JustBefore, FarAfter, FarBefore, Volume } from './transport';
 import { useCommands } from './use-commands';
 
 const openFull = () => setUi({ fullPlayer: true });
@@ -93,13 +86,13 @@ function OnTheFold({ track }: { track: Track }) {
             >
               <TrackMenuItems track={track} />
             </Dropdown>
-            <ShuffleButton />
-            <PreviousButton />
+            <FarBefore />
+            <JustBefore />
           </div>
           <PlayToggle />
           <div className="on-deep flex pl-3.5">
-            <NextButton />
-            <RepeatButton />
+            <JustAfter />
+            <FarAfter />
             <SoundCard />
             <Volume className="max-lg:hidden" />
           </div>
@@ -229,10 +222,10 @@ function Strip({ track, inside }: { track: Track; inside: boolean }) {
           </span>
         </Button>
         <div className="flex items-center max-md:hidden">
-          <PreviousButton />
+          <JustBefore />
           <PlayToggle className="size-16" />
         </div>
-        <NextButton />
+        <JustAfter />
       </div>
     </motion.div>
   );

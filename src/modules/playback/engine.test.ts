@@ -77,6 +77,62 @@ beforeEach(() => {
   playback = createPlayback(deps);
 });
 
+describe('an episode', () => {
+  const episode = (id: string) =>
+    track(id, { ref: `podcast:7/${id}`, album: { ref: 'podcast:7', title: 'A show' } });
+  let onReached: ReturnType<
+    typeof vi.fn<(track: Track, seconds: number, duration: number) => void>
+  >;
+  let rates: number[];
+
+  beforeEach(() => {
+    onReached = vi.fn();
+    rates = [];
+    playback = createPlayback({
+      ...deps,
+      createRack: () => ({ decks, setTone: ({ rate }) => void rates.push(rate), analyser: null }),
+      placeOf: ({ title }) => (title === 'Track 1' ? 90 : 0),
+      onReached,
+    });
+  });
+  const reached = () => onReached.mock.calls.map(([{ title }, seconds]) => [title, seconds]);
+
+  it('starts where it was left, and says how far it got', () => {
+    playback.play([episode('1'), episode('2')]);
+    expect(live().position).toBe(90);
+    expect(playback.clock.getState().position).toBe(90);
+    live().runTo(112);
+    expect(reached()).toEqual([['Track 1', 110]]);
+    playback.pause();
+    expect(reached().at(-1)).toEqual(['Track 1', 112]);
+    playback.next();
+    expect(now()).toBe('Track 2');
+    live().runTo(200);
+    live().onEvent?.('ended');
+    expect(reached().at(-1)).toEqual(['Track 2', 200]);
+  });
+
+  it('never tells a place for music', () => {
+    playback.play(tracks('a', 'b'));
+    live().runTo(100);
+    playback.pause();
+    expect(onReached).not.toHaveBeenCalled();
+  });
+
+  it('keeps its own speed and does not fade into the next thing', () => {
+    playback.set({ rate: 1.5, crossfade: 6 });
+    playback.play([episode('2'), track('b')]);
+    expect(rates.at(-1)).toBe(1.5);
+    live().runTo(199);
+    expect(now()).toBe('Track 2');
+    expect(decks.filter((deck) => deck.playing)).toHaveLength(1);
+    live().onEvent?.('ended');
+    expect(now()).toBe('Track b');
+    expect(rates.at(-1)).toBe(1);
+    expect(onListened.mock.calls[0]?.[1]).toBeCloseTo(199 / 1.5);
+  });
+});
+
 describe('playback', () => {
   it('plays, pauses and resumes', () => {
     playback.play(tracks('a', 'b'));

@@ -63,7 +63,8 @@ const listen = (name: string, minutesAgo: number): LibraryChange => ({
   play: playOf(track(name), 40, new Date(Date.now() - minutesAgo * 60_000)),
 });
 
-const meaning = ({ saved, playlists, recent, taste }: Snapshot) => ({
+const meaning = ({ saved, playlists, recent, places, taste }: Snapshot) => ({
+  places,
   saved: saved.map(({ kind, ref }) => `${kind} ${ref}`),
   playlists: playlists.map(({ createdAt, updatedAt, items, ...playlist }) => ({
     ...playlist,
@@ -110,6 +111,36 @@ describe.each(HOMES)('a library kept %s', (_, homeFor) => {
     ].map((change) => change as LibraryChange);
     expect(kept(await run(changes))).toBe(true);
     expect(shown().saved).toHaveLength(2);
+  });
+
+  it('knows how far into an episode someone got, and never goes back in time', async () => {
+    const { run, shown } = await open();
+    const reached = (one: number, seconds: number, minutesAgo: number): LibraryChange => ({
+      type: 'reached',
+      place: {
+        ref: `podcast:7/${one}`,
+        seconds,
+        duration: 1800,
+        at: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+      },
+    });
+    const outcomes = await run([
+      reached(1, 300, 30),
+      reached(2, 40, 20),
+      reached(1, 900, 10),
+      reached(1, 120, 25),
+    ]);
+    expect(kept(outcomes)).toBe(true);
+    expect(shown().places.map(({ ref, seconds }) => [ref, seconds])).toEqual([
+      ['podcast:7/1', 900],
+      ['podcast:7/2', 40],
+    ]);
+    const { places } = shown();
+    expect(kept(await run([{ type: 'history.clear' }]))).toBe(true);
+    expect(shown().places).toEqual([]);
+    const incoming = { ...EMPTY_LIBRARY, places };
+    expect(kept(await run([{ type: 'import', snapshot: incoming }]))).toBe(true);
+    expect(shown().places).toEqual(places);
   });
 
   it('keeps playlists in one order while they are edited', async () => {

@@ -34,6 +34,9 @@ export const catalogClient = {
     call<{ tracks: Track[]; unavailable: ProviderId[] }>('tracks', post({ refs })),
   similar: async (ref: string) =>
     (await call<{ tracks: Track[] }>(`similar?ref=${encodeURIComponent(ref)}`)).tracks,
+  newEpisodes: async (shows: string[], signal?: AbortSignal) =>
+    (await call<{ tracks: Track[] }>(`episodes?shows=${shows.slice(0, 200).join(',')}`, { signal }))
+      .tracks,
   album: (ref: string) => call<Album>(`album?ref=${encodeURIComponent(ref)}`),
   category: (slug: string) => call<SearchResult>(`category?slug=${encodeURIComponent(slug)}`),
   summaries: (refs: { albums: string[]; artists: string[] }) =>

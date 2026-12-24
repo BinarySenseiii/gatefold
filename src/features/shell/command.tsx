@@ -10,6 +10,7 @@ import {
   ListFilter,
   ListMusic,
   Play,
+  Podcast,
   Plus,
   Search,
   Settings,
@@ -111,6 +112,13 @@ function Palette() {
       icon: Compass,
       run: go('/explore'),
       words: 'genres moods discover',
+    },
+    {
+      id: 'podcasts',
+      label: 'Podcasts',
+      icon: Podcast,
+      run: go('/podcasts'),
+      words: 'shows episodes talk',
     },
     { id: 'search', label: 'Search', icon: Search, run: go('/search') },
     {

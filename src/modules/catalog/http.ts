@@ -8,19 +8,19 @@ export class CatalogError extends Error {
   }
 }
 
-type Options = { fresh?: number; timeout?: number };
+type Options = { fresh?: number; timeout?: number; headers?: () => Record<string, string> };
 
 const RETRY_AFTER_MS = 350;
 
 export async function getJson<T>(
   url: string,
-  { fresh = 120, timeout = 9000 }: Options = {},
+  { fresh = 120, timeout = 9000, headers }: Options = {},
 ): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
       const response = await fetch(url, {
         signal: AbortSignal.timeout(timeout),
-        headers: { accept: 'application/json' },
+        headers: { accept: 'application/json', ...headers?.() },
         next: { revalidate: fresh },
       });
       if (response.status === 404 || response.status === 400)

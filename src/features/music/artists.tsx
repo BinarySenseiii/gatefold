@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { refPath, type ArtistSummary, type Ref, type Track } from '@/modules/catalog';
+import { isPodcast, refPath, type ArtistSummary, type Ref, type Track } from '@/modules/catalog';
 import { Button } from '@/components/ui/button';
 import { Cover } from '@/ui/cover';
 import { shortNumber } from '@/ui/format';
@@ -55,6 +55,16 @@ export function ArtistRow({ artists }: { artists: ArtistSummary[] }) {
 }
 
 export function ArtistLink({ track, onClick }: { track: Track; onClick?: () => void }) {
+  if (track.album && isPodcast(track.ref))
+    return (
+      <Link
+        href={refPath('album', track.album.ref)}
+        onClick={onClick}
+        className="hover:text-label hover:underline"
+      >
+        {track.artist.name}
+      </Link>
+    );
   if (!track.artist.ref) return track.artist.name;
   return (
     <Link

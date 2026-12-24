@@ -1,5 +1,5 @@
 import { dayOf, fixedChance } from '@/lib/chance';
-import type { Ref, Track } from '@/modules/catalog';
+import { isPodcast, type Ref, type Track } from '@/modules/catalog';
 import type { Snapshot } from '@/modules/library';
 
 export type Pick = { track: Track; because: Track };
@@ -26,6 +26,7 @@ const keyFor = (listenerId: string) => `gatefold.mix.${listenerId}`;
 export function seedOrder(snapshot: Snapshot, now: number): Ref[] {
   const weights = new Map<Ref, number>();
   const add = (ref: Ref, at: string, weight: number) => {
+    if (isPodcast(ref)) return;
     const fresh = 0.5 ** (Math.max(0, now - Date.parse(at)) / (30 * DAY));
     weights.set(ref, (weights.get(ref) ?? 0) + weight * (0.25 + 0.75 * fresh));
   };
@@ -92,10 +93,11 @@ function recall(listenerId: string, snapshot: Snapshot, day: string): Kept['pick
 }
 
 export const mixReady = ({ saved, recent }: Snapshot) =>
-  new Set([
-    ...saved.filter((item) => item.kind === 'track').map((item) => item.ref),
-    ...recent.map((item) => item.ref),
-  ]).size >= MIX_NEEDS;
+  new Set(
+    [...saved.filter((item) => item.kind === 'track'), ...recent]
+      .map((item) => item.ref)
+      .filter((ref) => !isPodcast(ref)),
+  ).size >= MIX_NEEDS;
 
 export const mixKey = (listenerId: string, snapshot: Snapshot, now: number) =>
   [listenerId, dayOf(now), snapshot.recent.length > 0] as const;

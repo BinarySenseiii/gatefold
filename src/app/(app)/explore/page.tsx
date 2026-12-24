@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { buttonVariants } from '@/components/ui/button';
+import { TopicLine } from '@/features/podcasts/topics';
 import { PhoneTop } from '@/features/shell/nav';
 import { Folded } from '@/ui/folded';
 import { Wings } from '@/ui/wings/wings';
@@ -20,6 +22,15 @@ export default function ExplorePage() {
           <Index title="By genre" categories={GENRES} />
           <Index title="By mood" categories={MOODS} />
         </div>
+        <section className="mt-20">
+          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6">
+            <h2 className="spine text-3xl">Podcasts</h2>
+            <Link href="/podcasts" className={buttonVariants({ variant: 'outline' })}>
+              All podcasts
+            </Link>
+          </div>
+          <TopicLine />
+        </section>
       </div>
     </>
   );

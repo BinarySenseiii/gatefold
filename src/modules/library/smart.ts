@@ -1,5 +1,5 @@
 import { dayOf, fixedChance } from '@/lib/chance';
-import { findCategory, type Ref, type Track } from '@/modules/catalog';
+import { findCategory, isPodcast, type Ref, type Track } from '@/modules/catalog';
 import type { SmartRules, Snapshot } from './types';
 
 const DAY = 86_400_000;
@@ -58,6 +58,7 @@ export function smartRefs(rules: SmartRules, snapshot: Snapshot, now: number): R
   return [...found.values()]
     .filter(
       (item) =>
+        !isPodcast(item.ref) &&
         (rules.from !== 'liked' || item.liked !== null) &&
         (rules.from !== 'played' || item.heard !== null) &&
         item.times >= rules.times &&

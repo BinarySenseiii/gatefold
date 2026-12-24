@@ -1,10 +1,10 @@
-import type { Ref } from '@/modules/catalog';
+import { isPodcast, type Ref } from '@/modules/catalog';
 import type { Library } from './library';
 import { drop, positionsAfter } from './position';
 import type { LibraryChange, Person, Playlist, SavedKind, SmartRules } from './types';
 
 export type SignInReason =
-  SavedKind | 'playlist' | 'copy' | 'join' | 'taste' | 'change' | 'expired';
+  SavedKind | 'show' | 'episode' | 'playlist' | 'copy' | 'join' | 'taste' | 'change' | 'expired';
 
 export interface EditHost {
   say(message: string): void;
@@ -46,16 +46,23 @@ export interface Edits {
 
 const NOT_KEPT = 'That was not saved. Check your connection and try again.';
 
-const SAVED: Record<SavedKind, (name: string) => string> = {
+type Said = Record<SavedKind | 'show' | 'episode', (name: string) => string>;
+const SAVED: Said = {
   track: () => 'Added to your liked songs',
   album: () => 'Added to your shelf',
   artist: (name) => `Following ${name}`,
+  show: (name) => `Following ${name}`,
+  episode: () => 'Episode saved to your library',
 };
-const REMOVED: Record<SavedKind, (name: string) => string> = {
+const REMOVED: Said = {
   track: () => 'Removed from your liked songs',
   album: () => 'Taken off your shelf',
   artist: (name) => `No longer following ${name}`,
+  show: (name) => `No longer following ${name}`,
+  episode: () => 'Episode taken out of your library',
 };
+const spokenKind = (kind: SavedKind, ref: Ref) =>
+  !isPodcast(ref) ? kind : kind === 'album' ? 'show' : 'episode';
 
 const newKey = () =>
   btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24))))
@@ -94,14 +101,15 @@ export function createEdits(library: Library, signedIn: boolean, host: EditHost)
     },
     async toggleSaved(kind, ref, name) {
       if (!signedIn) {
-        host.signIn(kind, (theirs) => void theirs.keep(kind, ref, name));
+        host.signIn(spokenKind(kind, ref), (theirs) => void theirs.keep(kind, ref, name));
         return false;
       }
       return snapshot().saved.some((item) => item.kind === kind && item.ref === ref)
-        ? change({ type: 'unsave', kind, ref }, REMOVED[kind](name))
+        ? change({ type: 'unsave', kind, ref }, REMOVED[spokenKind(kind, ref)](name))
         : edits.keep(kind, ref, name);
     },
-    keep: (kind, ref, name) => change({ type: 'save', kind, ref }, SAVED[kind](name)),
+    keep: (kind, ref, name) =>
+      change({ type: 'save', kind, ref }, SAVED[spokenKind(kind, ref)](name)),
     createPlaylist({ title, refs = [], description = '', rules, open, said }) {
       if (!signedIn) {
         host.signIn('playlist');

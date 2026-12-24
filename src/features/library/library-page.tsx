@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { debounce, useQueryState, useQueryStates } from 'nuqs';
 import type { ReactNode } from 'react';
 import { libraryAddress, type LibraryAddress } from '@/lib/address';
-import type { Ref } from '@/modules/catalog';
+import { isPodcast, type Ref } from '@/modules/catalog';
 import { useAlbums, useArtists, useTracks } from '@/modules/catalog/react';
 import { seenBy, type Playlist, type SavedKind, type SmartRules } from '@/modules/library';
 import { BlankRows, BlankSleeves } from '@/ui/blank';
@@ -29,6 +29,7 @@ import { SongField } from '../music/song-field';
 import { TrackList } from '../music/track-list';
 import { Mosaic } from '../playlist/mosaic';
 import { useSmartTracks } from '../playlist/smart';
+import { EpisodeList } from '../podcasts/episodes';
 import { SignInPanel } from '../auth/sign-in-panel';
 import { useLibrary, useListener, useNewPlaylist } from './library-provider';
 
@@ -38,6 +39,7 @@ const TABS: Record<Tab, string> = {
   albums: 'Albums',
   artists: 'Artists',
   playlists: 'Playlists',
+  podcasts: 'Podcasts',
   history: 'History',
 };
 type Order = LibraryAddress['order'];
@@ -106,7 +108,7 @@ function Shelves() {
               className="h-10 w-28 text-base"
             />
           </Label>
-          {tab !== 'history' && tab !== 'playlists' && (
+          {tab !== 'history' && tab !== 'playlists' && tab !== 'podcasts' && (
             <Pick
               label="Order"
               value={order}
@@ -143,6 +145,9 @@ function Shelves() {
           <TabsContent value="playlists">
             <Playlists filter={filter} />
           </TabsContent>
+          <TabsContent value="podcasts">
+            <Podcasts filter={filter} />
+          </TabsContent>
           <TabsContent value="history">
             <History filter={filter} />
           </TabsContent>
@@ -152,9 +157,11 @@ function Shelves() {
   );
 }
 
-const useSavedRefs = (kind: SavedKind): Ref[] => {
+const useSavedRefs = (kind: SavedKind, ofPodcasts = false): Ref[] => {
   const saved = useLibrary((state) => state.snapshot.saved);
-  return saved.filter((item) => item.kind === kind).map((item) => item.ref);
+  return saved
+    .filter((item) => item.kind === kind && isPodcast(item.ref) === ofPodcasts)
+    .map((item) => item.ref);
 };
 
 const has = (filter: string, ...values: string[]) => {
@@ -350,6 +357,51 @@ function SmartCover({ playlist, rules }: { playlist: Playlist; rules: SmartRules
     <TwoFold>
       <Mosaic refs={tracks.map((track) => track.ref)} title={playlist.title} />
     </TwoFold>
+  );
+}
+
+function Podcasts({ filter }: { filter: string }) {
+  const showRefs = useSavedRefs('album', true);
+  const episodeRefs = useSavedRefs('track', true);
+  const shows = useAlbums(showRefs);
+  const episodes = useTracks(episodeRefs);
+  if (!showRefs.length && !episodeRefs.length)
+    return (
+      <Empty
+        title="No podcasts yet"
+        action={
+          <Link href="/podcasts" className={buttonVariants()}>
+            Find a podcast
+          </Link>
+        }
+      >
+        Follow a show, or save one episode, and it will be kept here.
+      </Empty>
+    );
+  if (allOutOfReach(shows) || (!showRefs.length && allOutOfReach(episodes)))
+    return <OutOfReach found={showRefs.length ? shows : episodes} />;
+  const found = shows.here.filter((show) => has(filter, show.title, show.artist.name));
+  const saved = episodes.here.filter((one) => has(filter, one.title, one.artist.name));
+  return (
+    <div className="space-y-14">
+      {showRefs.length > 0 && (
+        <section>
+          {!shows.here.length && shows.coming ? <BlankSleeves /> : <SleeveGrid albums={found} />}
+          <Missing found={shows} what="show" />
+        </section>
+      )}
+      {episodeRefs.length > 0 && (
+        <section>
+          <h2 className="mb-2 spine text-2xl">Saved episodes</h2>
+          <EpisodeList
+            episodes={saved}
+            source={{ label: 'Saved episodes', key: 'saved-episodes' }}
+            named
+          />
+          <Missing found={episodes} what="episode" />
+        </section>
+      )}
+    </div>
   );
 }
 

@@ -3,7 +3,7 @@
 import { Heart } from 'lucide-react';
 import { useState, type ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
-import type { Track } from '@/modules/catalog';
+import { isPodcast, type Track } from '@/modules/catalog';
 import { IconButton } from '@/ui/icon-button';
 import { useEdits, useSaved } from '../library/library-provider';
 
@@ -17,7 +17,9 @@ export function LikeButton({ track, named, icon = 'size-4.5', className, ...prop
   const liked = useSaved('track', track?.ref ?? '');
   const { toggleSaved } = useEdits();
   const [pressed, setPressed] = useState(false);
-  const word = liked ? 'Unlike' : 'Like';
+  const [add, remove] =
+    track && isPodcast(track.ref) ? (['Save', 'Unsave'] as const) : (['Like', 'Unlike'] as const);
+  const word = liked ? remove : add;
   return (
     <IconButton
       label={named && track ? `${word} ${track.title}` : word}

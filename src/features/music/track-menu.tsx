@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { refPath, sourceOf, type Track } from '@/modules/catalog';
+import { isPodcast, refPath, sourceOf, type Track } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
 import { getPlayback } from '@/modules/playback/react';
 import { MenuItem, MenuLine, dropdownKit, type MenuKit } from '@/ui/menu';
@@ -58,6 +58,7 @@ export function TrackMenuItems({
 }) {
   const router = useRouter();
   const liked = useSaved('track', track.ref);
+  const episode = isPodcast(track.ref);
   const playlists = useLibrary((state) => state.snapshot.playlists).filter((one) => !one.rules);
   const { toggleSaved, addTracks } = useEdits();
   const { newPlaylist } = useNewPlaylist();
@@ -85,16 +86,24 @@ export function TrackMenuItems({
       >
         Add to queue
       </MenuItem>
-      <MenuItem {...item} icon={<Radio />} onSelect={() => void startRadio(track)}>
-        Start radio
-      </MenuItem>
+      {!episode && (
+        <MenuItem {...item} icon={<Radio />} onSelect={() => void startRadio(track)}>
+          Start radio
+        </MenuItem>
+      )}
       <MenuLine kit={kit} />
       <MenuItem
         {...item}
         icon={<Heart className={liked ? 'fill-label text-label' : ''} />}
         onSelect={() => void toggleSaved('track', track.ref, track.title)}
       >
-        {liked ? 'Remove from liked songs' : 'Like'}
+        {episode
+          ? liked
+            ? 'Remove from your library'
+            : 'Save episode'
+          : liked
+            ? 'Remove from liked songs'
+            : 'Like'}
       </MenuItem>
       <kit.Sub>
         <kit.SubTrigger>
@@ -153,7 +162,7 @@ export function TrackMenuItems({
           icon={<Disc3 />}
           onSelect={() => router.push(refPath('album', track.album!.ref))}
         >
-          Go to album
+          {episode ? 'Go to show' : 'Go to album'}
         </MenuItem>
       )}
       {track.album && (
@@ -162,7 +171,7 @@ export function TrackMenuItems({
           icon={<Link2 />}
           onSelect={() => void copyLink(refPath('album', track.album!.ref))}
         >
-          Copy album link
+          {episode ? 'Copy show link' : 'Copy album link'}
         </MenuItem>
       )}
       <MenuItem
@@ -170,7 +179,7 @@ export function TrackMenuItems({
         icon={<ExternalLink />}
         onSelect={() => window.open(track.sourceUrl, '_blank', 'noopener')}
       >
-        Open on {sourceOf(track.ref).spoken}
+        {episode ? 'Open the episode’s page' : `Open on ${sourceOf(track.ref).spoken}`}
       </MenuItem>
     </>
   );

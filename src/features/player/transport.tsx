@@ -6,6 +6,8 @@ import {
   Play,
   Repeat,
   Repeat1,
+  RotateCcw,
+  RotateCw,
   Shuffle,
   SkipBack,
   SkipForward,
@@ -19,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { getPlayback, usePlayback } from '@/modules/playback/react';
 import { IconButton } from '@/ui/icon-button';
 import { Swap } from '@/ui/swap';
+import { isEpisode, speedWritten } from './commands';
 import { useCommands } from './use-commands';
 
 export function PlayToggle({ className }: { className?: string }) {
@@ -49,7 +52,7 @@ export function PlayToggle({ className }: { className?: string }) {
   );
 }
 
-export function ShuffleButton() {
+function ShuffleButton() {
   const { now, button } = useCommands();
   const { shuffle } = now.settings;
   return (
@@ -59,7 +62,7 @@ export function ShuffleButton() {
   );
 }
 
-export function PreviousButton() {
+function PreviousButton() {
   return (
     <IconButton {...useCommands().button('previous')} className="text-ink">
       <SkipBack className="size-5 fill-current" />
@@ -67,7 +70,7 @@ export function PreviousButton() {
   );
 }
 
-export function NextButton() {
+function NextButton() {
   return (
     <IconButton {...useCommands().button('next')} className="text-ink">
       <SkipForward className="size-5 fill-current" />
@@ -75,7 +78,7 @@ export function NextButton() {
   );
 }
 
-export function RepeatButton() {
+function RepeatButton() {
   const { now, button } = useCommands();
   const { repeat } = now.settings;
   const Icon = repeat === 'one' ? Repeat1 : Repeat;
@@ -85,6 +88,34 @@ export function RepeatButton() {
     </IconButton>
   );
 }
+
+function SpeedButton() {
+  const { now, button } = useCommands();
+  return (
+    <IconButton {...button('speed')} on={now.settings.rate !== 1}>
+      <span className="text-sm font-semibold figures">{speedWritten(now.settings.rate)}</span>
+    </IconButton>
+  );
+}
+
+function SkipButton({ to }: { to: 'back' | 'forward' }) {
+  const Icon = to === 'back' ? RotateCcw : RotateCw;
+  return (
+    <IconButton {...useCommands().button(to)} className="text-ink">
+      <Icon className="size-6.5 stroke-[1.6]" />
+      <span aria-hidden className="absolute text-[0.625rem] font-bold figures">
+        {to === 'back' ? 15 : 30}
+      </span>
+    </IconButton>
+  );
+}
+
+const useSpeech = () => isEpisode(useCommands().now);
+
+export const FarBefore = () => (useSpeech() ? <SpeedButton /> : <ShuffleButton />);
+export const JustBefore = () => (useSpeech() ? <SkipButton to="back" /> : <PreviousButton />);
+export const JustAfter = () => (useSpeech() ? <SkipButton to="forward" /> : <NextButton />);
+export const FarAfter = () => (useSpeech() ? <NextButton /> : <RepeatButton />);
 
 export function Volume({ className }: { className?: string }) {
   const { now, button } = useCommands();

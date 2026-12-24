@@ -1,7 +1,7 @@
 import 'server-only';
 import type { Prisma, PrismaClient } from '@/db/generated/client';
 import { makeRef, parseRef, type ProviderId, type Ref } from '@/modules/catalog';
-import { RECENT_LIMIT, type Heard, type Play } from './index';
+import { PLACES_KEPT, RECENT_LIMIT, type Heard, type Place, type Play } from './index';
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -74,6 +74,37 @@ export async function carryOverPlays(db: Db, profileId: string, incoming: Heard[
   });
 }
 
+export async function placesReached(db: Db, profileId: string): Promise<Place[]> {
+  const rows = await db.$queryRaw<
+    { provider: ProviderId; id: string; seconds: number; duration: number; at: Date }[]
+  >`
+    select provider::text as provider, external_id as id, seconds, duration, reached_at as at
+    from places where profile_id = ${profileId}::uuid
+    order by reached_at desc, (provider::text || ':' || external_id) collate "C"
+    limit ${PLACES_KEPT}`;
+  return rows.map(({ provider, id, seconds, duration, at }) => ({
+    ref: makeRef(provider, id),
+    seconds,
+    duration,
+    at: at.toISOString(),
+  }));
+}
+
+export async function keepPlaces(db: Db, profileId: string, places: Place[]): Promise<void> {
+  const now = Date.now();
+  for (const { ref, seconds, duration, at } of places) {
+    const { provider, externalId } = split(ref);
+    const reachedAt = new Date(Math.min(Date.parse(at), now));
+    await db.$executeRaw`
+      insert into places (profile_id, provider, external_id, seconds, duration, reached_at)
+      values (${profileId}::uuid, ${provider}::provider, ${externalId}, ${seconds}, ${duration}, ${reachedAt})
+      on conflict (profile_id, provider, external_id) do update
+      set seconds = excluded.seconds, duration = excluded.duration, reached_at = excluded.reached_at
+      where places.reached_at < excluded.reached_at`;
+  }
+}
+
 export async function forgetPlays(db: Db, profileId: string): Promise<void> {
+  await db.place.deleteMany({ where: { profileId } });
   await db.play.deleteMany({ where: { profileId } });
 }

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { MOODS, sourceNames, sourcesThat } from '@/modules/catalog';
 import { capital } from '@/ui/format';
-import { catalog } from '@/modules/catalog/server';
+import { catalog, podcasts } from '@/modules/catalog/server';
 import { Blank, BlankRows } from '@/ui/blank';
 import { buttonVariants } from '@/components/ui/button';
 import { Empty } from '@/ui/empty';
@@ -14,7 +14,10 @@ import { Chart } from './chart';
 import { TasteSections } from './hello';
 
 export async function Front() {
-  const front = await catalog.front();
+  const [front, shows] = await Promise.all([
+    catalog.front(),
+    podcasts.ready ? podcasts.trending(undefined, 14).catch(() => []) : [],
+  ]);
   const { charts, albums, releases, tapes, unavailable } = front;
   if (!charts.length && !albums.length && !releases.length && !tapes.length) {
     return (
@@ -58,6 +61,19 @@ export async function Front() {
         </Section>
       )}
       <TasteSections />
+      {shows.length > 0 && (
+        <Section
+          title="Something to follow"
+          note="Podcasts people are playing now."
+          action={
+            <Link href="/podcasts" className={buttonVariants({ variant: 'outline' })}>
+              All podcasts
+            </Link>
+          }
+        >
+          <Spines albums={shows} />
+        </Section>
+      )}
       <MoodLine />
       {releases.length > 0 && (
         <Section

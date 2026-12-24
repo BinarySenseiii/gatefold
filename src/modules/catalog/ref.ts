@@ -18,8 +18,11 @@ export function isRef(value: unknown): value is Ref {
   return typeof value === 'string' && parseRef(value) !== null;
 }
 
+export const isPodcast = (ref: string) => parseRef(ref)?.provider === 'podcast';
+
 export function refPath(kind: 'album' | 'artist', ref: Ref): string {
   const parsed = parseRef(ref);
   if (!parsed) return '/home';
+  if (parsed.provider === 'podcast') return `/podcast/${parsed.id.split('/')[0]}`;
   return `/${kind}/${parsed.provider}/${encodeURIComponent(parsed.id)}`;
 }

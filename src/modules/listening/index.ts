@@ -22,6 +22,40 @@ export const heardSchema = z.object({
 });
 export type Heard = z.infer<typeof heardSchema>;
 
+export const PLACES_KEPT = 300;
+
+export const placeSchema = z.object({
+  ref,
+  seconds: z.number().int().min(0).max(864000),
+  duration: z.number().int().min(0).max(864000),
+  at: when,
+});
+export type Place = z.infer<typeof placeSchema>;
+
+const NEARLY_OVER = 45;
+const BARELY_BEGUN = 15;
+
+export const isFinished = ({ seconds, duration }: Pick<Place, 'seconds' | 'duration'>) =>
+  duration > 0 && duration - seconds < Math.min(NEARLY_OVER, duration / 4);
+
+export const isUnderWay = (place: Pick<Place, 'seconds' | 'duration'>) =>
+  place.seconds >= Math.min(BARELY_BEGUN, place.duration / 4 || BARELY_BEGUN) && !isFinished(place);
+
+export const resumeAt = (place: Place | undefined) =>
+  place && isUnderWay(place) ? Math.max(0, place.seconds - 3) : 0;
+
+const latestFirst = (a: Place, b: Place) =>
+  a.at === b.at ? (a.ref < b.ref ? -1 : 1) : a.at < b.at ? 1 : -1;
+
+export function reach(places: Place[], ...reached: Place[]): Place[] {
+  const known = new Map(places.map((place) => [place.ref, place]));
+  for (const place of reached) {
+    const before = known.get(place.ref);
+    if (!before || before.at < place.at) known.set(place.ref, place);
+  }
+  return [...known.values()].sort(latestFirst).slice(0, PLACES_KEPT);
+}
+
 export function countsAsPlay(seconds: number, duration: number): boolean {
   return seconds >= Math.min(30, duration / 2 || 30);
 }

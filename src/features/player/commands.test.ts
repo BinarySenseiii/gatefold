@@ -49,16 +49,18 @@ describe('player commands', () => {
 
   it('answers to every key it lists', () => {
     const everything = { ...playing, fullPlayer: true };
+    const episode = { ...everything, track: track('x', { ref: 'podcast:7/70' }) };
     for (const one of all) {
       const held = { shiftKey: Boolean(one.key.shift), metaKey: Boolean(one.key.mod) };
-      expect(commandFor(press(one.key.code, held), everything)?.id, one.id).toBe(one.id);
+      const now = one.needs === 'episode' ? episode : everything;
+      expect(commandFor(press(one.key.code, held), now)?.id, one.id).toBe(one.id);
     }
     const listed = keyList().flatMap(({ keys }) => keys);
     expect(listed).toHaveLength(all.flatMap(({ key }) => key.written).length);
   });
 
   it('puts keys that do two halves of one thing on one line', () => {
-    expect(keyList().find(({ what }) => what === 'Skip ten seconds')?.keys).toEqual([['→'], ['←']]);
+    expect(keyList().find(({ what }) => what === 'Skip a little')?.keys).toEqual([['→'], ['←']]);
   });
 
   it('tells keys apart by what is held with them', () => {
@@ -113,5 +115,17 @@ describe('player commands', () => {
     const { seek, means: act } = means();
     command('back').run(act, playing);
     expect(seek).toHaveBeenCalledWith(30);
+  });
+
+  it('skips further through speech, and changes its speed', () => {
+    const { means: act, seek, set } = means();
+    const episode = { ...playing, track: track('x', { ref: 'podcast:7/70' }) };
+    command('back').run(act, episode);
+    command('forward').run(act, episode);
+    expect(seek.mock.calls).toEqual([[25], [70]]);
+    expect(command('back').name(episode)).toBe('Back fifteen seconds');
+    command('speed').run(act, episode);
+    expect(set).toHaveBeenCalledWith({ rate: 1.2 });
+    expect(commandFor(press('KeyP'), playing)).toBeNull();
   });
 });

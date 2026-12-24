@@ -30,6 +30,15 @@ const SOURCES = [
       ['Terms of use', 'https://archive.org/about/terms'],
     ],
   },
+  {
+    name: 'Podcast Index',
+    text: 'Where podcasts are found. It is an open index of shows that anyone can publish to. The sound comes straight from each show’s own host, and the show belongs to the people who make it.',
+    links: [
+      ['Podcast Index', 'https://podcastindex.org'],
+      ['Terms of service', 'https://github.com/Podcastindex-org/legal/blob/main/TermsOfService.md'],
+      ['Privacy policy', 'https://github.com/Podcastindex-org/legal/blob/main/PrivacyPolicy.md'],
+    ],
+  },
 ];
 
 export default function CreditsPage() {
@@ -75,10 +84,10 @@ export default function CreditsPage() {
         <section className="mt-16 grid gap-x-16 gap-y-4 md:grid-cols-[1fr_1.6fr]">
           <h2 className="spine text-3xl">What we keep</h2>
           <p className="max-w-xl text-lg">
-            For people with an account: references to the music they save, their playlists and their
-            listening history. Titles and artwork are read from the source each time. For everyone
-            else, only the player’s own settings and place in the queue, in the browser. There is no
-            advertising and no tracking.
+            For people with an account: references to the music they save, their playlists, their
+            listening history and how far they are into each podcast episode. Titles and artwork are
+            read from the source each time. For everyone else, only the player’s own settings and
+            place in the queue, in the browser. There is no advertising and no tracking.
           </p>
         </section>
         <section className="mt-16 grid gap-x-16 gap-y-4 md:grid-cols-[1fr_1.6fr]">

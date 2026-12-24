@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isRef, type Ref } from '@/modules/catalog';
-import { heardSchema, playSchema } from '@/modules/listening';
+import { heardSchema, placeSchema, playSchema } from '@/modules/listening';
 import { isPosition } from './position';
 
 const ref = z.custom<Ref>(isRef, 'Not a music reference');
@@ -61,14 +61,16 @@ const snapshot = z.object({
     }),
   ),
   recent: z.array(heardSchema),
+  places: z.array(placeSchema).default([]),
   taste: z.object({ genres: slugs, moods: slugs, onboardedAt: when.nullable() }),
 });
 
 const importable = snapshot.refine(
-  ({ saved, playlists, recent }) =>
+  ({ saved, playlists, recent, places }) =>
     saved.length <= 20_000 &&
     playlists.length <= 1000 &&
     recent.length <= 1000 &&
+    places.length <= 1000 &&
     playlists.every(({ items }) => items.length <= PLAYLIST_LIMIT),
   'That is too much to bring in at once.',
 );
@@ -116,6 +118,7 @@ export const libraryChange = z.discriminatedUnion('type', [
   z.object({ type: z.literal('playlist.join'), id, key: inviteKey }),
   z.object({ type: z.literal('playlist.leave'), id }),
   z.object({ type: z.literal('listened'), play: playSchema }),
+  z.object({ type: z.literal('reached'), place: placeSchema }),
   z.object({ type: z.literal('history.clear') }),
   z.object({ type: z.literal('taste'), genres: slugs, moods: slugs }),
   z.object({ type: z.literal('import'), snapshot: importable }),
@@ -133,6 +136,7 @@ export const EMPTY_LIBRARY: Snapshot = {
   saved: [],
   playlists: [],
   recent: [],
+  places: [],
   taste: { genres: [], moods: [], onboardedAt: null },
 };
 

@@ -70,7 +70,9 @@ export function SearchPage() {
   const found = query ? data : undefined;
   const nothing =
     found && !isFetching && !found.tracks.length && !found.albums.length && !found.artists.length;
-  const aside = Boolean(found?.artists.length || found?.albums.length);
+  const records = found?.albums.filter((album) => album.kind !== 'show') ?? [];
+  const shows = found?.albums.filter((album) => album.kind === 'show') ?? [];
+  const aside = Boolean(found?.artists.length || records.length);
   const source = { label: `“${query}”`, key: `search:${query}` };
 
   return (
@@ -86,7 +88,7 @@ export function SearchPage() {
         }}
       >
         <Label htmlFor="search-box" className="text-base font-semibold">
-          Songs, artists, albums and tapes
+          Songs, artists, albums, tapes and podcasts
         </Label>
         <div className="@container flex items-center gap-3">
           <Input
@@ -288,14 +290,21 @@ export function SearchPage() {
                     <ArtistRow artists={found.artists.slice(0, 6)} />
                   </Results>
                 )}
-                {found.albums.length > 0 && (
+                {records.length > 0 && (
                   <Results title="Albums and tapes">
-                    <SleeveGrid albums={found.albums} narrow={found.tracks.length > 0} />
+                    <SleeveGrid albums={records} narrow={found.tracks.length > 0} />
                   </Results>
                 )}
               </div>
             )}
           </div>
+          {shows.length > 0 && (
+            <div className="mt-14 gutter">
+              <Results title="Podcasts">
+                <SleeveGrid albums={shows} />
+              </Results>
+            </div>
+          )}
         </div>
       )}
     </div>

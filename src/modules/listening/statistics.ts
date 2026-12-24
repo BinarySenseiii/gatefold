@@ -37,6 +37,7 @@ export const statisticsSchema = z.object({
   plays: whole,
   songs: whole,
   artists: whole,
+  podcasts: whole,
   before: whole.nullable(),
   hours: z.object({ week: hours, weekend: hours }),
   topArtists: top,

@@ -37,6 +37,9 @@ export default defineConfig({
       env: {
         AUDIUS_API_URL: `${STAND_IN}/audius`,
         ARCHIVE_URL: `${STAND_IN}/archive`,
+        PODCAST_INDEX_URL: `${STAND_IN}/podcasts`,
+        PODCAST_INDEX_API_KEY: 'stand-in',
+        PODCAST_INDEX_API_SECRET: 'pod$secret',
         NEXT_PUBLIC_SUPABASE_URL: `${STAND_IN}/supabase`,
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'stand-in',
         NEXT_PUBLIC_SITE_URL: `http://127.0.0.1:${PORT}`,
