@@ -8,13 +8,18 @@ export const LONGEST_WISH = 200;
 
 const tempo = z.tuple([z.number().min(30).max(260), z.number().min(30).max(260)]);
 
+const known = <T extends string>(names: readonly T[], most: number) =>
+  z
+    .array(z.unknown())
+    .catch([])
+    .transform((given) =>
+      [...new Set(given)].filter((one): one is T => names.includes(one as T)).slice(0, most),
+    );
+
 export const wishSchema = z.object({
-  styles: z.array(z.enum(STYLES)).max(6).catch([]),
-  feelings: z.array(z.enum(FEELINGS)).max(5).catch([]),
-  without: z
-    .array(z.enum([...STYLES, ...FEELINGS]))
-    .max(12)
-    .catch([]),
+  styles: known(STYLES, 6),
+  feelings: known(FEELINGS, 5),
+  without: known([...STYLES, ...FEELINGS], 12),
   tempo: tempo.nullable().catch(null),
   minutes: z.number().min(5).max(480).nullable().catch(null),
   arc: z.enum(['steady', 'rising', 'falling']).catch('steady'),
