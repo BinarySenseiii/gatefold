@@ -7,14 +7,19 @@ import { useStore } from 'zustand';
 import type { Ref } from '@/modules/catalog';
 import {
   accountHome,
+  canWait,
   createEdits,
   createLibrary,
   deviceHome,
   guestHome,
+  doneWaiting,
+  leaveForLater,
+  leftForLater,
   openLibrary,
   type EditHost,
   type Edits,
   type Library,
+  type LibraryChange,
   type LibraryState,
   type SavedKind,
 } from '@/modules/library';
@@ -54,20 +59,35 @@ export function LibraryProvider({ listener, accountReady, children }: Props) {
   );
 
   useEffect(() => {
-    void openLibrary(library, id, onAccount).then(
-      (moved) => moved && toast('What you saved on this device is now in your account.'),
-    );
-    if (!id) return;
+    const tell = async (change: LibraryChange) => {
+      const { is } = await library.change(change);
+      if (!id || !canWait(change)) return;
+      if (is === 'unreachable' || is === 'signed-out') leaveForLater(id, change);
+      else doneWaiting(id, change);
+    };
+    const catchUp = () => {
+      if (id) for (const change of leftForLater(id)) void tell(change);
+    };
+    const reopen = () => {
+      if (library.state.getState().status !== 'failed') return catchUp();
+      void library.load().then(catchUp);
+    };
+    void openLibrary(library, id, onAccount).then((moved) => {
+      if (moved) toast('What you saved on this device is now in your account.');
+      if (library.state.getState().status === 'ready') catchUp();
+    });
+    window.addEventListener('online', reopen);
+    const calm = () => window.removeEventListener('online', reopen);
+    if (!id) return calm;
     const stops = [
-      onListened(
-        (track, seconds) => void library.change({ type: 'listened', play: playOf(track, seconds) }),
-      ),
+      calm,
+      onListened((track, seconds) => void tell({ type: 'listened', play: playOf(track, seconds) })),
       keepPlacesIn({
         of: ({ ref }) =>
           resumeAt(library.state.getState().snapshot.places.find((place) => place.ref === ref)),
         reached: ({ ref }, seconds, duration) => {
           const place = { ref, seconds, duration, at: new Date().toISOString() };
-          void library.change({ type: 'reached', place });
+          void tell({ type: 'reached', place });
         },
       }),
     ];
