@@ -9,6 +9,7 @@ const SHELF = [
   'library',
   'listening',
   'describe',
+  'rooms',
   'settings',
 ];
 const OUTSIDE = /^\/(sign-in|sign-up|forgot-password|reset-password|onboarding|credits)?(\/|$)/;

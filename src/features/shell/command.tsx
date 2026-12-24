@@ -16,6 +16,7 @@ import {
   Settings,
   TextCursorInput,
   UserRound,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -127,6 +128,13 @@ function Palette() {
       icon: Podcast,
       run: go('/podcasts'),
       words: 'shows episodes talk',
+    },
+    {
+      id: 'rooms',
+      label: 'Listen together',
+      icon: UsersRound,
+      run: go('/rooms'),
+      words: 'room friends party share live',
     },
     { id: 'search', label: 'Search', icon: Search, run: go('/search') },
     {

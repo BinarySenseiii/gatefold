@@ -13,11 +13,12 @@ const REASONS = {
   taste: ['Sign in to pick what you like', 'Your home page will follow your picks.'],
   library: ['Sign in to your library', 'Your likes, albums, artists and playlists are kept there.'],
   listening: ['Sign in to see your listening', 'It is worked out from what you play.'],
+  room: ['Sign in to open a room', 'Your friends can listen without an account.'],
   change: ['Sign in to save that', 'Changes are kept in your account.'],
   expired: ['You have been signed out', 'That was not saved. Sign in again to carry on.'],
   plain: ['Sign in', 'Like songs, make playlists and keep your history.'],
 } as const satisfies Record<
-  SignInReason | 'library' | 'listening' | 'plain',
+  SignInReason | 'library' | 'listening' | 'room' | 'plain',
   readonly [string, string]
 >;
 

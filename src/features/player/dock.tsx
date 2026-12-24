@@ -15,6 +15,7 @@ import { ArtistLink } from '../music/artists';
 import { LikeButton } from '../music/like-button';
 import { RadioButton } from '../music/radio';
 import { TrackMenuItems } from '../music/track-menu';
+import { RoomLink } from '../room/room-link';
 import { FoldMover, useFold } from '../shell/fold';
 import { useInside } from '../shell/inside';
 import { setUi, toggleSide, useUi } from '../shell/ui-store';
@@ -115,6 +116,7 @@ function NowOnTheLeaf({ track, hidden }: { track: Track; hidden: boolean }) {
         side && 'opacity-0 delay-0!',
       )}
     >
+      <RoomLink className="mb-2 w-fit font-semibold text-label hover:underline" />
       <AnimatePresence initial={false} mode="popLayout">
         <motion.div
           key={track.ref}

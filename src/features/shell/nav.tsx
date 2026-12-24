@@ -16,6 +16,7 @@ import { useSourcePlaying } from '../music/play-buttons';
 import { useWide } from '@/ui/use-media';
 import { SignInLink } from '../auth/sign-in-link';
 import { useLibrary, useListener, useNewPlaylist } from '../library/library-provider';
+import { RoomLink } from '../room/room-link';
 import { ThemeMenu } from '../theme/theme';
 import { useFold } from './fold';
 import { useInside } from './inside';
@@ -121,6 +122,12 @@ export function PageBands() {
           className={cn(word, 'fixed bottom-3.5 left-62 z-46 flex h-11 items-center px-2')}
         >
           Podcasts
+        </Link>
+        <Link
+          href="/rooms"
+          className={cn(word, 'fixed bottom-3.5 left-84 z-46 flex h-11 items-center px-2')}
+        >
+          Together
         </Link>
       </div>
       <motion.div style={{ left }} className="fixed top-6 z-45 w-0">
@@ -242,6 +249,7 @@ export function PhoneTop() {
   const { listener } = useListener();
   return (
     <div className="flex items-center justify-end gutter md:hidden">
+      <RoomLink className="mr-auto grid h-10 place-items-center font-semibold text-label" />
       {!listener && (
         <SignInLink className="grid h-10 place-items-center px-3 font-medium text-dust">
           Sign in

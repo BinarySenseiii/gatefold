@@ -33,7 +33,7 @@ export function keepPlacesIn(home: Places): () => void {
 
 let instance: Playback | null = null;
 
-export function getPlayback(): Playback {
+export function engine(): Playback {
   instance ??= createPlayback({
     createRack: createBrowserRack,
     session: browserSession,
@@ -49,15 +49,53 @@ export function getPlayback(): Playback {
   return instance;
 }
 
+const STEERED = [
+  'play',
+  'toggle',
+  'pause',
+  'next',
+  'previous',
+  'seek',
+  'jumpTo',
+  'playNext',
+  'addToQueue',
+  'removeFromQueue',
+  'moveInQueue',
+  'clearQueue',
+  'set',
+] as const satisfies (keyof Playback)[];
+
+let conductor: Partial<Playback> | null = null;
+let controls: Playback | null = null;
+
+export function conduct(by: Partial<Playback>): () => void {
+  conductor = by;
+  return () => {
+    if (conductor === by) conductor = null;
+  };
+}
+
+export function getPlayback(): Playback {
+  if (controls) return controls;
+  const own = engine();
+  const steered = Object.fromEntries(
+    STEERED.map((name) => [
+      name,
+      (...args: never[]) => (conductor?.[name] ?? own[name])(...(args as [never, never])),
+    ]),
+  );
+  controls = Object.assign(Object.create(own) as Playback, steered);
+  return controls;
+}
+
 export function onListened(handler: ListenHandler): () => void {
   listenHandlers.add(handler);
   return () => void listenHandlers.delete(handler);
 }
 
 export const usePlayback = <T>(select: (state: PlaybackState) => T): T =>
-  useStore(getPlayback().state, select);
-export const useClock = <T>(select: (clock: Clock) => T): T =>
-  useStore(getPlayback().clock, select);
+  useStore(engine().state, select);
+export const useClock = <T>(select: (clock: Clock) => T): T => useStore(engine().clock, select);
 export const useCurrentTrack = (): Track | null =>
   usePlayback((state) => currentItem(state.queue)?.track ?? null);
 export { connectMediaSession } from './media-session';

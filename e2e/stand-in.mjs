@@ -717,4 +717,120 @@ const server = http.createServer((request, response) => {
   return json({ error: 'unknown route' }, 404);
 });
 
+const topics = new Map();
+function frame(text) {
+  const body = Buffer.from(text);
+  const head =
+    body.length < 126
+      ? Buffer.from([0x81, body.length])
+      : body.length < 65_536
+        ? Buffer.from([0x81, 126, body.length >> 8, body.length & 255])
+        : Buffer.concat([Buffer.from([0x81, 127]), Buffer.alloc(8)]);
+  if (body.length >= 65_536) head.writeBigUInt64BE(BigInt(body.length), 2);
+  return Buffer.concat([head, body]);
+}
+function unframe(buffer) {
+  if (buffer.length < 6) return null;
+  let size = buffer[1] & 127;
+  let at = 2;
+  if (size === 126) [size, at] = [buffer.readUInt16BE(2), 4];
+  else if (size === 127) [size, at] = [Number(buffer.readBigUInt64BE(2)), 10];
+  if (buffer.length < at + 4 + size) return null;
+  const mask = buffer.subarray(at, at + 4);
+  const data = Buffer.from(buffer.subarray(at + 4, at + 4 + size));
+  for (let i = 0; i < data.length; i++) data[i] ^= mask[i % 4];
+  return { opcode: buffer[0] & 15, data, rest: buffer.subarray(at + 4 + size) };
+}
+function readPush(data) {
+  const sizes = [...data.subarray(1, 6)];
+  let at = 7;
+  const [joinRef, ref, topic, event] = sizes.map((size) => data.toString('utf8', at, (at += size)));
+  return [
+    joinRef,
+    ref,
+    topic,
+    'broadcast',
+    { event, payload: JSON.parse(data.toString('utf8', at)) },
+  ];
+}
+server.on('upgrade', (request, socket) => {
+  const accept = crypto
+    .createHash('sha1')
+    .update(`${request.headers['sec-websocket-key']}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
+    .digest('base64');
+  socket.write(
+    `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`,
+  );
+  const joined = new Map();
+  const say = (message) => socket.writable && socket.write(frame(JSON.stringify(message)));
+  const everyone = (topic) => topics.get(topic) ?? topics.set(topic, new Map()).get(topic);
+  const metas = (one) => ({ metas: [{ phx_ref: one.ref, ...one.meta }] });
+  const tell = (topic, joins, leaves) => {
+    for (const { say } of everyone(topic).values())
+      say([null, null, topic, 'presence_diff', { joins, leaves }]);
+  };
+  const leave = (topic) => {
+    const one = everyone(topic).get(socket);
+    everyone(topic).delete(socket);
+    joined.delete(topic);
+    if (one?.meta) tell(topic, {}, { [one.key]: metas(one) });
+  };
+  const hear = ([joinRef, ref, topic, event, payload]) => {
+    const ok = (response = {}) =>
+      say([joinRef, ref, topic, 'phx_reply', { status: 'ok', response }]);
+    if (event === 'heartbeat') return ok();
+    if (event === 'phx_join') {
+      joined.set(topic, true);
+      everyone(topic).set(socket, {
+        say,
+        key: payload.config.presence.key,
+        ref: crypto.randomUUID(),
+      });
+      ok({ postgres_changes: [] });
+      const here = [...everyone(topic).values()].filter((one) => one.meta);
+      return say([
+        joinRef,
+        null,
+        topic,
+        'presence_state',
+        Object.fromEntries(here.map((one) => [one.key, metas(one)])),
+      ]);
+    }
+    if (event === 'phx_leave') {
+      leave(topic);
+      return ok();
+    }
+    if (event === 'presence' && payload.event === 'track') {
+      const one = everyone(topic).get(socket);
+      if (!one) return;
+      one.meta = payload.payload;
+      ok();
+      return tell(topic, { [one.key]: metas(one) }, {});
+    }
+    if (event === 'broadcast')
+      for (const [other, one] of everyone(topic))
+        if (other !== socket)
+          one.say([
+            null,
+            null,
+            topic,
+            'broadcast',
+            { type: 'broadcast', event: payload.event, payload: payload.payload },
+          ]);
+  };
+  let waiting = Buffer.alloc(0);
+  socket.on('data', (chunk) => {
+    waiting = Buffer.concat([waiting, chunk]);
+    for (let part = unframe(waiting); part; part = unframe(waiting)) {
+      waiting = part.rest;
+      if (part.opcode === 8) return socket.end();
+      if (part.opcode === 1) hear(JSON.parse(part.data.toString()));
+      if (part.opcode === 2) hear(readPush(part.data));
+    }
+  });
+  const close = () => [...joined.keys()].forEach(leave);
+  socket.on('close', close);
+  socket.on('error', close);
+});
+
 server.listen(PORT, '127.0.0.1', () => console.log(`Stand-in providers on ${ORIGIN}`));

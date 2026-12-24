@@ -14,6 +14,7 @@ import {
   putInOrder,
   setMixed,
   startQueue,
+  toItems,
   type Queue,
   type QueueItem,
   type Random,
@@ -65,6 +66,10 @@ export interface Playback {
   moveInQueue(uid: string, to: number): void;
   clearQueue(): void;
   set(change: Partial<PlaybackSettings>): void;
+  follow(on: boolean): void;
+  line(tracks: Track[] | null, at: number, to: { position: number; playing: boolean }): void;
+  nudge(pace: number): void;
+  position(): number;
   restore(): Promise<void>;
   flush(): void;
   readonly analyser: AnalyserNode | null;
@@ -75,6 +80,16 @@ const RESTART_AFTER = 3;
 const GIVE_UP_AFTER = 4;
 const SAVE_EVERY_MS = 4000;
 const TELL_EVERY = 20;
+const CLOSE_ENOUGH = 0.4;
+const TOGETHER = {
+  rate: 1,
+  speech: 1,
+  repeat: 'off',
+  shuffle: false,
+  crossfade: 0,
+  dj: false,
+  autoplay: false,
+} as const satisfies Partial<PlaybackSettings>;
 const SETTLE = 8;
 
 export function createPlayback(deps: PlaybackDeps): Playback {
@@ -98,6 +113,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
   let lastSave = 0;
   let told = { uid: '', seconds: -1 };
   let held: Session | null = null;
+  let following = false;
 
   function getRack(): Rack {
     if (rack) return rack;
@@ -117,8 +133,13 @@ export function createPlayback(deps: PlaybackDeps): Playback {
   const isSpeech = (item: QueueItem | null | undefined) =>
     Boolean(item && isPodcast(item.track.ref));
 
-  function tone(): Tone {
+  const inEffect = (): PlaybackSettings => {
     const { settings } = state.getState();
+    return following ? { ...settings, ...TOGETHER } : settings;
+  };
+
+  function tone(): Tone {
+    const settings = inEffect();
     return { ...settings, rate: isSpeech(current()) ? settings.speech : settings.rate };
   }
 
@@ -194,7 +215,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
     if (!item) return;
     const decks = getRack();
     decks.setTone(tone());
-    startAt ||= isSpeech(item) ? (deps.placeOf?.(item.track) ?? 0) : 0;
+    startAt ||= isSpeech(item) && !following ? (deps.placeOf?.(item.track) ?? 0) : 0;
     told = { uid: item.uid, seconds: Math.round(startAt) };
     begin(item);
     if (cued === item.uid && startAt === 0) {
@@ -239,7 +260,8 @@ export function createPlayback(deps: PlaybackDeps): Playback {
   }
 
   async function advance(ended: boolean) {
-    const { queue, settings } = state.getState();
+    const { queue } = state.getState();
+    const settings = inEffect();
     const to = nextCursor(queue, settings.repeat, ended);
     if (to !== null) {
       load({ ...queue, cursor: to }, true);
@@ -275,7 +297,8 @@ export function createPlayback(deps: PlaybackDeps): Playback {
   }
 
   function onActiveDeck(event: DeckEvent, deck: Deck) {
-    const { queue, settings } = state.getState();
+    const { queue } = state.getState();
+    const settings = inEffect();
     switch (event) {
       case 'ready':
         clock.setState({
@@ -444,6 +467,53 @@ export function createPlayback(deps: PlaybackDeps): Playback {
       }
       save(true);
     },
+
+    follow(on) {
+      following = on;
+      rack?.setTone(tone());
+    },
+
+    line(tracks, at, { position, playing }) {
+      const { queue } = state.getState();
+      const now = current();
+      if (tracks) {
+        const spare = queue.items.filter((item) => item.uid !== now?.uid);
+        const items = tracks.map((track, index) => {
+          if (index === at && now?.track.ref === track.ref) return now;
+          const found = spare.findIndex((item) => item.track.ref === track.ref);
+          return found < 0 ? toItems([track])[0]! : spare.splice(found, 1)[0]!;
+        });
+        const next = { items, cursor: at, original: null };
+        const item = currentItem(next);
+        if (!item) {
+          if (now) active().pause();
+          state.setState({ status: 'idle', queue: next });
+          return;
+        }
+        if (item.uid !== now?.uid) {
+          load(next, playing, position);
+          return;
+        }
+        if (cued && items[at + 1]?.uid !== cued) {
+          idle().unload();
+          cued = null;
+        }
+        setQueue(next);
+      }
+      if (!current()) return;
+      if (Math.abs(active().position - position) > CLOSE_ENOUGH) {
+        active().seek(position);
+        listened.last = position;
+        clock.setState({ position });
+      }
+      if (playing && !wantsToPlay) {
+        state.setState({ status: 'loading' });
+        start(active());
+      } else if (!playing && wantsToPlay) playback.pause();
+    },
+
+    nudge: (pace) => rack?.decks[activeIndex].pace(pace),
+    position: () => rack?.decks[activeIndex].position ?? clock.getState().position,
 
     async restore() {
       const stored = deps.session.read();
