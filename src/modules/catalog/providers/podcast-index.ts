@@ -220,6 +220,7 @@ export function createPodcastIndex({
     albums: nothing,
     live: nothing,
     similar: nothing,
+    fresh: nothing,
 
     async album(id): Promise<Album> {
       const [found, tracks] = await Promise.all([feed(id), episodes(id)]);

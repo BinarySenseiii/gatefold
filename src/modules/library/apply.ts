@@ -120,6 +120,10 @@ export function applyChange(
       return { ...snapshot, recent: hear(snapshot.recent, change.play) };
     case 'reached':
       return { ...snapshot, places: reach(snapshot.places, change.place) };
+    case 'seen':
+      return snapshot.seenAt && snapshot.seenAt >= change.at
+        ? snapshot
+        : { ...snapshot, seenAt: change.at };
     case 'history.clear':
       return { ...snapshot, recent: [], places: [] };
     case 'taste':
@@ -149,6 +153,7 @@ export function applyChange(
         ].sort(byNewest),
         recent: carryOver(snapshot.recent, incoming.recent),
         places: reach(snapshot.places, ...incoming.places),
+        seenAt: snapshot.seenAt,
         taste: snapshot.taste.onboardedAt ? snapshot.taste : incoming.taste,
       };
     }

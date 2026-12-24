@@ -305,6 +305,8 @@ export function createArchive(baseUrl = 'https://archive.org'): Provider {
       };
     },
 
+    fresh: async () => [],
+
     async similar(id, limit) {
       const identifier = id.split('/')[0] ?? id;
       const album = await item(identifier);

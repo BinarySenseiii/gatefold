@@ -63,8 +63,9 @@ const listen = (name: string, minutesAgo: number): LibraryChange => ({
   play: playOf(track(name), 40, new Date(Date.now() - minutesAgo * 60_000)),
 });
 
-const meaning = ({ saved, playlists, recent, places, taste }: Snapshot) => ({
+const meaning = ({ saved, playlists, recent, places, seenAt, taste }: Snapshot) => ({
   places,
+  seenAt,
   saved: saved.map(({ kind, ref }) => `${kind} ${ref}`),
   playlists: playlists.map(({ createdAt, updatedAt, items, ...playlist }) => ({
     ...playlist,
@@ -141,6 +142,16 @@ describe.each(HOMES)('a library kept %s', (_, homeFor) => {
     const incoming = { ...EMPTY_LIBRARY, places };
     expect(kept(await run([{ type: 'import', snapshot: incoming }]))).toBe(true);
     expect(shown().places).toEqual(places);
+  });
+
+  it('remembers the latest time the news was read', async () => {
+    const { run, shown } = await open();
+    const [early, late] = [5, 1].map((ago) => new Date(Date.now() - ago * 60_000).toISOString());
+    await run([
+      { type: 'seen', at: late! },
+      { type: 'seen', at: early! },
+    ]);
+    expect(shown().seenAt).toBe(late);
   });
 
   it('keeps playlists in one order while they are edited', async () => {

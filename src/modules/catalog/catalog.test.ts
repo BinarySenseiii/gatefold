@@ -243,6 +243,7 @@ describe('sources', () => {
     artist: async () => Promise.reject(new Error('not asked')),
     tracks: async () => [],
     similar: async () => [],
+    fresh: async () => [],
     summaries: async () => nothing,
   });
 

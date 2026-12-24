@@ -30,6 +30,7 @@ export interface Catalog {
   artist(ref: string): Promise<Artist>;
   tracks(refs: string[]): Promise<{ tracks: Track[]; unavailable: ProviderId[] }>;
   similar(ref: string, limit?: number): Promise<Track[]>;
+  fresh(artists: string[], limit?: number): Promise<Track[]>;
   summaries(refs: { albums: string[]; artists: string[] }): Promise<{
     albums: AlbumSummary[];
     artists: ArtistSummary[];
@@ -151,6 +152,15 @@ export function createCatalog(providers: Provider[]): Catalog {
         ),
         unavailable,
       };
+    },
+
+    async fresh(artists, limit = 24) {
+      const wanted = artists.map(parseRef).filter((ref) => ref !== null);
+      const { answers } = await ask(async (provider) => {
+        const ids = wanted.filter((ref) => ref.provider === provider.id).map((ref) => ref.id);
+        return ids.length ? provider.fresh(ids, limit) : [];
+      });
+      return answers.flatMap(({ value }) => value);
     },
 
     async similar(ref, limit = 30) {

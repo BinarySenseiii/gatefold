@@ -1,6 +1,10 @@
--- Adds podcasts as a source, and the place a listener reached in an episode.
+-- Adds podcasts as a source, the place a listener reached in an episode, and
+-- when they last read their news.
 -- Nothing that exists changes, so the version already running keeps working.
 ALTER TYPE "provider" ADD VALUE 'podcast';
+
+-- AlterTable
+ALTER TABLE "profiles" ADD COLUMN "seen_at" TIMESTAMPTZ(3);
 
 -- CreateTable
 CREATE TABLE "places" (

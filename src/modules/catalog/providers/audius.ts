@@ -255,6 +255,21 @@ export function createAudius(baseUrl = 'https://api.audius.co/v1'): Provider {
       return { tracks: merged.slice(0, limit), albums: [], artists: [] };
     },
 
+    async fresh(artistIds, limit) {
+      const lists = await Promise.all(
+        artistIds.slice(0, 30).map((id) =>
+          get<AudiusTrack[]>(`/users/${encodeURIComponent(id)}/tracks`, [
+            ['sort', 'date'],
+            ['limit', 4],
+          ]).catch(() => []),
+        ),
+      );
+      return toTracks(lists.flat())
+        .filter((track) => track.releasedAt)
+        .sort((a, b) => (a.releasedAt! < b.releasedAt! ? 1 : -1))
+        .slice(0, limit);
+    },
+
     async charts(limit) {
       return toTracks(
         await get<AudiusTrack[]>('/tracks/trending', [['limit', Math.min(limit + 10, 100)]]),

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useStore } from 'zustand';
 import type { Ref } from '@/modules/catalog';
@@ -100,6 +100,14 @@ export const useSaved = (kind: SavedKind, ref: string) =>
   );
 
 export const useEdits = (): Edits => useValue().edits;
+
+export function useMarkSeen() {
+  const { library } = useValue();
+  return useCallback(
+    () => void library.change({ type: 'seen', at: new Date().toISOString() }),
+    [library],
+  );
+}
 
 export function useNewPlaylist() {
   const { withAccount } = useEdits();

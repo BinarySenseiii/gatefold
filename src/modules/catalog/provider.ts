@@ -25,6 +25,7 @@ export interface Provider {
   album(id: string): Promise<Album>;
   artist(id: string): Promise<Artist>;
   tracks(ids: string[]): Promise<Track[]>;
+  fresh(artistIds: string[], limit: number): Promise<Track[]>;
   similar(id: string, limit: number): Promise<Track[]>;
   summaries(
     albumIds: string[],

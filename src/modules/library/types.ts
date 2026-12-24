@@ -35,7 +35,7 @@ const sharing = z.object({
   owner: person.nullable(),
   open: z.boolean(),
   key: inviteKey.nullable(),
-  editors: z.array(person),
+  editors: z.array(person.extend({ at: when.optional() })),
 });
 export type Sharing = z.infer<typeof sharing>;
 export const UNSHARED: Sharing = {
@@ -62,6 +62,7 @@ const snapshot = z.object({
   ),
   recent: z.array(heardSchema),
   places: z.array(placeSchema).default([]),
+  seenAt: when.nullable().default(null),
   taste: z.object({ genres: slugs, moods: slugs, onboardedAt: when.nullable() }),
 });
 
@@ -119,6 +120,7 @@ export const libraryChange = z.discriminatedUnion('type', [
   z.object({ type: z.literal('playlist.leave'), id }),
   z.object({ type: z.literal('listened'), play: playSchema }),
   z.object({ type: z.literal('reached'), place: placeSchema }),
+  z.object({ type: z.literal('seen'), at: when }),
   z.object({ type: z.literal('history.clear') }),
   z.object({ type: z.literal('taste'), genres: slugs, moods: slugs }),
   z.object({ type: z.literal('import'), snapshot: importable }),
@@ -137,6 +139,7 @@ export const EMPTY_LIBRARY: Snapshot = {
   playlists: [],
   recent: [],
   places: [],
+  seenAt: null,
   taste: { genres: [], moods: [], onboardedAt: null },
 };
 

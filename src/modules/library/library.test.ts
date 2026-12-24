@@ -307,6 +307,7 @@ describe('who may keep a library', () => {
       type: 'reached',
       place: { ref: 'podcast:7/70', seconds: 60, duration: 1800, at: new Date().toISOString() },
     },
+    { type: 'seen', at: new Date().toISOString() },
     { type: 'history.clear' },
     { type: 'taste', genres: ['jazz'], moods: [] },
     { type: 'import', snapshot: EMPTY_LIBRARY },

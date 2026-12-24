@@ -57,6 +57,8 @@ export function RoomPage({ id, live }: { id: string; live: Live | null }) {
   return <AtTheDoor id={id} live={live} joining={joining === id} />;
 }
 
+const shortName = (name: string) => name.split(/[\s@]/)[0]!.slice(0, 12);
+
 function AtTheDoor({ id, live, joining }: { id: string; live: Live; joining: boolean }) {
   const { listener } = useListener();
   const [typed, setTyped] = useState<string | null>(null);
@@ -118,7 +120,7 @@ function Inside({ room }: { room: Room }) {
   const host = people.find((one) => one.id === state?.host);
   const mine = state?.host === room.me.id;
   const others = people.length - 1;
-  const title = mine ? 'Your room' : host ? `${host.name}’s room` : 'The room';
+  const title = mine ? 'Your room' : host ? `${shortName(host.name)}’s room` : 'The room';
 
   return (
     <div className="gutter pt-4 md:pt-6">
@@ -227,7 +229,7 @@ function Playing({ room, items, cursor }: { room: Room; items: RoomItem[]; curso
     );
   const shown = items.slice(Math.max(0, cursor));
   return (
-    <section className="mt-6">
+    <section className="mt-12">
       <h2 className="mb-3 spine text-3xl">On now, and next</h2>
       <ol className="max-w-3xl">
         {shown.map((item, at) => {

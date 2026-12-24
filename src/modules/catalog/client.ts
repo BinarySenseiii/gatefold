@@ -37,6 +37,13 @@ export const catalogClient = {
   newEpisodes: async (shows: string[], signal?: AbortSignal) =>
     (await call<{ tracks: Track[] }>(`episodes?shows=${shows.slice(0, 200).join(',')}`, { signal }))
       .tracks,
+  fresh: async (artists: string[], signal?: AbortSignal) =>
+    (
+      await call<{ tracks: Track[] }>(
+        `fresh?artists=${artists.slice(0, 30).map(encodeURIComponent).join(',')}`,
+        { signal },
+      )
+    ).tracks,
   album: (ref: string) => call<Album>(`album?ref=${encodeURIComponent(ref)}`),
   category: (slug: string) => call<SearchResult>(`category?slug=${encodeURIComponent(slug)}`),
   summaries: (refs: { albums: string[]; artists: string[] }) =>

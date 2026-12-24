@@ -16,6 +16,7 @@ import { useSourcePlaying } from '../music/play-buttons';
 import { useWide } from '@/ui/use-media';
 import { SignInLink } from '../auth/sign-in-link';
 import { useLibrary, useListener, useNewPlaylist } from '../library/library-provider';
+import { NewsMenu } from '../news/news';
 import { RoomLink } from '../room/room-link';
 import { ThemeMenu } from '../theme/theme';
 import { useFold } from './fold';
@@ -114,6 +115,7 @@ export function PageBands() {
           <Link href="/settings" className={cn(word, 'max-w-40 truncate px-2')}>
             {listener ? listener.name : 'Settings'}
           </Link>
+          <NewsMenu />
           <ThemeMenu />
         </div>
         <PlaylistsMenu />
@@ -255,6 +257,7 @@ export function PhoneTop() {
           Sign in
         </SignInLink>
       )}
+      <NewsMenu />
       <ThemeMenu />
       <Link
         href="/settings"

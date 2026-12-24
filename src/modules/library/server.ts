@@ -94,7 +94,12 @@ function present(row: Row, viewerId: string | null): Playlist {
       owner: person(row.owner),
       open: row.visibility === 'public',
       key: role === 'owner' ? row.inviteKey : null,
-      editors: inside ? row.editors.map((editor) => person(editor.profile)) : [],
+      editors: inside
+        ? row.editors.map((editor) => ({
+            ...person(editor.profile),
+            at: editor.joinedAt.toISOString(),
+          }))
+        : [],
     },
   };
 }
@@ -161,7 +166,7 @@ export async function readInvite(
 }
 
 async function loadLibrary(db: PrismaClient, profileId: string): Promise<Snapshot> {
-  const [saved, playlists, recent, places, taste] = await Promise.all([
+  const [saved, playlists, recent, places, taste, profile] = await Promise.all([
     db.savedItem.findMany({ where: { profileId }, orderBy: { savedAt: 'desc' } }),
     db.playlist.findMany({
       where: editableBy(profileId),
@@ -171,6 +176,7 @@ async function loadLibrary(db: PrismaClient, profileId: string): Promise<Snapsho
     recentlyHeard(db, profileId),
     placesReached(db, profileId),
     db.taste.findUnique({ where: { profileId } }),
+    db.profile.findUnique({ where: { id: profileId }, select: { seenAt: true } }),
   ]);
   return {
     saved: saved.map((item) => ({
@@ -181,6 +187,7 @@ async function loadLibrary(db: PrismaClient, profileId: string): Promise<Snapsho
     playlists: playlists.map((row) => present(row, profileId)),
     recent,
     places,
+    seenAt: profile?.seenAt?.toISOString() ?? null,
     taste: {
       genres: taste?.genres ?? [],
       moods: taste?.moods ?? [],
@@ -306,6 +313,14 @@ async function apply(tx: Transaction, profileId: string, change: LibraryChange):
     case 'reached':
       await keepPlaces(tx, profileId, [change.place]);
       return;
+    case 'seen': {
+      const seenAt = new Date(Math.min(Date.parse(change.at), Date.now()));
+      await tx.profile.updateMany({
+        where: { id: profileId, OR: [{ seenAt: null }, { seenAt: { lt: seenAt } }] },
+        data: { seenAt },
+      });
+      return;
+    }
     case 'history.clear':
       await forgetPlays(tx, profileId);
       return;
