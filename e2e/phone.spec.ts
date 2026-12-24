@@ -62,3 +62,19 @@ for (const path of [
     ).toBeLessThanOrEqual(0);
   });
 }
+
+for (const path of ['/downloads', '/podcasts', '/settings', '/album/archive/nl-032-salt'])
+  test(`the title of ${path} stays inside the page`, async ({ page }) => {
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+    const spare = await page
+      .getByRole('heading', { level: 1 })
+      .first()
+      .evaluate((title) => {
+        const ends = [...title.querySelectorAll('.letter')].map(
+          (letter) => letter.getBoundingClientRect().right,
+        );
+        return title.parentElement!.getBoundingClientRect().right - Math.max(...ends);
+      });
+    expect(spare).toBeGreaterThanOrEqual(0);
+  });

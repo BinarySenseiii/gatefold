@@ -35,7 +35,7 @@ export function DownloadsPage() {
 
   return (
     <div className="gutter pt-4 md:pt-6">
-      <Folded text="Downloads" letter={0.74} />
+      <Folded text="Downloads" />
       {status === 'closed' ? (
         <Empty title="This browser would not open its storage">
           Private windows turn it off, and so do some privacy settings. Open Gatefold in a normal

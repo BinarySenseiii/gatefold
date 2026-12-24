@@ -17,6 +17,39 @@ export function foldWords(text: string, from: number, to: number, bend = 1): Let
   return words.filter((word) => word.length);
 }
 
+const LONG = 14;
+const TOO_LONG = 20;
+const SEAM = /[-‐–—_./+&:,]/;
+
+export function pieces(word: Letter[]): Letter[][] {
+  if (word.length <= LONG) return [word];
+  const cut: Letter[][] = [[]];
+  word.forEach((one, at) => {
+    cut.at(-1)!.push(one);
+    const next = word[at + 1];
+    if (next && SEAM.test(one.letter) && !SEAM.test(next.letter)) cut.push([]);
+  });
+  return cut.flatMap((piece) => {
+    if (piece.length <= TOO_LONG) return [piece];
+    const size = Math.ceil(piece.length / Math.ceil(piece.length / LONG));
+    return Array.from({ length: Math.ceil(piece.length / size) }, (_, at) =>
+      piece.slice(at * size, (at + 1) * size),
+    );
+  });
+}
+
+const EM_PER_WIDTH = 0.0066;
+const SHARES: [RegExp, number][] = [
+  [/[mwMW]/, 1.62],
+  [/[N&#@%]/, 1.3],
+  [/[iljI.,:;'’!|]/, 0.52],
+  [/[ft()/+\-‐–]/, 0.82],
+  [/\p{Lu}/u, 1.13],
+];
+const shareOf = (letter: string) => SHARES.find(([like]) => like.test(letter))?.[1] ?? 1.07;
+const emsOf = (piece: Letter[]) =>
+  piece.reduce((sum, { letter, width }) => sum + width * EM_PER_WIDTH * shareOf(letter), 0);
+
 export function halves(title: string): [string, string] {
   const words = title.trim().split(/\s+/);
   if (words.length === 1) {
@@ -37,44 +70,59 @@ export function Letters({
   from,
   to,
   bend,
+  seams,
 }: {
   text: string;
   from: number;
   to: number;
   bend?: number;
+  seams?: boolean;
 }) {
   if (!SPLITS.test(text)) return text;
   return foldWords(text, from, to, bend).map((word, index) => (
     <Fragment key={index}>
       {index > 0 && ' '}
-      <span className="inline-block whitespace-nowrap">
-        {word.map(({ letter, width }, at) => (
-          <span key={at} data-width={width} className="letter" style={{ fontStretch: `${width}%` }}>
-            {letter}
-          </span>
-        ))}
-      </span>
+      {(seams ? pieces(word) : [word]).map((piece, part) => (
+        <span key={part} className="inline-block whitespace-nowrap">
+          {piece.map(({ letter, width }, at) => (
+            <span
+              key={at}
+              data-width={width}
+              className="letter"
+              style={{ fontStretch: `${width}%` }}
+            >
+              {letter}
+            </span>
+          ))}
+        </span>
+      ))}
     </Fragment>
   ));
 }
 
 const LINE = 17;
+const WIDEST = 148;
+const NARROWEST = 54;
+
+export const widestPiece = (text: string) =>
+  SPLITS.test(text)
+    ? Math.max(0, ...foldWords(text, WIDEST, NARROWEST).flatMap(pieces).map(emsOf))
+    : 0;
 
 export function Folded({
   text,
   as: Heading = 'h1',
   max = 8.4,
   atLeast = 4,
-  letter = 0.68,
   className,
 }: {
   text: string;
   as?: ElementType;
   max?: number;
   atLeast?: number;
-  letter?: number;
   className?: string;
 }) {
+  const widest = widestPiece(text);
   const longest = Math.min(LINE, Math.max(atLeast, [...text].length));
   return (
     <div className="@container">
@@ -82,13 +130,13 @@ export function Folded({
         aria-label={text}
         style={
           {
-            fontSize: `clamp(2.2rem, ${(100 / (longest * letter)).toFixed(2)}cqw, ${max}rem)`,
+            fontSize: `min(clamp(2.2rem, ${(100 / (longest * 0.68)).toFixed(2)}cqw, ${max}rem), ${(99 / Math.max(1, widest)).toFixed(2)}cqw)`,
           } as CSSProperties
         }
         className={cn('font-display leading-[0.94] font-[820] text-wrap wrap-anywhere', className)}
       >
         <span aria-hidden>
-          <Letters text={text} from={148} to={54} />
+          <Letters text={text} from={WIDEST} to={NARROWEST} seams />
         </span>
       </Heading>
     </div>
