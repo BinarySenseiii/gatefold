@@ -65,12 +65,14 @@ export function Folded({
   as: Heading = 'h1',
   max = 8.4,
   atLeast = 4,
+  letter = 0.68,
   className,
 }: {
   text: string;
   as?: ElementType;
   max?: number;
   atLeast?: number;
+  letter?: number;
   className?: string;
 }) {
   const longest = Math.min(LINE, Math.max(atLeast, [...text].length));
@@ -80,7 +82,7 @@ export function Folded({
         aria-label={text}
         style={
           {
-            fontSize: `clamp(2.2rem, ${(100 / (longest * 0.68)).toFixed(2)}cqw, ${max}rem)`,
+            fontSize: `clamp(2.2rem, ${(100 / (longest * letter)).toFixed(2)}cqw, ${max}rem)`,
           } as CSSProperties
         }
         className={cn('font-display leading-[0.94] font-[820] text-wrap wrap-anywhere', className)}

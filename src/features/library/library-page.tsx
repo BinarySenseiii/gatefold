@@ -60,6 +60,12 @@ export function LibraryPage() {
         Liked songs, albums, artists, playlists and your listening history live in your account.
         Listening is open to everyone.
       </SignInPanel>
+      <p className="max-w-xl text-lg text-dust">
+        Music you download is kept on this device, with or without an account.{' '}
+        <Link href="/downloads" className="text-ink underline underline-offset-4">
+          See your downloads
+        </Link>
+      </p>
     </div>
   );
 }
@@ -83,9 +89,14 @@ function Shelves() {
             ? 'Kept in your account, on every device you sign in to.'
             : 'Kept in this browser for your account. This copy of Gatefold has no database connected yet.'}
         </p>
-        <Link href="/listening" className={buttonVariants({ variant: 'outline' })}>
-          See your listening
-        </Link>
+        <div className="flex flex-wrap gap-x-6">
+          <Link href="/downloads" className={buttonVariants({ variant: 'outline' })}>
+            Downloads
+          </Link>
+          <Link href="/listening" className={buttonVariants({ variant: 'outline' })}>
+            See your listening
+          </Link>
+        </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
         <TabsList aria-label="Library" className="no-scrollbar overflow-x-auto">

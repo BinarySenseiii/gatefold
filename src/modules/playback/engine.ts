@@ -47,6 +47,8 @@ export type PlaybackDeps = {
   onListened(track: Track, seconds: number): void;
   placeOf?(track: Track): number;
   onReached?(track: Track, seconds: number, duration: number): void;
+  urlOf?(track: Track): string;
+  canPlay?(track: Track): boolean;
   random?: Random;
 };
 
@@ -94,6 +96,8 @@ const SETTLE = 8;
 
 export function createPlayback(deps: PlaybackDeps): Playback {
   const random = deps.random ?? Math.random;
+  const urlOf = deps.urlOf ?? ((track: Track) => track.streamUrl);
+  const canPlay = deps.canPlay ?? (() => true);
   const state = createStore<PlaybackState>(() => ({
     status: 'idle',
     queue: EMPTY_QUEUE,
@@ -137,6 +141,24 @@ export function createPlayback(deps: PlaybackDeps): Playback {
     const { settings } = state.getState();
     return following ? { ...settings, ...TOGETHER } : settings;
   };
+
+  function ahead(queue: Queue, repeat: PlaybackSettings['repeat'], ended: boolean): number | null {
+    let to = nextCursor(queue, repeat, ended);
+    for (let looked = 0; to !== null && looked < queue.items.length; looked++) {
+      if (canPlay(queue.items[to]!.track)) return to;
+      to = nextCursor({ ...queue, cursor: to }, repeat === 'one' ? 'off' : repeat, false);
+    }
+    return null;
+  }
+
+  function behind(queue: Queue, repeat: PlaybackSettings['repeat']): number | null {
+    let to = previousCursor(queue, repeat);
+    for (let looked = 0; to !== null && looked < queue.items.length; looked++) {
+      if (canPlay(queue.items[to]!.track)) return to;
+      to = previousCursor({ ...queue, cursor: to }, repeat);
+    }
+    return null;
+  }
 
   function tone(): Tone {
     const settings = inEffect();
@@ -223,7 +245,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
       activeIndex = activeIndex === 0 ? 1 : 0;
     } else {
       idle().unload();
-      active().load(item.track.streamUrl, startAt);
+      active().load(urlOf(item.track), startAt);
       if (startAt) clock.setState({ position: startAt, duration: item.track.duration });
     }
     cued = null;
@@ -238,7 +260,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
     if (!item) return;
     const outgoing = active();
     const incoming = idle();
-    if (cued !== item.uid) incoming.load(item.track.streamUrl);
+    if (cued !== item.uid) incoming.load(urlOf(item.track));
     cued = null;
     countListen();
     activeIndex = activeIndex === 0 ? 1 : 0;
@@ -262,7 +284,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
   async function advance(ended: boolean) {
     const { queue } = state.getState();
     const settings = inEffect();
-    const to = nextCursor(queue, settings.repeat, ended);
+    const to = ahead(queue, settings.repeat, ended);
     if (to !== null) {
       load({ ...queue, cursor: to }, true);
       return;
@@ -321,7 +343,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
         save();
         const remaining = duration - position;
         if (!duration || !wantsToPlay || settings.repeat === 'one') break;
-        const to = nextCursor(queue, settings.repeat, true);
+        const to = ahead(queue, settings.repeat, true);
         const upcoming = to === null ? undefined : queue.items[to];
         if (to === null || !upcoming) break;
         const spoken = isSpeech(current()) || isSpeech(upcoming);
@@ -338,7 +360,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
           upcoming.uid !== current()?.uid
         ) {
           cued = upcoming.uid;
-          idle().load(upcoming.track.streamUrl);
+          idle().load(urlOf(upcoming.track));
         }
         break;
       }
@@ -350,7 +372,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
         failures += 1;
         if (item)
           state.setState({ skipped: { id: Date.now() + failures, title: item.track.title } });
-        const to = nextCursor(queue, 'off', false);
+        const to = ahead(queue, 'off', false);
         if (!wantsToPlay || failures >= GIVE_UP_AFTER) {
           wantsToPlay = false;
           state.setState({ status: 'failed' });
@@ -386,7 +408,10 @@ export function createPlayback(deps: PlaybackDeps): Playback {
       const shuffling = state.getState().settings.shuffle;
       const from = shuffle && at === 0 ? Math.floor(random() * tracks.length) : at;
       state.setState({ source: source ?? null });
-      const queue = startQueue(tracks, from, shuffling, random);
+      const started = startQueue(tracks, from, shuffling, random);
+      const first = currentItem(started);
+      const cursor = first && !canPlay(first.track) ? ahead(started, 'off', false) : null;
+      const queue = cursor === null ? started : { ...started, cursor };
       load(state.getState().settings.dj ? setMixed(queue) : queue, true);
     },
 
@@ -418,7 +443,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
     previous() {
       const { queue, settings } = state.getState();
       if (!current()) return;
-      const to = previousCursor(queue, settings.repeat);
+      const to = behind(queue, settings.repeat);
       if (clock.getState().position > RESTART_AFTER || to === null) playback.seek(0);
       else load({ ...queue, cursor: to }, wantsToPlay || state.getState().status === 'failed');
     },

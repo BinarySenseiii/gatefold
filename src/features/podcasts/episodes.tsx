@@ -13,6 +13,10 @@ import { longDate } from '@/ui/format';
 import { IconButton } from '@/ui/icon-button';
 import { Context, Dropdown, contextKit } from '@/ui/menu';
 import { Wings } from '@/ui/wings/wings';
+import { useDownloaded } from '@/modules/downloads/react';
+import { useOnline } from '@/ui/use-online';
+import { DownloadEpisode } from '../downloads/download-button';
+import { sayNotHere } from '../downloads/offline';
 import { useLibrary } from '../library/library-provider';
 import { LikeButton } from '../music/like-button';
 import { TrackMenuItems } from '../music/track-menu';
@@ -70,14 +74,24 @@ function Episode({
   const playing = usePlayback(
     (state) => current && (state.status === 'playing' || state.status === 'loading'),
   );
+  const downloaded = useDownloaded(episode.ref);
+  const asleep = !useOnline() && !downloaded;
+  const press = () => {
+    if (asleep) sayNotHere();
+    else if (current) getPlayback().toggle();
+    else onPlay();
+  };
   const Icon = playing ? Pause : Play;
   const word = playing ? 'Pause' : place && isUnderWay(place) ? 'Carry on with' : 'Play';
   const row = (
-    <article className="group relative flex items-start gap-4 py-5 sm:gap-6">
+    <article
+      className={cn('group relative flex items-start gap-4 py-5 sm:gap-6', asleep && 'opacity-45')}
+    >
       <Button
         variant="plain"
         size="none"
-        onClick={() => (current ? getPlayback().toggle() : onPlay())}
+        aria-disabled={asleep || undefined}
+        onClick={press}
         aria-label={`${word} ${episode.title}`}
         className="absolute inset-0 -outline-offset-2"
       />
@@ -134,6 +148,7 @@ function Episode({
         )}
       </div>
       <span className="relative flex shrink-0 max-sm:flex-col">
+        <DownloadEpisode track={episode} />
         <LikeButton track={episode} named tip={false} />
         <Dropdown
           trigger={

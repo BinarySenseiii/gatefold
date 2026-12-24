@@ -15,6 +15,7 @@ const PAGES = [
   '/artist/archive/Orchard%20Street%20Band',
   '/podcasts',
   '/podcast/501',
+  '/downloads',
   '/describe',
   '/describe?q=calm%20electronic',
   '/rooms',

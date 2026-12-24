@@ -14,6 +14,9 @@ import { Folded } from '@/ui/folded';
 import { SettingRow, SwitchRow } from '@/ui/setting';
 import { SignInLink } from '../auth/sign-in-link';
 import { PickTaste } from '../home/hello';
+import { useDownloads } from '@/modules/downloads/react';
+import { Clear } from '../downloads/downloads-page';
+import { InstallRow } from '../downloads/install';
 import { useLibrary, useEdits, useListener } from '../library/library-provider';
 import { BassBoost, Bands, Crossfade, Presets } from '../player/sound';
 import { SPEEDS, keyList, speedWritten } from '../player/commands';
@@ -23,6 +26,7 @@ const PLACES = [
   ['appearance', 'Appearance'],
   ['playback', 'Playback'],
   ['equalizer', 'Equalizer'],
+  ['app', 'App and downloads'],
   ['taste', 'What you like'],
   ['library', 'Library'],
   ['account', 'Account'],
@@ -54,6 +58,7 @@ export function SettingsPage() {
           <Appearance />
           <Playback />
           <Equalizer />
+          <AppAndDownloads />
           <Taste />
           {listener && <LibraryData />}
           <AccountSection />
@@ -161,6 +166,21 @@ function Equalizer() {
           <BassBoost />
         </SettingRow>
       </div>
+    </Part>
+  );
+}
+
+function AppAndDownloads() {
+  const downloads = useDownloads((state) => state.downloads);
+  return (
+    <Part id="app" title="App and downloads">
+      <InstallRow />
+      <SettingRow title="Downloads" note="Music kept on this device, to play with no internet.">
+        <Link href="/downloads" className={buttonVariants({ variant: 'outline' })}>
+          See your downloads
+        </Link>
+      </SettingRow>
+      {downloads.length > 0 && <Clear downloads={downloads} />}
     </Part>
   );
 }

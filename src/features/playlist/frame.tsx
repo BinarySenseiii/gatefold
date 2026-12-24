@@ -5,6 +5,7 @@ import type { Track } from '@/modules/catalog';
 import type { Playlist } from '@/modules/library';
 import { count, runningTime } from '@/ui/format';
 import { GatefoldFrame } from '../music/gatefold';
+import { DownloadAll } from '../downloads/download-button';
 import { PlayAll, ShuffleAll } from '../music/play-buttons';
 import { Mosaic } from './mosaic';
 
@@ -40,6 +41,7 @@ export function PlaylistFrame({
         <>
           <PlayAll tracks={tracks} source={source} size="lg" />
           <ShuffleAll tracks={tracks} source={source} size="lg" />
+          <DownloadAll tracks={tracks} set={{ ...source, path: `/playlist/${playlist.id}` }} />
           {actions}
         </>
       }

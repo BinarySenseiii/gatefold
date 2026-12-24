@@ -13,6 +13,7 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     trace: 'retain-on-failure',
+    serviceWorkers: 'block',
     channel: process.env.PLAYWRIGHT_CHANNEL,
     launchOptions: { args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] },
   },

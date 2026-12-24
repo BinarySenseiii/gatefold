@@ -8,6 +8,7 @@ const SHELF = [
   'search',
   'library',
   'listening',
+  'downloads',
   'describe',
   'rooms',
   'settings',

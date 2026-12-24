@@ -26,7 +26,11 @@ import { setUi, useUi } from './ui-store';
 const CORNERS = {
   tl: { href: '/home', label: 'Home', also: [] },
   tr: { href: '/explore', label: 'Explore', also: ['/podcasts', '/podcast'] },
-  bl: { href: '/library', label: 'Library', also: ['/playlist', '/listening', '/describe'] },
+  bl: {
+    href: '/library',
+    label: 'Library',
+    also: ['/playlist', '/listening', '/describe', '/downloads'],
+  },
   br: { href: '/search', label: 'Search', also: [] },
 } as const;
 
@@ -130,6 +134,15 @@ export function PageBands() {
           className={cn(word, 'fixed bottom-3.5 left-84 z-46 flex h-11 items-center px-2')}
         >
           Together
+        </Link>
+        <Link
+          href="/downloads"
+          className={cn(
+            word,
+            'fixed bottom-3.5 left-108 z-46 flex h-11 items-center px-2 max-lg:hidden',
+          )}
+        >
+          Downloads
         </Link>
       </div>
       <motion.div style={{ left }} className="fixed top-6 z-45 w-0">

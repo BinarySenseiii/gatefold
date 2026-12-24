@@ -21,6 +21,8 @@ import { isPodcast, refPath, sourceOf, type Track } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
 import { getPlayback } from '@/modules/playback/react';
 import { MenuItem, MenuLine, dropdownKit, type MenuKit } from '@/ui/menu';
+import { useOnline } from '@/ui/use-online';
+import { DownloadMenuItem } from '../downloads/download-button';
 import { useEdits, useLibrary, useNewPlaylist, useSaved } from '../library/library-provider';
 
 export async function copyLink(path: string) {
@@ -63,6 +65,7 @@ export function TrackMenuItems({
   const { toggleSaved, addTracks } = useEdits();
   const { newPlaylist } = useNewPlaylist();
   const item = { kit };
+  const online = useOnline();
 
   return (
     <>
@@ -87,7 +90,12 @@ export function TrackMenuItems({
         Add to queue
       </MenuItem>
       {!episode && (
-        <MenuItem {...item} icon={<Radio />} onSelect={() => void startRadio(track)}>
+        <MenuItem
+          {...item}
+          disabled={!online}
+          icon={<Radio />}
+          onSelect={() => void startRadio(track)}
+        >
           Start radio
         </MenuItem>
       )}
@@ -105,6 +113,7 @@ export function TrackMenuItems({
             ? 'Remove from liked songs'
             : 'Like'}
       </MenuItem>
+      <DownloadMenuItem track={track} kit={kit} />
       <kit.Sub>
         <kit.SubTrigger>
           <ListPlus />
@@ -150,6 +159,7 @@ export function TrackMenuItems({
       {track.artist.ref && (
         <MenuItem
           {...item}
+          disabled={!online}
           icon={<User />}
           onSelect={() => router.push(refPath('artist', track.artist.ref!))}
         >
@@ -159,6 +169,7 @@ export function TrackMenuItems({
       {track.album && (
         <MenuItem
           {...item}
+          disabled={!online}
           icon={<Disc3 />}
           onSelect={() => router.push(refPath('album', track.album!.ref))}
         >

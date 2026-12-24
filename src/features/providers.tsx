@@ -9,6 +9,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { connectMediaSession, getPlayback, usePlayback } from '@/modules/playback/react';
 import { LibraryProvider, type Listener } from './library/library-provider';
+import { Offline } from './downloads/offline';
 import { useInside } from './shell/inside';
 import { Shortcuts } from './shell/shortcuts';
 import { ThemeProvider } from './theme/theme';
@@ -34,6 +35,7 @@ export function Providers({ listener, accountReady, children }: Props) {
               <LibraryProvider listener={listener} accountReady={accountReady}>
                 {children}
                 <PlaybackLife />
+                <Offline />
                 <Shortcuts />
               </LibraryProvider>
             </TooltipProvider>

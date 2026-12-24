@@ -4,6 +4,7 @@ import { useStore } from 'zustand';
 import type { Track } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
 import { tracksByRef } from '@/modules/catalog/react';
+import { getDownloads } from '@/modules/downloads/react';
 import { resumeAt, type Place } from '@/modules/listening';
 import { createPlayback, type Clock, type Playback, type PlaybackState } from './engine';
 import { currentItem } from './queue';
@@ -37,16 +38,28 @@ export function engine(): Playback {
   instance ??= createPlayback({
     createRack: createBrowserRack,
     session: browserSession,
-    fetchTracks: async (refs) => {
-      const { here, outOfReach } = await tracksByRef.ask(refs);
-      return { tracks: here, complete: outOfReach === 0 };
-    },
+    fetchTracks: findTracks,
     fetchSimilar: catalogClient.similar,
     onListened: (track, seconds) => listenHandlers.forEach((handler) => handler(track, seconds)),
     placeOf: (track) => places.of(track),
     onReached: (track, seconds, duration) => places.reached(track, seconds, duration),
+    urlOf: (track) => getDownloads().urlOf(track.ref) ?? track.streamUrl,
+    canPlay: (track) => navigator.onLine || getDownloads().urlOf(track.ref) !== null,
   });
   return instance;
+}
+
+async function findTracks(refs: string[]) {
+  const downloads = getDownloads();
+  await downloads.open();
+  const { here, outOfReach } = navigator.onLine
+    ? await tracksByRef.ask(refs)
+    : { here: [], outOfReach: refs.length };
+  const found = new Map<string, Track>(here.map((track) => [track.ref, track]));
+  return {
+    tracks: refs.flatMap((ref) => found.get(ref) ?? downloads.trackOf(ref) ?? []),
+    complete: outOfReach === 0,
+  };
 }
 
 const STEERED = [

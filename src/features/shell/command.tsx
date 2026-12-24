@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import {
+  ArrowDownToLine,
   ChartNoAxesColumn,
   Compass,
   Disc3,
@@ -143,6 +144,13 @@ function Palette() {
       icon: Library,
       run: go('/library'),
       words: 'liked songs albums artists',
+    },
+    {
+      id: 'downloads',
+      label: 'Downloads',
+      icon: ArrowDownToLine,
+      run: go('/downloads'),
+      words: 'offline saved no internet plane storage space install app',
     },
     {
       id: 'listening',

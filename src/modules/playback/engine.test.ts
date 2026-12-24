@@ -137,6 +137,55 @@ describe('an episode', () => {
   });
 });
 
+describe('with no internet', () => {
+  let here: Set<string>;
+  const line = (repeat: 'off' | 'all' = 'off') => {
+    playback = createPlayback({
+      ...deps,
+      urlOf: ({ title }) => `blob:${title}`,
+      canPlay: ({ title }) => here.has(title),
+    });
+    playback.set({ repeat });
+    return tracks('a', 'b', 'c', 'd');
+  };
+
+  it('plays the kept copy, and passes over what is not here', () => {
+    here = new Set(['Track b', 'Track d']);
+    const songs = line();
+    playback.play(songs);
+    expect(now()).toBe('Track b');
+    expect(live().url).toBe('blob:Track b');
+    playback.next();
+    expect(now()).toBe('Track d');
+    playback.previous();
+    expect(now()).toBe('Track b');
+  });
+
+  it('gets the next kept song ready, and stops when there are none left', async () => {
+    here = new Set(['Track a', 'Track c']);
+    const songs = line();
+    playback.play(songs);
+    live().runTo(190);
+    expect(decks.map(({ url }) => url)).toContain('blob:Track c');
+    live().onEvent?.('ended');
+    expect(now()).toBe('Track c');
+    live().onEvent?.('ended');
+    await settle();
+    expect(status()).toBe('paused');
+  });
+
+  it('comes round again without getting stuck', () => {
+    here = new Set(['Track b']);
+    const songs = line('all');
+    playback.play(songs, { at: 1 });
+    playback.next();
+    expect(now()).toBe('Track b');
+    here = new Set();
+    playback.next();
+    expect(now()).toBe('Track b');
+  });
+});
+
 describe('dj mode', () => {
   const song = (id: string, bpm: number) =>
     track(id, { bpm, key: 'A minor', artist: { ref: null, name: id } });

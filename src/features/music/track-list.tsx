@@ -12,6 +12,10 @@ import { clockTime, shortNumber } from '@/ui/format';
 import { IconButton } from '@/ui/icon-button';
 import { Context, Dropdown, contextKit } from '@/ui/menu';
 import { Wings } from '@/ui/wings/wings';
+import { useDownloaded } from '@/modules/downloads/react';
+import { useOnline } from '@/ui/use-online';
+import { DownloadMark } from '../downloads/download-button';
+import { sayNotHere } from '../downloads/offline';
 import { useSaved } from '../library/library-provider';
 import { Levels } from './levels';
 import { LikeButton } from './like-button';
@@ -27,6 +31,7 @@ type ListProps = {
   hideArtist?: string;
   note?: (track: Track) => string | undefined;
   columns?: boolean;
+  unmarked?: boolean;
   className?: string;
 };
 
@@ -71,13 +76,20 @@ export const TrackRow = memo(function TrackRow({
   note,
   edits,
   wide,
+  unmarked,
 }: RowProps) {
   const current = useCurrentTrack()?.ref === track.ref;
   const playing = usePlayback(
     (state) => current && (state.status === 'playing' || state.status === 'loading'),
   );
   const liked = useSaved('track', track.ref);
-  const press = () => (current ? getPlayback().toggle() : onPlay());
+  const downloaded = useDownloaded(track.ref);
+  const asleep = !useOnline() && !downloaded;
+  const press = () => {
+    if (asleep) sayNotHere();
+    else if (current) getPlayback().toggle();
+    else onPlay();
+  };
   const showArtist = track.artist.name !== hideArtist;
 
   const type = art ? undefined : (wide ?? { size: '1.5rem', width: 78 });
@@ -98,12 +110,14 @@ export const TrackRow = memo(function TrackRow({
       className={cn(
         'group relative flex items-center gap-3 pr-1 sm:gap-4',
         type ? 'min-h-15 py-1' : 'h-19',
+        asleep && 'opacity-45',
       )}
     >
       <Button
         variant="plain"
         size="none"
         onClick={press}
+        aria-disabled={asleep || undefined}
         aria-label={`${playing ? 'Pause' : 'Play'} ${track.title} by ${track.artist.name}`}
         className="absolute inset-0 -outline-offset-2"
       />
@@ -186,6 +200,7 @@ export const TrackRow = memo(function TrackRow({
           {shortNumber(track.plays)} plays
         </span>
       )}
+      {!unmarked && <DownloadMark track={track} />}
       <span
         className={cn(
           'relative grid h-11 shrink-0 items-center justify-items-end max-sm:contents',

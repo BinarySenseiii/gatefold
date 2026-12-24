@@ -454,14 +454,18 @@ function sound(id) {
   return sounds.get(id);
 }
 
-function sendAudio(request, response, id) {
+function sendAudio(request, response, id, { open = true, whole = true } = {}) {
   const body = sound(id);
   const range = /bytes=(\d+)-(\d*)/.exec(request.headers.range ?? '');
   const headers = {
     'content-type': 'audio/wav',
     'accept-ranges': 'bytes',
-    'access-control-allow-origin': '*',
+    ...(open && { 'access-control-allow-origin': '*' }),
   };
+  if (!range && !whole) {
+    response.writeHead(200, { ...headers, 'content-length': body.length });
+    return response.write(body.subarray(0, body.length / 2));
+  }
   if (!range)
     return response.writeHead(200, { ...headers, 'content-length': body.length }).end(body);
   const from = Number(range[1]);
@@ -565,7 +569,8 @@ const server = http.createServer((request, response) => {
             `00:00:${String(i * 4).padStart(2, '0')}.000 --> 00:00:${String(i * 4 + 4).padStart(2, '0')}.000\n<v ${who}>${said}`,
         ).join('\n\n')}\n`,
       );
-  if ((m = /^\/episode\/(\d+)\.wav$/.exec(p))) return sendAudio(request, response, m[1]);
+  if ((m = /^\/episode\/(\d+)\.wav$/.exec(p)))
+    return sendAudio(request, response, m[1], { open: !m[1].startsWith('505') });
 
   if (p.startsWith('/supabase/auth/v1/'))
     return answerAuth(request, p.slice('/supabase/auth/v1'.length), json);
@@ -705,7 +710,9 @@ const server = http.createServer((request, response) => {
     });
   }
   if ((m = /^\/archive\/download\/(.+)$/.exec(p)))
-    return sendAudio(request, response, decodeURIComponent(m[1]));
+    return sendAudio(request, response, decodeURIComponent(m[1]), {
+      whole: !m[1].includes('Single%20Bulb'),
+    });
   if ((m = /^\/archive\/services\/img\/(.+)$/.exec(p))) {
     const at = ARCHIVE.findIndex(([id]) => id === decodeURIComponent(m[1]));
     return response

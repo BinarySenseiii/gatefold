@@ -11,6 +11,7 @@ import { TwoFold } from '@/ui/two-fold';
 import { useEdits, useSaved } from '../library/library-provider';
 import { LightFrom } from '../shell/world';
 import { useUi } from '../shell/ui-store';
+import { DownloadAll } from '../downloads/download-button';
 import { PlayAll, ShuffleAll } from './play-buttons';
 import { OPENING } from './sleeve';
 import { EmbedButton } from '../embed/embed-button';
@@ -100,6 +101,7 @@ export function AlbumGatefold({ album }: { album: Album }) {
           <>
             <PlayAll tracks={tracks} source={source} size="lg" />
             <ShuffleAll tracks={tracks} source={source} size="lg" />
+            <DownloadAll tracks={tracks} set={{ ...source, path: refPath('album', ref) }} />
             <Button
               variant="outline"
               size="lg"
