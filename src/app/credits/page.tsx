@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { aiHost } from '@/modules/describe/server';
 import { Footer } from '@/features/landing/landing';
 import { Folded } from '@/ui/folded';
 import { Logo } from '@/ui/logo';
@@ -94,6 +95,17 @@ export default function CreditsPage() {
             closes. A file of words you open stays in your browser. Players on other websites keep
             nothing about who listens.
           </p>
+          {aiHost && (
+            <p className="max-w-xl text-lg md:col-start-2">
+              When you are signed in, what you type on{' '}
+              <Link href="/describe" className={link}>
+                Describe it
+              </Link>{' '}
+              is sent to an AI service at {aiHost}, which works out the styles and feelings you
+              mean. Your name, email and library are not sent. The answer is kept for a day, without
+              who asked.
+            </p>
+          )}
         </section>
         <section className="mt-16 grid gap-x-16 gap-y-4 md:grid-cols-[1fr_1.6fr]">
           <h2 className="spine text-3xl">Your music is here by mistake?</h2>

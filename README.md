@@ -31,6 +31,8 @@ Copy `.env.example` to `.env.local` and fill in what you want:
 | `PODCAST_INDEX_API_KEY`, `PODCAST_INDEX_API_SECRET`                | Podcasts, with a free key from [Podcast Index](https://api.podcastindex.org)                 |
 | `DESCRIBE_AI_URL`, `DESCRIBE_AI_KEY`, `DESCRIBE_AI_MODEL`          | Optional: an AI service that helps "Describe it" with unusual wishes                         |
 
+For "Describe it", [Groq](https://console.groq.com) has a free plan that fits: use `https://api.groq.com/openai/v1/chat/completions` as the address and `openai/gpt-oss-120b` as the model. When the free limit for the day runs out, the built-in word list takes over. The credits page tells listeners about the service once it is set up.
+
 Keys belong in `.env.local` or your host's settings, never in the repository. Only names that start with `NEXT_PUBLIC_` reach the browser. Put a value with a `$` in single quotes and write it as `\$`.
 
 Both database addresses are in the Supabase dashboard under **Connect**, then **ORMs**, then **Prisma**. Paste them in as they are, then run `npm run db:connect`: it asks for the database password, checks it, and fills it in for you. Run `npm run db:deploy` for a new database, and again whenever an update adds a migration.
