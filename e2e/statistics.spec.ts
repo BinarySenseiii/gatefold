@@ -64,3 +64,31 @@ test('nobody else can read your listening', async ({ request }) => {
   const answer = await request.get('/api/listening/statistics?period=all&zone=UTC');
   expect(answer.status()).toBe(401);
 });
+
+test('a year unfolds, with a picture to keep', async ({ page }) => {
+  test.skip(!process.env.TEST_DATABASE_URL, 'needs a database');
+  const year = new Date().getUTCFullYear();
+  await openAs(page, `/listening/${year}`);
+  await expect(page.getByRole('heading', { name: `${year} is still folded shut` })).toBeVisible();
+
+  for (const [index, song] of ['t1', 't2', 't3', 't9', 't10', 't9'].entries())
+    await played(page, song, song.startsWith('t1') ? 'ar1' : 'ar2', index / 60, 600);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: `Your ${year}`, exact: true })).toBeVisible();
+  await expect(page.getByText('6 plays of 5 songs by 2 artists.')).toBeVisible();
+  const picture = page.getByRole('img', { name: new RegExp(`^${year}: 60 minutes of listening`) });
+  await picture.scrollIntoViewIfNeeded();
+  await expect(picture).toBeVisible();
+  const saved = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save picture' }).click();
+  expect((await saved).suggestedFilename()).toBe(`my-${year}-on-gatefold.png`);
+
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.target}`)).toEqual([]);
+});
+
+test('years that cannot be are not pages', async ({ page }) => {
+  expect((await page.goto('/listening/1999'))?.status()).toBe(404);
+});

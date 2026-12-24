@@ -111,3 +111,8 @@ const NAMES = Object.keys(WORLDS) as WorldName[];
 
 export const worldOf = (seed: string | null | undefined): WorldName =>
   seed ? NAMES[Math.floor(fixedChance(`world ${seed}`) * NAMES.length)]! : HOUSE;
+
+export function worldsFrom(seed: string, count: number): World[] {
+  const first = NAMES.indexOf(worldOf(seed));
+  return Array.from({ length: count }, (_, at) => WORLDS[NAMES[(first + at * 3) % NAMES.length]!]);
+}

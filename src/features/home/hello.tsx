@@ -16,6 +16,7 @@ import { Section } from '@/ui/section';
 import { useMounted } from '@/ui/use-media';
 import { Wings } from '@/ui/wings/wings';
 import { useLibrary, useEdits, useListener } from '../library/library-provider';
+import { isYearsEnd, todayHere, yearToTell } from '../listening/year-dates';
 import { PlayAll } from '../music/play-buttons';
 import { TrackList } from '../music/track-list';
 
@@ -47,6 +48,17 @@ export function Hello() {
         <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-1">
           <p className="text-lg">Tell Gatefold your taste and this page follows it.</p>
           <PickTaste>Pick what you like</PickTaste>
+        </div>
+      )}
+      {listener && mounted && isYearsEnd(todayHere()) && recent.length >= 10 && (
+        <div className="mt-6 mb-8 flex flex-wrap items-center gap-x-6 gap-y-1">
+          <p className="text-lg">Your {yearToTell(todayHere())} in music is ready.</p>
+          <Link
+            href={`/listening/${yearToTell(todayHere())}`}
+            className={buttonVariants({ variant: 'outline' })}
+          >
+            Unfold it
+          </Link>
         </div>
       )}
     </header>

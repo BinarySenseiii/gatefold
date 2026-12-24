@@ -5,12 +5,15 @@ import { PrismaClient } from '@/db/generated/client';
 import type { Ref } from '@/modules/catalog';
 import { carryOverPlays } from './server';
 import { listeningStatistics } from './statistics.server';
+import { yearOfListening } from './year.server';
 import {
   busiestHour,
   hoursHeard,
   runs,
   statisticsAsked,
   statisticsSchema,
+  yearAsked,
+  yearSchema,
   weeksUpTo,
 } from './statistics';
 
@@ -55,6 +58,14 @@ describe('what may be asked', () => {
   it.each(['+05:00', 'Mars/Olympus', "UTC'; drop table plays", ''])('refuses %s', (zone) =>
     expect(statisticsAsked.safeParse({ period: 'month', zone }).success).toBe(false),
   );
+});
+
+describe('the years that may be asked', () => {
+  it.each([
+    ['2026', true],
+    ['1999', false],
+    ['soon', false],
+  ])('%s', (year, fine) => expect(yearAsked.safeParse({ year, zone: 'UTC' }).success).toBe(fine));
 });
 
 const url = process.env.TEST_DATABASE_URL;
@@ -140,6 +151,40 @@ describe.skipIf(!url)('statistics in Postgres', () => {
     const found = await listeningStatistics(db, me, { period: 'month', zone: 'UTC' }, now);
     expect(found).toMatchObject({ seconds: 1700, podcasts: 1500, plays: 1, songs: 1, artists: 1 });
     expect(found.topSongs.map(({ ref }) => ref)).toEqual(['audius:a']);
+  });
+
+  it('gathers a year, and keeps its edges on the listener’s own clock', async () => {
+    const me = await listener([
+      ['old', 'ann', 900, '2025-12-31T18:59:00Z'],
+      ['a', 'ann', 100, '2025-12-31T19:00:00Z'],
+      ['b', 'bob', 300, '2026-03-02T09:00:00Z'],
+      ['b', 'bob', 300, '2026-03-02T10:00:00Z'],
+      ['c', 'cat', 50, '2026-03-03T09:00:00Z'],
+      ['late', 'dan', 700, '2026-12-31T19:00:00Z'],
+    ]);
+    const asked = { year: 2026, zone: 'Asia/Karachi' };
+    const found = await yearOfListening(db, me, asked, now);
+    expect(yearSchema.parse(found)).toEqual(found);
+    expect(found).toMatchObject({
+      over: false,
+      seconds: 750,
+      plays: 4,
+      met: 2,
+      days: 3,
+      longest: 2,
+      best: { day: '2026-03-02', seconds: 600 },
+      first: { ref: 'audius:a', day: '2026-01-01' },
+    });
+    expect(found.months.slice(0, 4)).toEqual([100, 0, 650, 0]);
+    expect(found.topSongs[0]).toEqual({ ref: 'audius:b', plays: 2, seconds: 600 });
+    const before = await yearOfListening(db, me, { ...asked, year: 2025 }, now);
+    expect(before).toMatchObject({ over: true, seconds: 900, met: null });
+  });
+
+  it('gives an empty year with nothing in it', async () => {
+    const me = await listener();
+    const found = await yearOfListening(db, me, { year: 2026, zone: 'UTC' }, now);
+    expect(found).toMatchObject({ seconds: 0, best: null, first: null, met: null, longest: 0 });
   });
 
   it('never counts a history that was carried over', async () => {

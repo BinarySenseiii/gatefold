@@ -51,15 +51,17 @@ export function Wings({
     const element = canvas.current;
     if (!element) return;
     let near = false;
+    const onLight = light && !element.closest('.on-deep');
+    const draw = () => paint(element, seed, onLight);
     const watch = new IntersectionObserver(
       ([entry]) => {
         if (near || !entry?.isIntersecting) return;
         near = true;
-        paint(element, seed, light);
+        draw();
       },
       { rootMargin: '240px' },
     );
-    const sized = new ResizeObserver(() => near && paint(element, seed, light));
+    const sized = new ResizeObserver(() => near && draw());
     watch.observe(element);
     sized.observe(element);
     return () => {

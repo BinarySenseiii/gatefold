@@ -20,10 +20,8 @@ function isZone(name: string): boolean {
   }
 }
 
-export const statisticsAsked = z.object({
-  period: z.enum(PERIOD_NAMES),
-  zone: z.string().max(64).refine(isZone, 'Not a time zone'),
-});
+const zone = z.string().max(64).refine(isZone, 'Not a time zone');
+export const statisticsAsked = z.object({ period: z.enum(PERIOD_NAMES), zone });
 export type StatisticsAsked = z.infer<typeof statisticsAsked>;
 
 const whole = z.number().int().min(0);
@@ -48,6 +46,33 @@ export const statisticsSchema = z.object({
 });
 export type Statistics = z.infer<typeof statisticsSchema>;
 export type Day = z.infer<typeof day>;
+
+export const FIRST_YEAR = 2025;
+export const yearAsked = z.object({
+  year: z.coerce.number().int().min(FIRST_YEAR).max(2100),
+  zone,
+});
+export type YearAsked = z.infer<typeof yearAsked>;
+
+export const yearSchema = z.object({
+  year: whole,
+  over: z.boolean(),
+  seconds: whole,
+  plays: whole,
+  songs: whole,
+  artists: whole,
+  podcasts: whole,
+  hours: z.object({ week: hours, weekend: hours }),
+  topArtists: top,
+  topSongs: top,
+  months: z.array(whole).length(12),
+  best: day.nullable(),
+  first: z.object({ ref, day: z.iso.date() }).nullable(),
+  met: whole.nullable(),
+  days: whole,
+  longest: whole,
+});
+export type Year = z.infer<typeof yearSchema>;
 
 const DAY = 86_400_000;
 export const shiftDay = (from: string, by: number) =>
@@ -87,11 +112,14 @@ export function busiestHour({ week, weekend }: Statistics['hours']): number | nu
   return most ? both.indexOf(most) : null;
 }
 
-export async function askForStatistics(asked: StatisticsAsked, signal?: AbortSignal) {
-  const response = await fetch(`/api/listening/statistics?${new URLSearchParams(asked)}`, {
-    cache: 'no-store',
-    signal,
-  });
+async function ask<T>(answer: z.ZodType<T>, address: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(`/api/listening/${address}`, { cache: 'no-store', signal });
   if (!response.ok) throw new Error(`Statistics answered ${response.status}`);
-  return statisticsSchema.parse(await response.json());
+  return answer.parse(await response.json());
 }
+
+export const askForStatistics = (asked: StatisticsAsked, signal?: AbortSignal) =>
+  ask(statisticsSchema, `statistics?${new URLSearchParams(asked)}`, signal);
+
+export const askForYear = ({ year, zone }: YearAsked, signal?: AbortSignal) =>
+  ask(yearSchema, `year?${new URLSearchParams({ year: String(year), zone })}`, signal);

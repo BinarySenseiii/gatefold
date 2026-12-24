@@ -31,6 +31,7 @@ import { PlayAll, ShuffleAll } from '../music/play-buttons';
 import { TrackList } from '../music/track-list';
 import { DayWings } from './day-wings';
 import { HalfYear } from './half-year';
+import { yearToTell } from './year-dates';
 import { SPOKEN, comparedWith, hourName, inARow } from './words';
 
 const zoneHere = () => new Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -142,6 +143,7 @@ function Opening({
   onPeriod: (period: Period) => void;
 }) {
   const { seconds, plays, songs, artists, podcasts } = data;
+  const told = yearToTell(data.today);
   return (
     <div className="gutter">
       <p className="mt-8 max-w-4xl spine text-3xl leading-[1.12]">
@@ -164,6 +166,11 @@ function Opening({
           {comparedWith(period, data)}
         </p>
       )}
+      <p className="mt-6">
+        <Link href={`/listening/${told}`} className={buttonVariants({ variant: 'outline' })}>
+          Unfold your {told}
+        </Link>
+      </p>
     </div>
   );
 }
