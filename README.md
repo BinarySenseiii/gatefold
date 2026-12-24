@@ -46,6 +46,7 @@ In Supabase, under **Authentication**, then **URL Configuration**, add `http://l
 - **Podcasts:** shows by topic, search, follows, a place kept in every episode, and controls made for speech
 - **Words:** transcripts that podcast makers publish, following the voice line by line. For a song, open your own `.lrc` file
 - **Describe it:** say what you want to hear in a sentence and get a playlist, with what it understood said back to you
+- **With no internet:** install it like an app, download records, live tapes and episodes, and play them offline. Plays made offline reach your history later
 - **Library:** likes, albums, artists, playlists with drag and keyboard reordering, history, JSON export
 - **Together:** share a playlist by link, or invite people to build one with you. Each track shows who added it. Open a room and everyone in it hears the same second
 - **News:** new episodes, new songs by artists you follow, and what friends add to playlists you share

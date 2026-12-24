@@ -90,6 +90,20 @@ _Avoid_: Auto playlist, filter
 A playlist that someone besides its owner can edit.
 _Avoid_: Collaborative, shared (a shared playlist may be only for listening)
 
+### Downloads
+
+**Download**:
+A song or episode kept on this device, to hear with no internet. It belongs to the browser, not to an account.
+_Avoid_: Offline file, cached track
+
+**Set**:
+An album or playlist downloaded in one go. A song leaves with its set, unless another set or the listener still wants it.
+_Avoid_: Bundle, batch
+
+**Streaming only**:
+Music whose source or maker does not let an app keep it. Every song from Audius is.
+_Avoid_: Locked, not downloadable
+
 ### Podcasts
 
 **Show**:

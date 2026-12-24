@@ -48,6 +48,23 @@ One engine is created per page load and lives outside React. The player sits in 
 
 The clock is a separate store from the rest of the state, so four updates a second redraw the progress bar and nothing else.
 
+## Downloads
+
+`src/modules/downloads`
+
+```ts
+downloads.keep(tracks, set?)   downloads.remove(refs)   downloads.urlOf(ref)
+downloads.cancel(refs)         downloads.removeSet(key) downloads.trackOf(ref)
+```
+
+**The seam:** `Vault`. `browser-vault.ts` keeps sound in IndexedDB, and the tests keep it in memory. The store brings two songs at a time, says why one failed, and never fetches a track that is not marked `downloadable` by its provider.
+
+The engine knows nothing about downloads. It is given `urlOf`, which answers with the kept copy when there is one, and `canPlay`, which makes it pass over songs that need a connection.
+
+**Opening with no internet** is `public/sw.js`. It keeps one page, `/downloads`, and the files that page needs. Every visit with a connection refreshes them. Any other page opened offline leads there. It never answers for the API, sign-in or embedded players.
+
+**Plays made offline** wait in `library/later.ts` and are sent when the connection is back. A play carries its own id and time, so sending it late or twice is safe.
+
 ## Listening history
 
 `src/modules/listening`
