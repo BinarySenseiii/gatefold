@@ -2,8 +2,9 @@
 
 import { Check } from 'lucide-react';
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
-import type { ComponentProps } from 'react';
+import { useRef, type ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
+import { keepMovedFocus } from './keep-focus';
 import { menuItem, menuLabel, menuSeparator, menuSurface } from './surface';
 
 const surface = cn(menuSurface, 'origin-(--radix-dropdown-menu-content-transform-origin)');
@@ -20,12 +21,20 @@ function DropdownMenuContent({
   className,
   ...props
 }: ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+  const content = useRef<HTMLDivElement>(null);
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
+        ref={content}
         data-slot="dropdown-menu-content"
         collisionPadding={12}
         className={cn(surface, className)}
+        onCloseAutoFocus={keepMovedFocus}
+        onPointerDownOutside={(event) => {
+          const trigger = content.current?.getAttribute('aria-labelledby');
+          if (trigger && document.getElementById(trigger)?.contains(event.target as Node))
+            event.preventDefault();
+        }}
         {...props}
       />
     </DropdownMenuPrimitive.Portal>

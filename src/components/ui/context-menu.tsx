@@ -3,6 +3,7 @@
 import { ContextMenu as ContextMenuPrimitive } from 'radix-ui';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
+import { keepMovedFocus } from './keep-focus';
 import { menuItem, menuLabel, menuSeparator, menuSurface } from './surface';
 
 const surface = cn(menuSurface, 'origin-(--radix-context-menu-content-transform-origin)');
@@ -25,6 +26,7 @@ function ContextMenuContent({
         data-slot="context-menu-content"
         collisionPadding={12}
         className={cn(surface, className)}
+        onCloseAutoFocus={keepMovedFocus}
         {...props}
       />
     </ContextMenuPrimitive.Portal>
