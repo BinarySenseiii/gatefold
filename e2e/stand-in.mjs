@@ -336,6 +336,18 @@ const SUBJECTS = [
   'A town built for one factory',
   'Listening to concrete',
 ];
+const SPOKEN = [
+  ['Ines Falk', 'You can hear it before you see it.'],
+  ['Ines Falk', 'A low hum, about the height of your knees.'],
+  ['Tomas Reed', 'People think it is the building.'],
+  ['Tomas Reed', 'It is the lift motor, resting between floors.'],
+  ['Ines Falk', 'How long has it been running?'],
+  ['Tomas Reed', 'Since the week the roof went on.'],
+  ['Ines Falk', 'And nobody has ever switched it off?'],
+  ['Tomas Reed', 'Once. The whole street came out to ask what was wrong.'],
+  ['Ines Falk', 'So the quiet was the strange part.'],
+  ['Tomas Reed', 'It always is.'],
+];
 const show = ([id, title, author, category, itunesType, episodeCount], i) => ({
   id,
   title,
@@ -361,6 +373,9 @@ const episodesOf = (row) =>
       enclosureType: 'audio/wav',
       duration: SECONDS,
       link: `https://example.test/show/${row[0]}/${number}`,
+      ...(row[0] === 501 && {
+        transcripts: [{ url: `${ORIGIN}/transcript.vtt`, type: 'text/vtt' }],
+      }),
     };
   });
 function answerPodcasts(request, route, q, json) {
@@ -541,6 +556,15 @@ const server = http.createServer((request, response) => {
 
   if (p.startsWith('/podcasts/'))
     return answerPodcasts(request, p.slice('/podcasts'.length), q, json);
+  if (p === '/transcript.vtt')
+    return response
+      .writeHead(200, { 'content-type': 'text/vtt' })
+      .end(
+        `WEBVTT\n\n${SPOKEN.map(
+          ([who, said], i) =>
+            `00:00:${String(i * 4).padStart(2, '0')}.000 --> 00:00:${String(i * 4 + 4).padStart(2, '0')}.000\n<v ${who}>${said}`,
+        ).join('\n\n')}\n`,
+      );
   if ((m = /^\/episode\/(\d+)\.wav$/.exec(p))) return sendAudio(request, response, m[1]);
 
   if (p.startsWith('/supabase/auth/v1/'))

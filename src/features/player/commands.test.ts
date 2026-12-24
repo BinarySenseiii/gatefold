@@ -125,7 +125,7 @@ describe('player commands', () => {
     expect(seek.mock.calls).toEqual([[25], [70]]);
     expect(command('back').name(episode)).toBe('Back fifteen seconds');
     command('speed').run(act, episode);
-    expect(set).toHaveBeenCalledWith({ rate: 1.2 });
+    expect(set).toHaveBeenCalledWith({ speech: 1.2 });
     expect(commandFor(press('KeyP'), playing)).toBeNull();
   });
 });

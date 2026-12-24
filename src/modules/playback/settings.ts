@@ -7,9 +7,11 @@ export type PlaybackSettings = {
   volume: number;
   muted: boolean;
   rate: number;
+  speech: number;
   repeat: Repeat;
   shuffle: boolean;
   crossfade: number;
+  dj: boolean;
   eq: number[];
   bass: number;
   level: boolean;
@@ -22,9 +24,11 @@ export const DEFAULT_SETTINGS: PlaybackSettings = {
   volume: 0.8,
   muted: false,
   rate: 1,
+  speech: 1,
   repeat: 'off',
   shuffle: false,
   crossfade: 0,
+  dj: false,
   eq: FLAT,
   bass: 0,
   level: false,

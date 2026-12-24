@@ -16,8 +16,10 @@ import { useWide } from '@/ui/use-media';
 import { LiveWings, type Place } from '@/ui/wings/live';
 import { ArtistLink } from '../music/artists';
 import { LikeButton } from '../music/like-button';
+import { RadioButton } from '../music/radio';
 import { TrackMenuItems } from '../music/track-menu';
 import { setUi, toggleSide, useUi } from '../shell/ui-store';
+import { WordsView } from '../words/words';
 
 import { LinerNotes } from './liner-notes';
 import { QueueView } from './queue';
@@ -82,13 +84,17 @@ function Spread({ track, backed, ...props }: SpreadProps) {
             ? 'Straight from the show’s own host, found through Podcast Index.'
             : `Streaming from ${sourceOf(track.ref).spoken}. Free to play, credited to the artist.`}
         </p>
-        <div className="mt-1 flex gap-5">
+        <div className="mt-1 flex w-max gap-5">
           <Button variant="outline" className="px-0" onClick={close}>
             Close player
+          </Button>
+          <Button variant="ghost" className="px-0" onClick={() => toggleSide('words')}>
+            Words
           </Button>
           <Button variant="ghost" className="px-0" onClick={() => toggleSide('notes')}>
             Liner notes
           </Button>
+          <RadioButton track={track} quiet />
         </div>
       </div>
       <NextFew />
@@ -247,10 +253,12 @@ function OnAPhone({ track, ...props }: Omit<SpreadProps, 'backed'>) {
         </div>
       </div>
       <div className="space-y-9 px-6 pt-4 pb-12">
+        {track.transcript && <WordsOf track={track} />}
         <section className="-mx-3">
           <h2 className="mb-3 px-3 spine text-xl">Up next</h2>
           <QueueView />
         </section>
+        {!track.transcript && <WordsOf track={track} />}
         <section>
           <h2 className="mb-4 spine text-xl">Liner notes</h2>
           <LinerNotes track={track} />
@@ -259,6 +267,13 @@ function OnAPhone({ track, ...props }: Omit<SpreadProps, 'backed'>) {
     </motion.div>
   );
 }
+
+const WordsOf = ({ track }: { track: Track }) => (
+  <section>
+    <h2 className="mb-4 spine text-xl">Words</h2>
+    <WordsView track={track} tall />
+  </section>
+);
 
 function PhoneTitle({ track }: { track: Track }) {
   const [left, right] = halves(track.title);

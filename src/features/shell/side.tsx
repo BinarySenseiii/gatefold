@@ -9,9 +9,10 @@ import { useWide } from '@/ui/use-media';
 import { Groove } from '../player/groove';
 import { LinerNotes } from '../player/liner-notes';
 import { QueueView } from '../player/queue';
+import { WordsView } from '../words/words';
 import { setUi, useUi } from './ui-store';
 
-const TITLES = { queue: 'Up next', notes: 'Liner notes' } as const;
+const TITLES = { queue: 'Up next', words: 'Words', notes: 'Liner notes' } as const;
 const close = () => setUi({ side: null });
 
 export function SidePanel() {
@@ -58,8 +59,15 @@ export function SidePanel() {
 function Body() {
   const side = useUi((state) => state.side);
   const track = useCurrentTrack();
+  const wide = useWide();
   if (side === 'queue') return <QueueView />;
-  if (!track) return <p className="px-5 py-3 text-dust">Play something to read its notes.</p>;
+  if (!track) return <p className="px-5 py-3 text-dust">Play something first.</p>;
+  if (side === 'words')
+    return (
+      <div className="px-5">
+        <WordsView track={track} tall={!wide} />
+      </div>
+    );
   return (
     <div className="px-5 pb-8">
       <h3 className="mb-5 spine text-2xl">{track.title}</h3>

@@ -3,6 +3,7 @@
 import { SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { Slider } from '@/components/ui/slider';
+import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { EQ_BANDS, EQ_LIMIT, EQ_PRESETS } from '@/modules/playback';
 import { getPlayback, usePlayback } from '@/modules/playback/react';
@@ -73,6 +74,20 @@ export function BassBoost() {
       words={decibels}
       onChange={(value) => getPlayback().set({ bass: value })}
     />
+  );
+}
+
+function DjMode() {
+  const dj = usePlayback((state) => state.settings.dj);
+  return (
+    <div className="flex flex-1 items-center justify-between gap-4">
+      <span className="text-sm text-dust">Blend by tempo and key</span>
+      <Switch
+        aria-label="DJ mode"
+        checked={dj}
+        onCheckedChange={(on) => getPlayback().set({ dj: on })}
+      />
+    </div>
   );
 }
 
@@ -149,6 +164,7 @@ export function SoundCard() {
         {[
           { name: 'Bass boost', control: <BassBoost /> },
           { name: 'Crossfade', control: <Crossfade /> },
+          { name: 'DJ mode', control: <DjMode /> },
         ].map(({ name, control }) => (
           <div key={name} className="flex items-center gap-4 border-t border-crease pt-4">
             <span className="w-20 shrink-0 text-sm font-medium">{name}</span>

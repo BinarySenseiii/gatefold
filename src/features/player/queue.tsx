@@ -3,6 +3,7 @@
 import { GripVertical, X } from 'lucide-react';
 import { AnimatePresence, Reorder, useDragControls } from 'motion/react';
 import { useState } from 'react';
+import type { Track } from '@/modules/catalog';
 import type { QueueItem } from '@/modules/playback';
 import { getPlayback, usePlayback } from '@/modules/playback/react';
 import { Button } from '@/components/ui/button';
@@ -102,6 +103,7 @@ function QueueRow({
 }) {
   const controls = useDragControls();
   const { track, uid } = item;
+  const dj = usePlayback((state) => state.settings.dj);
   const move = (to: number) => getPlayback().moveInQueue(uid, to);
   return (
     <Reorder.Item
@@ -132,7 +134,9 @@ function QueueRow({
           <span className="block truncate pb-[0.08em] spine text-lg leading-tight">
             {track.title}
           </span>
-          <span className="block truncate text-sm text-dust">{track.artist.name}</span>
+          <span className="block truncate text-sm text-dust figures">
+            {(dj && musical(track)) || track.artist.name}
+          </span>
         </span>
       </Button>
       <IconButton
@@ -163,5 +167,8 @@ function QueueRow({
     </Reorder.Item>
   );
 }
+
+const musical = ({ bpm, key }: Track) =>
+  [bpm ? `${Math.round(bpm)} BPM` : '', key ?? ''].filter(Boolean).join(', ');
 
 const playingAt = () => getPlayback().state.getState().queue.cursor;

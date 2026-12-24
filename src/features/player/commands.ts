@@ -1,7 +1,9 @@
 import {
+  Disc3,
   Gauge,
   Heart,
   ListMusic,
+  TextQuote,
   Maximize2,
   Pause,
   Play,
@@ -28,6 +30,7 @@ export type Means = {
   playback: Playback;
   like(track: Track): void;
   toggleQueue(): void;
+  toggleWords(): void;
   toggleFullPlayer(): void;
   togglePalette(): void;
 };
@@ -116,13 +119,13 @@ export const COMMANDS = [
     what: 'Change speed, in podcasts',
     key: { code: 'KeyP', written: [['P']] },
     needs: 'episode',
-    name: ({ settings }) => `Speed ${speedWritten(settings.rate)}`,
+    name: ({ settings }) => `Speed ${speedWritten(settings.speech)}`,
     palette: {
-      says: ({ settings }) => `Play at ${speedWritten(nextSpeed(settings.rate))}`,
+      says: ({ settings }) => `Play at ${speedWritten(nextSpeed(settings.speech))}`,
       words: 'speed faster slower rate',
       icon: () => Gauge,
     },
-    run: ({ playback }, { settings }) => playback.set({ rate: nextSpeed(settings.rate) }),
+    run: ({ playback }, { settings }) => playback.set({ speech: nextSpeed(settings.speech) }),
   },
   {
     id: 'louder',
@@ -179,6 +182,18 @@ export const COMMANDS = [
     run: ({ playback }, { settings }) => playback.set({ repeat: NEXT_REPEAT[settings.repeat] }),
   },
   {
+    id: 'dj',
+    what: 'DJ mode',
+    key: { code: 'KeyD', written: [['D']] },
+    name: () => 'DJ mode',
+    palette: {
+      says: ({ settings }) => (settings.dj ? 'Turn DJ mode off' : 'Turn DJ mode on'),
+      words: 'blend mix tempo key crossfade',
+      icon: () => Disc3,
+    },
+    run: ({ playback }, { settings }) => playback.set({ dj: !settings.dj }),
+  },
+  {
     id: 'like',
     what: 'Like the playing track',
     key: { code: 'KeyL', written: [['L']] },
@@ -198,6 +213,19 @@ export const COMMANDS = [
     name: () => 'Up next',
     palette: { says: () => 'Show what is next', words: 'queue', icon: () => ListMusic },
     run: ({ toggleQueue }) => toggleQueue(),
+  },
+  {
+    id: 'words',
+    what: 'Follow the words',
+    key: { code: 'KeyW', written: [['W']] },
+    needs: 'track',
+    name: () => 'Words',
+    palette: {
+      says: () => 'Follow the words',
+      words: 'lyrics transcript text',
+      icon: () => TextQuote,
+    },
+    run: ({ toggleWords }) => toggleWords(),
   },
   {
     id: 'full-player',

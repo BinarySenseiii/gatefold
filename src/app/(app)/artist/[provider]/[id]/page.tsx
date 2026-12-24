@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { ArtistRow, FollowButton } from '@/features/music/artists';
 import { PlayAll, ShuffleAll } from '@/features/music/play-buttons';
+import { RadioButton } from '@/features/music/radio';
 import { SleeveGrid } from '@/features/music/sleeve';
 import { Tapes } from '@/features/music/tapes';
 import { TrackList } from '@/features/music/track-list';
@@ -94,6 +95,7 @@ export default async function ArtistPage({ params }: Props) {
             <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
               <PlayAll tracks={artist.topTracks} source={source} size="lg" />
               <ShuffleAll tracks={artist.topTracks} source={source} size="lg" />
+              <RadioButton track={artist.topTracks[0]} name={artist.name} size="lg" />
               <FollowButton artistRef={artist.ref} name={artist.name} size="lg" />
             </div>
           </div>

@@ -9,6 +9,7 @@ export interface Deck {
   seek(seconds: number): void;
   unload(): void;
   fade(to: number, seconds: number): void;
+  pace(to: number, seconds?: number): void;
   readonly position: number;
   readonly duration: number;
   readonly processed: boolean;
@@ -91,6 +92,8 @@ function createDeck(getChain: () => Chain | null, getTone: () => Tone): Deck & {
   let url = '';
   let startAt = 0;
   let ramp: ReturnType<typeof setInterval> | undefined;
+  let pace = 1;
+  let bend: ReturnType<typeof setInterval> | undefined;
 
   const deck = {
     onEvent: null as Deck['onEvent'],
@@ -122,6 +125,8 @@ function createDeck(getChain: () => Chain | null, getTone: () => Tone): Deck & {
     unload() {
       url = '';
       clearInterval(ramp);
+      clearInterval(bend);
+      pace = 1;
       for (const element of [wired, plain]) {
         element.pause();
         if (element.hasAttribute('src')) {
@@ -155,6 +160,20 @@ function createDeck(getChain: () => Chain | null, getTone: () => Tone): Deck & {
       }, 50);
     },
 
+    pace(to: number, seconds = 0) {
+      clearInterval(bend);
+      const from = pace;
+      const began = performance.now();
+      const step = () => {
+        const progress = seconds ? Math.min(1, (performance.now() - began) / (seconds * 1000)) : 1;
+        pace = from + (to - from) * progress;
+        retune();
+        if (progress === 1) clearInterval(bend);
+      };
+      if (seconds) bend = setInterval(step, 100);
+      else step();
+    },
+
     get position() {
       return active.currentTime || 0;
     },
@@ -179,7 +198,7 @@ function createDeck(getChain: () => Chain | null, getTone: () => Tone): Deck & {
 
   function retune() {
     const tone = getTone();
-    wired.playbackRate = plain.playbackRate = tone.rate;
+    wired.playbackRate = plain.playbackRate = tone.rate * pace;
     plain.volume = Math.min(1, loudness(tone) * level);
     if (!gain) wired.volume = plain.volume;
     else wired.volume = 1;

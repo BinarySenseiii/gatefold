@@ -13,6 +13,7 @@ import { useWide } from '@/ui/use-media';
 import { LiveWings, type Place } from '@/ui/wings/live';
 import { ArtistLink } from '../music/artists';
 import { LikeButton } from '../music/like-button';
+import { RadioButton } from '../music/radio';
 import { TrackMenuItems } from '../music/track-menu';
 import { FoldMover, useFold } from '../shell/fold';
 import { useInside } from '../shell/inside';
@@ -142,11 +143,20 @@ function NowOnTheLeaf({ track, hidden }: { track: Track; hidden: boolean }) {
         <Button
           variant="ghost"
           className="px-0"
+          aria-pressed={side === 'words'}
+          onClick={() => toggleSide('words')}
+        >
+          Words
+        </Button>
+        <Button
+          variant="ghost"
+          className="px-0"
           aria-pressed={side === 'notes'}
           onClick={() => toggleSide('notes')}
         >
           Liner notes
         </Button>
+        <RadioButton track={track} quiet />
       </div>
     </div>
   );

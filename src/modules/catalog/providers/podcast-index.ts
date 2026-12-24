@@ -33,6 +33,8 @@ type Item = {
   image?: string | null;
   feedImage?: string | null;
   feedTitle?: string | null;
+  transcriptUrl?: string | null;
+  transcripts?: { url?: string; type?: string }[] | null;
 };
 
 export type Keep = <T>(key: string, seconds: number, read: () => Promise<T>) => Promise<T>;
@@ -49,6 +51,7 @@ export interface Podcasts extends Provider {
   readonly ready: boolean;
   trending(topic?: Topic, limit?: number): Promise<AlbumSummary[]>;
   newest(showIds: string[], limit?: number): Promise<Track[]>;
+  transcripts(episodeId: string): Promise<{ url: string; type: string }[]>;
 }
 
 export const EPISODES_READ = 150;
@@ -88,6 +91,14 @@ function toShow(feed: Feed): AlbumSummary {
   };
 }
 
+const written = ({ transcripts, transcriptUrl }: Item) =>
+  [...(transcripts ?? []), ...(transcriptUrl ? [{ url: transcriptUrl, type: '' }] : [])].flatMap(
+    ({ url, type = '' }) => {
+      const address = secure(url);
+      return address ? [{ url: address, type }] : [];
+    },
+  );
+
 function toEpisode(item: Item, show?: Pick<AlbumSummary, 'title' | 'artwork'>): Track | null {
   const streamUrl = secure(item.enclosureUrl);
   if (!streamUrl || (item.enclosureType && !item.enclosureType.startsWith('audio/'))) return null;
@@ -109,6 +120,7 @@ function toEpisode(item: Item, show?: Pick<AlbumSummary, 'title' | 'artwork'>): 
     sourceUrl: secure(item.link) ?? pageOf(item.feedId),
     streamUrl,
     notes: plainText(item.description, 900) ?? undefined,
+    ...(written(item).length > 0 && { transcript: true }),
   };
 }
 
@@ -252,6 +264,14 @@ export function createPodcastIndex({
         });
         return feeds.map(toShow);
       }),
+
+    transcripts: (episodeId) => {
+      const id = numbered(episodeId.split('/')[1] ?? '');
+      return keep(`transcripts:${id}`, FRESH, async () => {
+        const answer = await ask<{ episode?: Item | [] }>('episodes/byid', { id });
+        return answer.episode && !Array.isArray(answer.episode) ? written(answer.episode) : [];
+      });
+    },
 
     async newest(showIds, limit = 24) {
       const ids = showIds.filter((id) => NUMBER.test(id)).slice(0, 200);

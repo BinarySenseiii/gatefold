@@ -92,8 +92,8 @@ function RepeatButton() {
 function SpeedButton() {
   const { now, button } = useCommands();
   return (
-    <IconButton {...button('speed')} on={now.settings.rate !== 1}>
-      <span className="text-sm font-semibold figures">{speedWritten(now.settings.rate)}</span>
+    <IconButton {...button('speed')} on={now.settings.speech !== 1}>
+      <span className="text-sm font-semibold figures">{speedWritten(now.settings.speech)}</span>
     </IconButton>
   );
 }

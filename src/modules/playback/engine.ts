@@ -11,12 +11,14 @@ import {
   nextCursor,
   previousCursor,
   removeItem,
-  setShuffle,
+  putInOrder,
+  setMixed,
   startQueue,
   type Queue,
   type QueueItem,
   type Random,
 } from './queue';
+import { blend, mixOrder } from './dj';
 import type { Deck, DeckEvent, Rack, Tone } from './rack';
 import { initialSettings, type Session, type SessionStore } from './session';
 import { DEFAULT_SETTINGS, type PlaybackSettings } from './settings';
@@ -73,6 +75,7 @@ const RESTART_AFTER = 3;
 const GIVE_UP_AFTER = 4;
 const SAVE_EVERY_MS = 4000;
 const TELL_EVERY = 20;
+const SETTLE = 8;
 
 export function createPlayback(deps: PlaybackDeps): Playback {
   const random = deps.random ?? Math.random;
@@ -116,7 +119,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
 
   function tone(): Tone {
     const { settings } = state.getState();
-    return { ...settings, rate: isSpeech(current()) ? settings.rate : 1 };
+    return { ...settings, rate: isSpeech(current()) ? settings.speech : settings.rate };
   }
 
   function tellPlace(every = 1) {
@@ -209,7 +212,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
     else wantsToPlay = false;
   }
 
-  function overlap(queue: Queue, seconds: number) {
+  function overlap(queue: Queue, seconds: number, pace: number) {
     const item = currentItem(queue);
     if (!item) return;
     const outgoing = active();
@@ -222,12 +225,14 @@ export function createPlayback(deps: PlaybackDeps): Playback {
     getRack().setTone(tone());
     begin(item);
     incoming.fade(0, 0);
+    if (pace !== 1) incoming.pace(pace);
     start(incoming);
     incoming.fade(1, seconds);
     outgoing.fade(0, seconds);
     setTimeout(
       () => {
         if (outgoing === idle() && cued === null) outgoing.unload();
+        if (pace !== 1 && incoming === active()) incoming.pace(1, SETTLE);
       },
       seconds * 1000 + 100,
     );
@@ -247,7 +252,8 @@ export function createPlayback(deps: PlaybackDeps): Playback {
       const fresh = more.filter((track) => !heard.has(track.ref));
       if (currentItem(state.getState().queue)?.uid !== last.uid) return;
       if (fresh.length) {
-        const extended = append(state.getState().queue, fresh);
+        const next = settings.dj ? mixOrder(last.track, fresh, (track) => track) : fresh;
+        const extended = append(state.getState().queue, next);
         load({ ...extended, cursor: extended.cursor + 1 }, true);
         return;
       }
@@ -296,9 +302,13 @@ export function createPlayback(deps: PlaybackDeps): Playback {
         const upcoming = to === null ? undefined : queue.items[to];
         if (to === null || !upcoming) break;
         const spoken = isSpeech(current()) || isSpeech(upcoming);
-        const lap = spoken ? 0 : settings.crossfade;
+        const { seconds, pace } =
+          settings.dj && !spoken
+            ? blend(current()!.track, upcoming.track)
+            : { seconds: spoken ? 0 : settings.crossfade, pace: 1 };
+        const lap = seconds * settings.rate;
         if (lap > 0 && duration > lap * 3 && remaining <= lap) {
-          overlap({ ...queue, cursor: to }, settings.crossfade);
+          overlap({ ...queue, cursor: to }, seconds, pace);
         } else if (
           remaining <= PRELOAD_SECONDS + lap &&
           cued !== upcoming.uid &&
@@ -353,7 +363,8 @@ export function createPlayback(deps: PlaybackDeps): Playback {
       const shuffling = state.getState().settings.shuffle;
       const from = shuffle && at === 0 ? Math.floor(random() * tracks.length) : at;
       state.setState({ source: source ?? null });
-      load(startQueue(tracks, from, shuffling, random), true);
+      const queue = startQueue(tracks, from, shuffling, random);
+      load(state.getState().settings.dj ? setMixed(queue) : queue, true);
     },
 
     toggle() {
@@ -421,11 +432,16 @@ export function createPlayback(deps: PlaybackDeps): Playback {
     clearQueue: () => editQueue(clearUpcoming),
 
     set(change) {
-      const settings = { ...state.getState().settings, ...change };
+      const before = state.getState().settings;
+      const settings = { ...before, ...change };
+      if (change.shuffle) settings.dj = false;
+      if (change.dj) settings.shuffle = false;
       state.setState({ settings });
       rack?.setTone(tone());
-      if (change.shuffle !== undefined)
-        editQueue((queue) => setShuffle(queue, settings.shuffle, random));
+      if (settings.shuffle !== before.shuffle || settings.dj !== before.dj) {
+        const order = settings.shuffle ? 'shuffled' : settings.dj ? 'mixed' : 'as-is';
+        editQueue((queue) => putInOrder(queue, order, random));
+      }
       save(true);
     },
 

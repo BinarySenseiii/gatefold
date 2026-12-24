@@ -1,4 +1,5 @@
-import type { Track } from '@/modules/catalog';
+import { isPodcast, type Track } from '@/modules/catalog';
+import { mixOrder } from './dj';
 
 export type QueueItem = { uid: string; track: Track };
 export type Repeat = 'off' | 'all' | 'one';
@@ -53,6 +54,32 @@ export function setShuffle(queue: Queue, on: boolean, random: Random): Queue {
     (a, b) => (rank.get(a.uid) ?? Infinity) - (rank.get(b.uid) ?? Infinity) || 0,
   );
   return { items, cursor: items.findIndex((item) => item.uid === current.uid), original: null };
+}
+
+export function setMixed(queue: Queue): Queue {
+  const current = currentItem(queue);
+  if (!current || queue.items.some(({ track }) => isPodcast(track.ref))) return queue;
+  const rest = queue.items.slice(queue.cursor + 1);
+  if (rest.length < 2) return queue;
+  return {
+    ...queue,
+    items: [
+      ...queue.items.slice(0, queue.cursor + 1),
+      ...mixOrder(current.track, rest, ({ track }) => track),
+    ],
+    original: queue.original ?? queue.items.map((item) => item.uid),
+  };
+}
+
+export type Order = 'as-is' | 'shuffled' | 'mixed';
+
+export function putInOrder(queue: Queue, order: Order, random: Random): Queue {
+  const plain = setShuffle(queue, false, random);
+  return order === 'shuffled'
+    ? setShuffle(plain, true, random)
+    : order === 'mixed'
+      ? setMixed(plain)
+      : plain;
 }
 
 export function insertNext(queue: Queue, tracks: Track[]): Queue {

@@ -16,7 +16,7 @@ import { SignInLink } from '../auth/sign-in-link';
 import { PickTaste } from '../home/hello';
 import { useLibrary, useEdits, useListener } from '../library/library-provider';
 import { BassBoost, Bands, Crossfade, Presets } from '../player/sound';
-import { keyList } from '../player/commands';
+import { SPEEDS, keyList, speedWritten } from '../player/commands';
 import { ThemeChoices } from '../theme/theme';
 
 const PLACES = [
@@ -89,7 +89,7 @@ function Appearance() {
 }
 
 function Playback() {
-  const { level, autoplay, rate } = usePlayback((state) => state.settings);
+  const { level, autoplay, rate, speech, dj } = usePlayback((state) => state.settings);
   const { set } = getPlayback();
   return (
     <Part id="playback" title="Playback">
@@ -99,6 +99,12 @@ function Playback() {
       >
         <Crossfade />
       </SettingRow>
+      <SwitchRow
+        title="DJ mode"
+        note="Puts songs with a similar tempo and key next to each other, and blends each one into the next. Turns shuffle off."
+        on={dj}
+        onChange={(on) => set({ dj: on })}
+      />
       <SwitchRow
         title="Even out loudness"
         note="Brings quiet recordings up and loud ones down. Useful for live tapes."
@@ -117,6 +123,17 @@ function Playback() {
           options={RATES}
           value={String(rate)}
           onChange={(value) => set({ rate: Number(value) })}
+        />
+      </SettingRow>
+      <SettingRow title="Podcast speed" note="Kept apart, so music stays as it was made.">
+        <Choices
+          label="Podcast speed"
+          options={SPEEDS.toSorted((a, b) => a - b).map((one) => ({
+            value: String(one),
+            label: speedWritten(one),
+          }))}
+          value={String(speech)}
+          onChange={(value) => set({ speech: Number(value) })}
         />
       </SettingRow>
     </Part>

@@ -32,7 +32,7 @@ export async function copyLink(path: string) {
   }
 }
 
-export async function startRadio(track: Track) {
+export async function startRadio(track: Track, name = track.title) {
   const similar = await catalogClient.similar(track.ref).catch(() => []);
   if (!similar.length) {
     toast.error('Nothing similar was found for this track.');
@@ -41,7 +41,7 @@ export async function startRadio(track: Track) {
   getPlayback().play([track, ...similar], {
     at: 0,
     shuffle: false,
-    source: { label: `Radio from ${track.title}`, key: `radio:${track.ref}` },
+    source: { label: `Radio from ${name}`, key: `radio:${track.ref}` },
   });
 }
 

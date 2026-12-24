@@ -40,6 +40,10 @@ class FakeDeck implements Deck {
   fade(to: number) {
     this.level = to;
   }
+  paces: number[] = [];
+  pace(to: number) {
+    this.paces.push(to);
+  }
   runTo(seconds: number) {
     while (this.position < seconds && this.playing) {
       this.position = Math.min(seconds, this.position + 1);
@@ -120,7 +124,7 @@ describe('an episode', () => {
   });
 
   it('keeps its own speed and does not fade into the next thing', () => {
-    playback.set({ rate: 1.5, crossfade: 6 });
+    playback.set({ speech: 1.5, rate: 1.25, crossfade: 6 });
     playback.play([episode('2'), track('b')]);
     expect(rates.at(-1)).toBe(1.5);
     live().runTo(199);
@@ -128,8 +132,41 @@ describe('an episode', () => {
     expect(decks.filter((deck) => deck.playing)).toHaveLength(1);
     live().onEvent?.('ended');
     expect(now()).toBe('Track b');
-    expect(rates.at(-1)).toBe(1);
+    expect(rates.at(-1)).toBe(1.25);
     expect(onListened.mock.calls[0]?.[1]).toBeCloseTo(199 / 1.5);
+  });
+});
+
+describe('dj mode', () => {
+  const song = (id: string, bpm: number) =>
+    track(id, { bpm, key: 'A minor', artist: { ref: null, name: id } });
+  const line = () => playback.state.getState().queue.items.map(({ track: { title } }) => title);
+
+  it('orders what is coming by tempo, and puts it back when it is turned off', () => {
+    playback.play([song('a', 100), song('c', 130), song('b', 104)]);
+    playback.set({ dj: true });
+    expect(line()).toEqual(['Track a', 'Track b', 'Track c']);
+    playback.set({ dj: false });
+    expect(line()).toEqual(['Track a', 'Track c', 'Track b']);
+    playback.set({ dj: true });
+    playback.set({ shuffle: true });
+    expect(playback.state.getState().settings).toMatchObject({ dj: false, shuffle: true });
+  });
+
+  it('blends without a crossfade being set, at the tempo of the song going out', () => {
+    playback.set({ dj: true });
+    playback.play([song('a', 128), song('b', 124)]);
+    live().runTo(186);
+    expect(now()).toBe('Track b');
+    expect(decks.filter((deck) => deck.playing)).toHaveLength(2);
+    expect(decks.flatMap((deck) => deck.paces)).toEqual([128 / 124]);
+  });
+
+  it('leaves speech in the order it was given', () => {
+    playback.set({ dj: true });
+    const episode = (id: string) => track(id, { ref: `podcast:7/${id}`, bpm: null });
+    playback.play([episode('3'), episode('2'), episode('1')]);
+    expect(line()).toEqual(['Track 3', 'Track 2', 'Track 1']);
   });
 });
 

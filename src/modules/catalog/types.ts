@@ -30,6 +30,7 @@ export type Track = {
   sourceUrl: string;
   streamUrl: string;
   notes?: string;
+  transcript?: boolean;
 };
 
 export type AlbumKind = 'album' | 'live' | 'show';

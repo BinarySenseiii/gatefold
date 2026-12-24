@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { AlbumSummary } from '@/modules/catalog';
 
-type Side = 'queue' | 'notes' | null;
+type Side = 'queue' | 'words' | 'notes' | null;
 
 type UiState = {
   command: boolean;

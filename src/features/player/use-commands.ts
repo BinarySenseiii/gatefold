@@ -26,6 +26,7 @@ export function useCommands() {
       playback: getPlayback(),
       like: ({ ref, title }) => void toggleSaved('track', ref, title),
       toggleQueue: () => toggleSide('queue'),
+      toggleWords: () => toggleSide('words'),
       toggleFullPlayer: () => setUi((state) => ({ fullPlayer: !state.fullPlayer })),
       togglePalette: () => setUi((state) => ({ command: !state.command })),
     };
