@@ -88,6 +88,21 @@ export function getPlayback(): Playback {
   return controls;
 }
 
+export function createOwnPlayback(): Playback {
+  const own = createPlayback({
+    createRack: createBrowserRack,
+    session: { read: () => null, write: () => {} },
+    fetchTracks: async () => ({ tracks: [], complete: true }),
+    fetchSimilar: async () => [],
+    onListened: () => {},
+  });
+  own.set({ autoplay: false });
+  return own;
+}
+
+export const trackIn = ({ queue }: PlaybackState): Track | null =>
+  currentItem(queue)?.track ?? null;
+
 export function onListened(handler: ListenHandler): () => void {
   listenHandlers.add(handler);
   return () => void listenHandlers.delete(handler);
@@ -96,6 +111,5 @@ export function onListened(handler: ListenHandler): () => void {
 export const usePlayback = <T>(select: (state: PlaybackState) => T): T =>
   useStore(engine().state, select);
 export const useClock = <T>(select: (clock: Clock) => T): T => useStore(engine().clock, select);
-export const useCurrentTrack = (): Track | null =>
-  usePlayback((state) => currentItem(state.queue)?.track ?? null);
+export const useCurrentTrack = (): Track | null => usePlayback(trackIn);
 export { connectMediaSession } from './media-session';

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/ui/dialog';
 import { SwitchRow } from '@/ui/setting';
 import { useEdits, useListener } from '../library/library-provider';
+import { EmbedButton } from '../embed/embed-button';
 import { copyLink } from '../music/track-menu';
 
 export function ShareDialog({
@@ -54,7 +55,11 @@ function Sharing({ playlist }: { playlist: Playlist }) {
         on={open}
         onChange={(on) => void setOpen(id, on)}
       />
-      {open && <LinkRow label="Copy listening link" path={path} />}
+      {open && (
+        <LinkRow label="Copy listening link" path={path}>
+          {!playlist.rules && <EmbedButton path={path} title={playlist.title} />}
+        </LinkRow>
+      )}
       <SwitchRow
         title="Invite people to edit"
         note="Whoever joins can add, remove and reorder tracks."

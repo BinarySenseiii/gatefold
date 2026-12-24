@@ -89,6 +89,11 @@ export default function CreditsPage() {
             read from the source each time. For everyone else, only the player’s own settings and
             place in the queue, in the browser. There is no advertising and no tracking.
           </p>
+          <p className="max-w-xl text-lg md:col-start-2">
+            In a room, the name you type is shown to the people in it and is gone when the room
+            closes. A file of words you open stays in your browser. Players on other websites keep
+            nothing about who listens.
+          </p>
         </section>
         <section className="mt-16 grid gap-x-16 gap-y-4 md:grid-cols-[1fr_1.6fr]">
           <h2 className="spine text-3xl">Your music is here by mistake?</h2>

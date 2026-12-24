@@ -13,6 +13,7 @@ import { count } from '@/ui/format';
 import { useEdits, useLibrary, useSaved } from '../library/library-provider';
 import { GatefoldFrame } from '../music/gatefold';
 import { useSourcePlaying } from '../music/play-buttons';
+import { EmbedButton } from '../embed/embed-button';
 import { copyLink } from '../music/track-menu';
 import { LightFrom } from '../shell/world';
 import { EpisodeList } from './episodes';
@@ -60,6 +61,7 @@ export function ShowPage({ show }: { show: Album }) {
             >
               Copy link
             </Button>
+            <EmbedButton path={refPath('album', ref)} title={title} size="lg" />
           </>
         }
       >

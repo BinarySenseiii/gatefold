@@ -13,6 +13,7 @@ import { LightFrom } from '../shell/world';
 import { useUi } from '../shell/ui-store';
 import { PlayAll, ShuffleAll } from './play-buttons';
 import { OPENING } from './sleeve';
+import { EmbedButton } from '../embed/embed-button';
 import { copyLink } from './track-menu';
 
 export function GatefoldFrame({
@@ -114,6 +115,7 @@ export function AlbumGatefold({ album }: { album: Album }) {
             >
               Copy link
             </Button>
+            <EmbedButton path={refPath('album', ref)} title={title} size="lg" />
           </>
         }
       >

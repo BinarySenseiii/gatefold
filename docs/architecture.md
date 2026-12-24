@@ -12,11 +12,13 @@ catalog.category(category)       catalog.artist(ref)   catalog.summaries(refs)
 catalog.front()                  catalog.tracks(refs)
 ```
 
-**The seam:** `Provider` in `provider.ts`. Audius and the Internet Archive are its two adapters. A provider returns our types and only returns music it can stream.
+**The seam:** `Provider` in `provider.ts`. Audius, the Internet Archive and Podcast Index are its adapters. A provider returns our types and only returns music it can stream.
 
 To add a source, write one adapter in `providers/`, add its id to `PROVIDERS` in `types.ts` and to the `provider` enum in Prisma, describe it in `sources.ts`, then list it in `server.ts`. No screen changes: screens ask `sourceOf` what a source is called and good for.
 
 **One provider failing never empties a page.** Answers carry `unavailable`, and screens say which source is missing.
+
+**Podcasts are music with a few differences.** A show is an album and an episode is a track, so search, the queue, playlists and the library take them with no special case. `isPodcast(ref)` is asked only where speech really differs: speed, skipping, the kept place, crossfade and the statistics. Requests to Podcast Index are signed on the server, and the key and secret never leave it.
 
 **A track is a reference**, such as `audius:D7KyD`. That is all the app stores. Titles and artwork are read from the provider when shown, because Audius limits caching to the session. The server shares a response for two minutes (fifteen for the Archive) to avoid asking the same thing twice.
 
@@ -39,6 +41,9 @@ One engine is created per page load and lives outside React. The player sits in 
 - `engine.ts` decides what plays next, when to preload, and when to give up on a dead stream.
 - `rack.ts` is the only file that knows about audio elements. It holds **two decks** feeding one chain: equalizer, bass, leveller, volume. A crossfade needs two tracks sounding at once, which one audio element cannot do.
 
+- `dj.ts` puts a queue in an order where key and tempo stay close, and says how long two songs should overlap and how far to bend the tempo. The engine asks it only while DJ mode is on.
+- `createOwnPlayback` makes a second engine that remembers nothing, for the player on other websites.
+
 **When a host blocks audio processing**, a deck falls back to a plain element. The music plays and the interface says the equalizer is off. Both current providers allow processing, checked in Chrome in December 2026.
 
 The clock is a separate store from the rest of the state, so four updates a second redraw the progress bar and nothing else.
@@ -50,6 +55,40 @@ The clock is a separate store from the rest of the state, so four updates a seco
 What counts as a play, what is kept about one, and the list everything else reads. A play carries its own id, so sending it twice counts once, and the artist's reference, because that cannot be looked up after a track is withdrawn. The browser and Postgres build the same list, and a test holds them together. The daily mix notices for itself when history is cleared.
 
 `statistics.server.ts` adds plays up in Postgres, on the listener's own clock: the browser sends its time zone, and hours, days and weekends are read in it. Carried over plays are left out, because they have no true time. `statistics.ts` holds the shape of the answer and the sums that need no database. `features/listening/draw-day.ts` turns the hours into wings: the fold is a day from 6 am to 6 am, weekdays open to the left and the weekend to the right.
+
+`year.server.ts` gathers one calendar year the same way, and `features/listening/draw-year.ts` draws the picture to share on a canvas in the browser, so it is sent nowhere until the listener shares it.
+
+**A place** is how far a listener is into an episode. `reach` decides which of two places is newer, in the browser and in Postgres alike.
+
+## Words
+
+`src/modules/words`
+
+It reads VTT, SRT, JSON, LRC, HTML and plain text into the same lines, some with a time and some without. `/api/words` fetches a transcript only for an episode whose maker published one, refuses addresses inside private networks, and stops at a size limit. Song lyrics are never fetched, because no free source has the right to give them out.
+
+## Describe it
+
+`src/modules/describe`
+
+`understand` turns a sentence into a `Wish`: styles, feelings, tempo, length, arc, and what to leave out. The word list in `lexicon.ts` does it with no service at all. When an AI service is set up it fills in the same `Wish`, which is checked before use, so it can only ask the catalogue for things the catalogue knows. The screen says back what was understood.
+
+## Rooms
+
+`src/modules/room`
+
+A room lives in a Supabase Realtime channel and is stored nowhere. The host sends what plays and since when. Everyone measures how far their clock is from the server's with `/api/time`, works out the second they should be at, and closes a small gap by bending the speed a little and a large one by jumping. `conduct` in `playback/react.ts` hands the controls to the room while a listener is in one, so every button still works and means "for all of us". Only the clients keep guests from steering. The address is the key to a room.
+
+## News
+
+`src/modules/news`
+
+`newsFrom` is a pure function: a library, new episodes and new songs go in, one list comes out. Nothing is stored except when the listener last looked, so there are no messages to deliver, expire or clean up.
+
+## Players on other websites
+
+`src/app/embed`, `src/features/embed`
+
+These pages are the only ones that may be shown in a frame; `next.config.ts` refuses it everywhere else, so nobody can lay a trap over a page with an account in it. `Frame` leaves the shell, the account and the library out of them. A playlist is read as a stranger would read it, so a private one is not found.
 
 ## Library
 

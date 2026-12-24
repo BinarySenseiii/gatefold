@@ -5,9 +5,9 @@ import { SignInDialog } from '@/features/auth/sign-in-dialog';
 import { Dock } from '@/features/player/dock';
 import { NewPlaylistDialog } from '@/features/playlist/name-dialog';
 import { SmartPlaylistDialog } from '@/features/playlist/smart-dialog';
-import { Providers } from '@/features/providers';
 import { FIRST_PAINT } from '@/features/theme/first-paint';
 import { CommandPalette } from '@/features/shell/command';
+import { Frame } from '@/features/shell/frame';
 import { Corners } from '@/features/shell/nav';
 import { World } from '@/features/shell/world';
 import { supabaseEnv } from '@/modules/auth/env';
@@ -64,17 +64,24 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
           Skip to the music
         </a>
-        <Providers listener={account} accountReady={Boolean(process.env.DATABASE_URL)}>
+        <Frame
+          listener={account}
+          accountReady={Boolean(process.env.DATABASE_URL)}
+          around={
+            <>
+              <World />
+              <PageTurn />
+              <Corners />
+              <Dock />
+              <CommandPalette />
+              <NewPlaylistDialog />
+              <SmartPlaylistDialog />
+              <SignInDialog accountsOpen={supabaseEnv !== null} />
+            </>
+          }
+        >
           {children}
-          <World />
-          <PageTurn />
-          <Corners />
-          <Dock />
-          <CommandPalette />
-          <NewPlaylistDialog />
-          <SmartPlaylistDialog />
-          <SignInDialog accountsOpen={supabaseEnv !== null} />
-        </Providers>
+        </Frame>
       </body>
     </html>
   );

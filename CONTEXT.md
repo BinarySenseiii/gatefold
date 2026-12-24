@@ -52,6 +52,10 @@ _Avoid_: Range, window, filter
 Days in a row with at least one play. It is still going if the last one was today or yesterday.
 _Avoid_: Streak
 
+**Year**:
+A calendar year of plays, unfolded as one page. It says "so far" until the year is over.
+_Avoid_: Wrapped, recap
+
 **Daily mix**:
 Music close to what a listener likes and plays, chosen once a day.
 _Avoid_: Recommendations, radio
@@ -85,3 +89,43 @@ _Avoid_: Auto playlist, filter
 **Made together**:
 A playlist that someone besides its owner can edit.
 _Avoid_: Collaborative, shared (a shared playlist may be only for listening)
+
+### Podcasts
+
+**Show**:
+A podcast. It is an album in the catalogue, and following it puts it on the shelf.
+_Avoid_: Feed, series
+
+**Episode**:
+One part of a show. It is a track in the catalogue.
+_Avoid_: Item
+
+**Place**:
+How far a listener is into an episode. It is kept so they can carry on.
+_Avoid_: Progress, bookmark
+
+### Around the music
+
+**Words**:
+What is said or sung, line by line, with times where the source gives them.
+_Avoid_: Lyrics (songs only), captions
+
+**Wish**:
+What someone asks for in a sentence, taken apart into styles, feelings, tempo, length and what to leave out.
+_Avoid_: Prompt, query
+
+**DJ mode**:
+The queue put in order of key and tempo, with each song blended into the next.
+_Avoid_: Automix
+
+**Room**:
+A place where people hear the same second of the same song. It ends when the last person leaves.
+_Avoid_: Party, session, jam
+
+**Host**:
+The person in a room whose choices everyone hears.
+_Avoid_: Owner, leader
+
+**News**:
+What happened since the listener last looked: episodes, songs, and what friends did in shared playlists.
+_Avoid_: Notifications, alerts
