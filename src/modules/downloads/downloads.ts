@@ -57,9 +57,9 @@ export function createDownloads({
   const has = (ref: string) => urls.has(ref);
 
   function setGoing(ref: string, value: Going | null) {
-    state.setState(({ going: { [ref]: _, ...rest } }) => ({
-      going: value ? { ...rest, [ref]: value } : rest,
-    }));
+    const going = { ...read().going };
+    delete going[ref];
+    state.setState({ going: value ? { ...going, [ref]: value } : going });
   }
 
   async function reload() {
