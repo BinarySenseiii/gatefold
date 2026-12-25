@@ -64,12 +64,11 @@ test('the front page works without WebGL', async ({ page }) => {
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'Next record' }).click();
-  await expect(page.getByRole('link', { name: 'Sun Through Blinds Mira Oduya' })).toBeVisible();
-  await page.getByRole('button', { name: 'Play Sun Through Blinds' }).click();
-  await expect(page.getByRole('region', { name: 'Player' })).toContainText('Half Past Noon');
+  await page.getByRole('button', { name: 'Play Generator Hum by Mira Oduya' }).click();
+  await expect(page.getByRole('region', { name: 'Player' })).toContainText('Generator Hum');
   await page.getByRole('link', { name: 'Start listening' }).first().click();
   await expect(page).toHaveURL(/home/);
-  await expect(page.getByRole('region', { name: 'Player' })).toContainText('Half Past Noon');
+  await expect(page.getByRole('region', { name: 'Player' })).toContainText('Generator Hum');
 });
 
 test('a page that does not exist says so', async ({ page }) => {
@@ -90,25 +89,15 @@ test('forms explain what is wrong', async ({ page }) => {
   await expect(page.getByLabel('Your name')).toHaveValue('Sam');
 });
 
-test('a record comes off the shelf when pointed at, and opens when clicked', async ({ page }) => {
+test('a cover plays from its corner, and opens when pressed', async ({ page }) => {
   await page.goto('/home');
-  const shelf = page
-    .locator('section', { has: page.getByRole('heading', { name: 'Fresh sleeves' }) })
-    .getByRole('list');
-  const records = shelf.getByRole('link');
-  const plays = shelf.getByRole('button', { name: /^Play / });
-  await expect(plays).toHaveCount(1);
-
-  const name = (await records.nth(6).getAttribute('aria-label'))!;
-  const title = name.slice(0, name.lastIndexOf(' by '));
-  await records.nth(6).hover();
-  await expect(plays).toHaveAccessibleName(`Play ${title}`);
-  await expect
-    .poll(async () => (await records.nth(6).boundingBox())!.width)
-    .toBeGreaterThan(4 * (await records.nth(1).boundingBox())!.width);
-
-  await records.nth(0).focus();
-  await expect(plays).not.toHaveAccessibleName(`Play ${title}`);
-  await records.nth(6).click();
-  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  const sleeves = page.locator('section', {
+    has: page.getByRole('heading', { name: 'Fresh sleeves' }),
+  });
+  await sleeves.getByRole('link', { name: 'Sun Through Blinds by Mira Oduya' }).hover();
+  await sleeves.getByRole('button', { name: 'Play Sun Through Blinds' }).click();
+  await expect(page.getByRole('region', { name: 'Player' })).toContainText('Half Past Noon');
+  await expect(page).toHaveURL(/home/);
+  await sleeves.getByRole('link', { name: 'Sun Through Blinds by Mira Oduya' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sun Through Blinds');
 });

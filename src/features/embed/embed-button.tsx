@@ -52,7 +52,7 @@ function Code({ path, title }: { path: string; title: string }) {
         src={`/embed${path}`}
         title={`Preview of ${title}`}
         height={EMBED_HEIGHT}
-        className="w-full border-0 max-sm:h-[27rem]"
+        className="w-full rounded-lg border-0 max-sm:h-[27rem]"
       />
       <textarea
         readOnly
@@ -60,7 +60,7 @@ function Code({ path, title }: { path: string; title: string }) {
         value={code}
         rows={4}
         onFocus={(event) => event.currentTarget.select()}
-        className="mt-5 block w-full resize-none bg-lift p-4 font-mono text-sm break-all"
+        className="mt-5 block w-full resize-none rounded-md bg-lift p-4 font-mono text-sm break-all"
       />
       <div className="mt-5 flex justify-end">
         <Button onClick={() => void copy()}>Copy code</Button>

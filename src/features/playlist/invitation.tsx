@@ -64,12 +64,12 @@ export function Invitation({
         )
       }
     >
-      <p className="spine text-2xl">
+      <p className="text-lg font-medium">
         {invite.joined
           ? 'You can already edit this playlist'
           : `${invite.owner} invited you to this playlist`}
       </p>
-      <p className="mt-3 max-w-md text-lg">
+      <p className="mt-1 max-w-md text-dust">
         {invite.tracks ? `${count(invite.tracks, 'track')} so far.` : 'Nothing in it yet.'}{' '}
         {invite.joined
           ? 'It is with your own playlists.'

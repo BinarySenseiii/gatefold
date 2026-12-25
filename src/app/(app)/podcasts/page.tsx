@@ -1,13 +1,11 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { CarryOn, NewFromYourShows } from '@/features/podcasts/yours';
+import { AlbumTiles } from '@/features/music/tile';
 import { TopicLine } from '@/features/podcasts/topics';
-import { Spines } from '@/features/music/spines';
-import { PhoneTop } from '@/features/shell/nav';
+import { CarryOn, NewFromYourShows } from '@/features/podcasts/yours';
 import { podcasts } from '@/modules/catalog/server';
-import { Blank } from '@/ui/blank';
+import { BlankTiles } from '@/ui/blank';
 import { Empty } from '@/ui/empty';
-import { Folded } from '@/ui/folded';
 import { Section } from '@/ui/section';
 
 export const metadata: Metadata = {
@@ -20,27 +18,18 @@ export const dynamic = 'force-dynamic';
 export default function PodcastsPage() {
   return (
     <>
-      <PhoneTop />
-      <header className="gutter pt-4 md:pt-6">
-        <Folded text="Podcasts" />
+      <header className="gutter pt-2">
+        <h1 className="sr-only">Podcasts</h1>
+        {podcasts.ready && <TopicLine />}
       </header>
       {podcasts.ready ? (
         <>
           <CarryOn />
           <NewFromYourShows />
           <Section title="People are playing">
-            <Suspense
-              fallback={
-                <div className="bleed">
-                  <Blank className="h-(--shelf)" />
-                </div>
-              }
-            >
+            <Suspense fallback={<BlankTiles />}>
               <Trending />
             </Suspense>
-          </Section>
-          <Section title="Pick a subject">
-            <TopicLine />
           </Section>
         </>
       ) : (
@@ -57,8 +46,6 @@ export default function PodcastsPage() {
 async function Trending() {
   const shows = await podcasts.trending().catch(() => []);
   if (!shows.length)
-    return (
-      <p className="text-lg text-dust">Podcast Index did not answer. Try again in a moment.</p>
-    );
-  return <Spines albums={shows} />;
+    return <p className="text-dust">Podcast Index did not answer. Try again in a moment.</p>;
+  return <AlbumTiles albums={shows} />;
 }

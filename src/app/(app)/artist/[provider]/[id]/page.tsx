@@ -5,18 +5,15 @@ import { cache } from 'react';
 import { ArtistRow, FollowButton } from '@/features/music/artists';
 import { PlayAll, ShuffleAll } from '@/features/music/play-buttons';
 import { RadioButton } from '@/features/music/radio';
-import { SleeveGrid } from '@/features/music/sleeve';
 import { Tapes } from '@/features/music/tapes';
+import { AlbumTiles } from '@/features/music/tile';
 import { TrackList } from '@/features/music/track-list';
-import { LightFrom } from '@/features/shell/world';
-import { cn } from '@/lib/utils';
 import { shareCard } from '@/lib/share-card';
 import { sourceOf } from '@/modules/catalog';
 import { catalog, CatalogError } from '@/modules/catalog/server';
 import { Cover } from '@/ui/cover';
 import { Empty } from '@/ui/empty';
 import { count, shortNumber } from '@/ui/format';
-import { Folded } from '@/ui/folded';
 import { Section } from '@/ui/section';
 
 type Props = PageProps<'/artist/[provider]/[id]'>;
@@ -50,50 +47,37 @@ export default async function ArtistPage({ params }: Props) {
 
   return (
     <article>
-      <LightFrom seed={artist.ref} />
-      <header className="gutter pt-4 md:pt-6">
-        <Folded text={artist.name} />
+      <header className="gutter pt-2">
         {artist.banner && (
-          <div className="bleed mt-8">
-            <img
-              src={artist.banner}
-              alt=""
-              className="h-40 w-full object-cover [clip-path:polygon(0_0,100%_1.25rem,100%_calc(100%-1.25rem),0_100%)] md:h-60"
-            />
-          </div>
+          <img
+            src={artist.banner}
+            alt=""
+            className="mb-7 h-32 w-full rounded-xl bg-panel object-cover md:h-44"
+          />
         )}
-        <div
-          className={cn(
-            'relative flex flex-col gap-x-10 gap-y-6 @2xl:flex-row @2xl:items-center',
-            artist.banner ? '-mt-16' : 'mt-8',
-          )}
-        >
+        <div className="flex flex-col gap-x-8 gap-y-5 @2xl:flex-row @2xl:items-center">
           {artist.image && (
-            <span className="block size-52 shrink-0 bg-room p-1.5 lozenge md:size-64">
-              <span className="block lozenge">
-                <Cover
-                  artwork={artist.image}
-                  title={artist.name}
-                  alt={`${artist.name}`}
-                  sizes="256px"
-                  eager
-                />
-              </span>
-            </span>
+            <Cover
+              artwork={artist.image}
+              title={artist.name}
+              alt={artist.name}
+              sizes="192px"
+              eager
+              className="w-36! shrink-0 rounded-full @2xl:w-44!"
+            />
           )}
-          <div className={cn('min-w-0', artist.banner && '@2xl:pt-16')}>
-            <p className="flex flex-wrap items-center gap-x-6 gap-y-1 text-lg font-medium">
+          <div className="min-w-0">
+            <h1 className="text-3xl heading wrap-break-word">{artist.name}</h1>
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-dust">
               {artist.verified && (
                 <span className="flex items-center gap-1.5">
                   <BadgeCheck className="size-5 text-label" /> Verified on {from.spoken}
                 </span>
               )}
-              {artist.followers !== null && (
-                <span className="figures">{shortNumber(artist.followers)} followers</span>
-              )}
+              {artist.followers !== null && <span>{shortNumber(artist.followers)} followers</span>}
               {artist.location && <span>{artist.location}</span>}
             </p>
-            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <div className="mt-5 flex flex-wrap items-center gap-2">
               <PlayAll tracks={artist.topTracks} source={source} size="lg" />
               <ShuffleAll tracks={artist.topTracks} source={source} size="lg" />
               <RadioButton track={artist.topTracks[0]} name={artist.name} size="lg" />
@@ -125,7 +109,7 @@ export default async function ArtistPage({ params }: Props) {
       )}
       {records.length > 0 && (
         <Section title="Albums">
-          <SleeveGrid albums={records} />
+          <AlbumTiles albums={records} />
         </Section>
       )}
       {tapes.length > 0 && (
@@ -135,8 +119,8 @@ export default async function ArtistPage({ params }: Props) {
       )}
       {(artist.bio || artist.website) && (
         <Section title="About">
-          {artist.bio && <p className="max-w-2xl text-lg whitespace-pre-line">{artist.bio}</p>}
-          <p className="mt-5 flex flex-wrap gap-6">
+          {artist.bio && <p className="max-w-2xl whitespace-pre-line">{artist.bio}</p>}
+          <p className="mt-4 flex flex-wrap gap-5">
             {[
               ['Website', artist.website],
               [`On ${from.spoken}`, artist.sourceUrl],
@@ -148,7 +132,7 @@ export default async function ArtistPage({ params }: Props) {
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer nofollow"
-                    className="flex items-center gap-2 font-semibold underline underline-offset-4"
+                    className="flex items-center gap-2 font-medium underline underline-offset-4"
                   >
                     <ExternalLink className="size-4" />
                     {label}

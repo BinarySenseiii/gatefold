@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { getPlayback, useCurrentTrack, usePlayback } from '@/modules/playback/react';
 import { useEdits, useSaved } from '../library/library-provider';
-import { setUi, toggleSide, useUi } from '../shell/ui-store';
+import { setUi, turnTo, useUi } from '../shell/ui-store';
 import {
   command,
   writtenKey,
@@ -25,8 +25,8 @@ export function useCommands() {
     const means: Means = {
       playback: getPlayback(),
       like: ({ ref, title }) => void toggleSaved('track', ref, title),
-      toggleQueue: () => toggleSide('queue'),
-      toggleWords: () => toggleSide('words'),
+      toggleQueue: () => turnTo('queue'),
+      toggleWords: () => turnTo('words'),
       toggleFullPlayer: () => setUi((state) => ({ fullPlayer: !state.fullPlayer })),
       togglePalette: () => setUi((state) => ({ command: !state.command })),
     };

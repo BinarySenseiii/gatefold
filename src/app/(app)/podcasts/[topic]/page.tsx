@@ -1,13 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { SleeveGrid } from '@/features/music/sleeve';
+import { AlbumTiles } from '@/features/music/tile';
 import { TopicLine } from '@/features/podcasts/topics';
-import { PhoneTop } from '@/features/shell/nav';
 import { findTopic } from '@/modules/catalog';
 import { podcasts } from '@/modules/catalog/server';
 import { Empty } from '@/ui/empty';
-import { Folded } from '@/ui/folded';
-import { Section } from '@/ui/section';
 
 type Props = PageProps<'/podcasts/[topic]'>;
 
@@ -23,24 +20,19 @@ export default async function TopicPage({ params }: Props) {
   if (!topic) notFound();
   const shows = await podcasts.trending(topic, 30).catch(() => []);
   return (
-    <>
-      <PhoneTop />
-      <header className="gutter pt-4 md:pt-6">
-        <Folded text={topic.name} />
-        <p className="mt-5 text-lg text-dust">{topic.line}</p>
+    <div className="gutter pt-2">
+      <TopicLine here={topic.slug} />
+      <header className="mt-8 mb-5">
+        <h1 className="text-2xl heading">{topic.name}</h1>
+        <p className="mt-1 text-dust">{topic.line}</p>
       </header>
-      <div className="mt-10 gutter">
-        {shows.length ? (
-          <SleeveGrid albums={shows} />
-        ) : (
-          <Empty title="No shows are reaching us">
-            Podcast Index did not answer. Try again in a moment.
-          </Empty>
-        )}
-      </div>
-      <Section title="Other subjects">
-        <TopicLine here={topic.slug} />
-      </Section>
-    </>
+      {shows.length ? (
+        <AlbumTiles albums={shows} />
+      ) : (
+        <Empty title="No shows are reaching us">
+          Podcast Index did not answer. Try again in a moment.
+        </Empty>
+      )}
+    </div>
   );
 }

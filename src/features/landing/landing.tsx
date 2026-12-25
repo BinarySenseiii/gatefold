@@ -1,284 +1,159 @@
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
-import type { AlbumSummary, Track } from '@/modules/catalog';
-import { catalog } from '@/modules/catalog/server';
-import { BlankRows } from '@/ui/blank';
 import { buttonVariants } from '@/components/ui/button';
-import { Cover } from '@/ui/cover';
-import { Letters } from '@/ui/folded';
+import { cn } from '@/lib/utils';
+import type { Track } from '@/modules/catalog';
+import { catalog } from '@/modules/catalog/server';
 import { Logo } from '@/ui/logo';
-import { TwoFold } from '@/ui/two-fold';
-import { MoodLine } from '../home/front';
-import { Spines } from '../music/spines';
-import { Tapes } from '../music/tapes';
-import { TrackList } from '../music/track-list';
-import { LinerNotes } from '../player/liner-notes';
-import { ThemeMenu } from '../theme/theme';
-import { AccountLink, JoinLink } from './account-link';
-import { Crate, type CrateSleeve } from './crate';
+import { AccountLink } from './account-link';
+import { Hero } from './hero';
+import { SameSecond } from './same-second';
+import { Shots } from './shots';
+import { TurnOver } from './turn-over';
+import { Wishes } from './wishes';
 
-const HOUSE = Array.from(
-  { length: 12 },
-  (_, i) => `/sleeves/${String(i + 1).padStart(2, '0')}.webp`,
+const SHOWN = 5;
+const REPOSITORY = process.env.NEXT_PUBLIC_REPO_URL ?? 'https://github.com/BinarySenseiii/gatefold';
+const start = cn(
+  buttonVariants(),
+  'h-13.5 bg-[#f2efe9] px-7 text-[1rem] font-semibold text-[#0e0d12] hover:bg-white',
 );
 
-function fillCrate(albums: AlbumSummary[]): CrateSleeve[] {
-  const usable = albums.filter((album) => album.artwork?.readable).slice(0, 14);
-  if (usable.length < 4) {
-    return HOUSE.map((src) => ({ id: src, src, fallback: src, album: null }));
-  }
-  return usable.map((album, i) => {
-    const fallback = HOUSE[i % HOUSE.length]!;
-    return { id: album.ref, src: album.artwork?.medium ?? fallback, fallback, album };
-  });
-}
-
-const HERO = ['Flip until', 'something', 'stops you'];
+const forTheFront = ({ artwork }: Track) => Boolean(artwork?.readable);
 
 export function Landing() {
   return (
-    <div className="isolate overflow-x-clip pb-(--strip)">
-      <main id="main" className="@container">
-        <div className="relative flex min-h-svh flex-col-reverse md:grid md:grid-cols-[1.12fr_1fr]">
-          <div className="page-shade flex min-w-0 flex-col justify-between gap-10 gutter pt-5 pb-14 md:relative md:pt-7 md:pb-34">
-            <header className="flex items-center justify-between max-md:absolute max-md:inset-x-0 max-md:top-0 max-md:z-2 max-md:gutter max-md:py-4 max-md:text-chalk max-md:**:text-chalk">
-              <Logo />
-              <nav
-                aria-label="Front page"
-                className="flex items-center gap-5 font-semibold sm:gap-7"
-              >
-                <Link
-                  href="/explore"
-                  className="hidden underline-offset-4 hover:underline sm:block"
-                >
-                  Explore
-                </Link>
-                <AccountLink />
-                <ThemeMenu className="-mr-2.5" />
-              </nav>
-            </header>
-            <div>
-              <h1 aria-label={HERO.join(' ')} className="@container">
-                {HERO.map((line) => (
-                  <span
-                    key={line}
-                    aria-hidden
-                    className="block font-display leading-[0.98] font-[820] whitespace-nowrap"
-                    style={{ fontSize: `${(97 / (line.length * 0.664)).toFixed(2)}cqw` }}
-                  >
-                    <Letters text={line} from={148} to={54} />
-                  </span>
-                ))}
-              </h1>
-              <p className="mt-7 max-w-md text-lg">
-                Gatefold plays independent artists, openly licensed records and live concert tapes.
-                It is free, and you do not need an account to listen.
-              </p>
-              <div className="mt-8 flex w-fit flex-wrap items-center gap-6">
-                <Link href="/home" className={buttonVariants({ size: 'lg' })}>
-                  Start listening
-                </Link>
-                <Link
-                  href="/explore"
-                  className={buttonVariants({ variant: 'outline', size: 'lg' })}
-                >
-                  Explore music
-                </Link>
-              </div>
-            </div>
-          </div>
-          <Suspense fallback={<div className="h-[54svh] bg-deep md:h-svh" />}>
-            <FilledCrate />
-          </Suspense>
-        </div>
-
-        <Suspense
-          fallback={
-            <div className="mt-28 gutter">
-              <BlankRows />
-            </div>
-          }
-        >
-          <Below />
+    <div
+      data-front
+      className="dark overflow-clip bg-[#0e0d12] text-[1.0625rem] leading-[1.55] text-[#f2efe9] [--side:clamp(2.5rem,6vw,6rem)]"
+    >
+      <main id="main">
+        <Suspense fallback={<div className="h-svh" />}>
+          <Opening />
         </Suspense>
+
+        <section className="relative px-6 pt-22 md:px-(--side) md:pt-35">
+          <div className="mx-auto max-w-310 gap-15 space-y-4.5 md:flex md:items-end md:justify-between md:space-y-0">
+            <h2 className="text-[1.9375rem] poster md:text-[2.75rem]">
+              Covers on one side,
+              <br />
+              the song on the other
+            </h2>
+            <p className="text-balance text-[#c4c0cb] md:max-w-85">
+              Pick a cover and it plays. Turn it over for the songs and the credits. There is
+              nothing else to learn.
+            </p>
+          </div>
+          <Shots />
+        </section>
+
+        <Wishes />
+
+        <section className="mx-auto grid max-w-[calc(72.5rem+2*var(--side))] gap-24 px-6 pt-30 pb-10 md:grid-cols-[minmax(0,28.75rem)_minmax(0,33.75rem)] md:justify-between md:gap-[8%] md:px-(--side) md:pt-52.5 md:pb-15">
+          <Point
+            title="Turn it over"
+            text="Songs and credits are on the back, like the real thing. You always know who made it and how you may use it."
+          >
+            <Suspense fallback={<div className="aspect-square" />}>
+              <OneToTurn />
+            </Suspense>
+          </Point>
+          <Point
+            title="Hear the same second"
+            text="Open a room and send the link. When one of you pauses, it pauses for everyone. Friends need no account."
+            className="md:mt-47.5"
+          >
+            <SameSecond />
+          </Point>
+        </section>
+
+        <section className="relative h-160 text-center md:h-205">
+          <img
+            src="/front/last.webp"
+            alt=""
+            loading="lazy"
+            className="absolute inset-0 size-full mask-[linear-gradient(transparent,#000_34%)] object-cover object-[50%_30%]"
+          />
+          <div className="absolute inset-x-6 bottom-16 md:bottom-23">
+            <h2 className="text-[1.9375rem] poster md:text-[2.75rem]">Go on, open one</h2>
+            <Link href="/home" className={cn(start, 'mt-6')}>
+              Start listening
+            </Link>
+          </div>
+        </section>
       </main>
-      <Footer />
+      <footer className="flex flex-col justify-between gap-x-8 gap-y-2 px-6 pt-5 pb-30 text-sm text-[#a5a1ae] md:flex-row md:px-(--side)">
+        <p>
+          Music from Audius and the Internet Archive. Podcasts from the Podcast Index.{' '}
+          <Link href="/credits" className="text-[#f2efe9] underline underline-offset-4">
+            Sources and licences
+          </Link>
+        </p>
+        <p>Works offline too, for records, live tapes and episodes you save.</p>
+      </footer>
     </div>
   );
 }
 
-async function FilledCrate() {
-  const { albums } = await catalog.front();
-  return <Crate sleeves={fillCrate(albums)} />;
-}
-
-async function Below() {
-  const { charts, tapes, releases } = await catalog.front();
-  const lead = charts.find((track) => track.artwork && track.key && track.bpm) ?? charts[0];
+async function Opening() {
+  const { charts } = await catalog.front();
   return (
-    <>
-      {charts.length > 0 && (
-        <Chapter
-          title="What is moving this week"
-          text="The trending list from Audius, in order. Artists put their music there themselves, without a label in between."
-        >
-          <TrackList
-            tracks={charts.slice(0, 8)}
-            source={{ label: 'Trending this week', key: 'chart' }}
-            numbered
-            columns
-          />
-        </Chapter>
-      )}
-      {lead && <Notes track={lead} />}
-      {tapes.length > 0 && (
-        <Chapter
-          title="Someone in the crowd pressed record"
-          text="The Internet Archive keeps hundreds of thousands of concerts, taped by fans and shared with the band’s permission. Pick a night."
-        >
-          <Tapes tapes={tapes.slice(0, 5)} />
-        </Chapter>
-      )}
-      <div className="mt-16 md:mt-28">
-        <MoodLine />
-      </div>
-      {releases.length > 0 && (
-        <Chapter
-          title="Records you are allowed to share"
-          text="Small labels released these under Creative Commons licences. Pull one off the shelf."
-        >
-          <Spines albums={releases} />
-        </Chapter>
-      )}
-      <Equipment />
-      <section className="mt-28 gutter md:mt-44">
-        <h2 className="max-w-[8em] spine text-4xl">The crate is open</h2>
-        <div className="mt-10 flex flex-wrap items-center gap-6">
-          <Link href="/home" className={buttonVariants({ size: 'lg' })}>
+    <Hero tracks={charts.filter(forTheFront).slice(0, SHOWN)}>
+      <header className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between px-6 py-2.5 *:pointer-events-auto md:px-(--side) md:py-5.5">
+        <Logo />
+        <nav aria-label="Front page" className="flex gap-7 text-base font-medium">
+          <a
+            href={REPOSITORY}
+            className="flex h-11 items-center opacity-80 transition-opacity hover:opacity-100 max-md:hidden"
+          >
+            Source code
+          </a>
+          <AccountLink />
+        </nav>
+      </header>
+      <div className="pointer-events-none absolute inset-x-6 bottom-(--low) md:right-auto md:bottom-[max(13%,7.5rem)] md:left-(--side)">
+        <h1 className="text-[2.5625rem] poster leading-[1.03] md:text-[clamp(2.875rem,4.45vw,4rem)]">
+          Every record
+          <br />
+          has its own light
+        </h1>
+        <p className="mt-5.5 max-w-100 text-balance text-[#c4c0cb]">
+          Independent songs, live concert tapes and podcasts. Open a sleeve and the room turns its
+          colour.
+        </p>
+        <div className="mt-8 flex items-center gap-5 *:pointer-events-auto">
+          <Link href="/home" className={start}>
             Start listening
           </Link>
-          <JoinLink />
+          <span className="text-base text-[#a5a1ae]">Free, no account</span>
         </div>
-      </section>
-    </>
+      </div>
+    </Hero>
   );
 }
 
-function Chapter({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+async function OneToTurn() {
+  const { charts } = await catalog.front();
+  const full = charts.filter(forTheFront).slice(SHOWN);
+  return <TurnOver track={full.find(({ genre, bpm }) => genre && bpm) ?? full[0] ?? null} />;
+}
+
+function Point({
+  title,
+  text,
+  className,
+  children,
+}: {
+  title: string;
+  text: string;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <section className="mt-28 gutter md:mt-44">
-      <div className="mb-10 grid gap-x-16 gap-y-4 md:mb-14 @4xl:grid-cols-[1.3fr_1fr] @4xl:items-end">
-        <h2 className="max-w-[11em] spine text-3xl">{title}</h2>
-        <p className="max-w-lg text-lg">{text}</p>
-      </div>
+    <div className={className}>
       {children}
-    </section>
-  );
-}
-
-function Notes({ track }: { track: Track }) {
-  return (
-    <section className="mt-28 gutter md:mt-44">
-      <div className="grid items-center gap-12 @4xl:grid-cols-[1fr_1.55fr] @4xl:gap-16">
-        <div>
-          <h2 className="spine text-3xl">The credits come with it</h2>
-          <p className="mt-6 max-w-md text-lg">
-            Every track opens like a sleeve. Inside are the people who made it, the licence it
-            carries and a way back to where they posted it.
-          </p>
-        </div>
-        <div className="grid gap-10 @2xl:grid-cols-2 @2xl:items-center">
-          <TwoFold>
-            <Cover
-              artwork={track.artwork}
-              title={track.title}
-              alt={`Sleeve of ${track.title}`}
-              sizes="(min-width: 68rem) 26rem, 90vw"
-            />
-          </TwoFold>
-          <div>
-            <h3 className="line-clamp-3 pb-[0.08em] spine text-2xl">{track.title}</h3>
-            <div className="mt-6">
-              <LinerNotes track={track} />
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-const PARTS: [string, string][] = [
-  [
-    'One engine',
-    'Move between pages and the music never drops. Close the tab, come back, and it picks up at the same second.',
-  ],
-  [
-    'Seven bands and a crossfade',
-    'A real equalizer, bass boost, levelling for rough tapes, and up to twelve seconds of overlap.',
-  ],
-  [
-    'Hands on the keyboard',
-    'Every control has a key. Ctrl or ⌘ and K finds a song, a page or a command.',
-  ],
-  [
-    'Your library is yours',
-    'Make an account to keep likes, playlists and history, and export them whenever you like.',
-  ],
-];
-
-function Equipment() {
-  return (
-    <section className="mt-28 gutter md:mt-44">
-      <h2 className="max-w-[10em] spine text-3xl">A player for people who own headphones</h2>
-      <dl className="mt-12 grid gap-x-16 md:grid-cols-2">
-        {PARTS.map(([name, text]) => (
-          <div key={name} className="py-6">
-            <dt className="spine text-2xl">{name}</dt>
-            <dd className="mt-2 max-w-md text-lg">{text}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
-
-export function Footer() {
-  const repository = process.env.NEXT_PUBLIC_REPO_URL;
-  const link = 'font-medium underline-offset-4 hover:underline';
-  return (
-    <footer className="mt-32 gutter py-12">
-      <div className="flex flex-wrap justify-between gap-x-16 gap-y-10">
-        <div className="max-w-sm">
-          <Logo />
-          <p className="mt-4 text-dust">
-            An open-source project. The music belongs to the people who made it and streams from
-            Audius and the Internet Archive. Gatefold is not affiliated with either.
-          </p>
-        </div>
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-14 gap-y-2.5">
-          <Link href="/home" className={link}>
-            Listen
-          </Link>
-          <Link href="/credits" className={link}>
-            Sources and licences
-          </Link>
-          <Link href="/explore" className={link}>
-            Explore
-          </Link>
-          <Link href="/settings" className={link}>
-            Settings
-          </Link>
-          <Link href="/library" className={link}>
-            Library
-          </Link>
-          {repository && (
-            <a href={repository} className={link}>
-              Source code
-            </a>
-          )}
-        </nav>
-      </div>
-    </footer>
+      <h2 className="mt-7 text-[1.5625rem] poster md:mt-9 md:text-[1.875rem]">{title}</h2>
+      <p className="mt-3 max-w-100 text-[#c4c0cb]">{text}</p>
+    </div>
   );
 }

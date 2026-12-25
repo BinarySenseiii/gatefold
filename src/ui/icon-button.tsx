@@ -31,7 +31,7 @@ export function IconButton({
       variant="ghost"
       size={sizes[size]}
       aria-label={label}
-      className={cn('relative duration-150 active:scale-90', on && 'text-label', className)}
+      className={cn('relative active:scale-90', on && 'text-label', className)}
       {...props}
     >
       {children}

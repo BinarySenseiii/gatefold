@@ -40,7 +40,7 @@ export function tempoDistance(from: number | null, to: number | null): number {
   return ratio === null ? UNKNOWN : Math.min(1, Math.abs(Math.log2(ratio)) / 0.25);
 }
 
-export const distance = (a: Musical, b: Musical) =>
+const distance = (a: Musical, b: Musical) =>
   tempoDistance(a.bpm, b.bpm) * 0.65 + keyDistance(a.key, b.key) * 0.35;
 
 export function mixOrder<T>(from: Track, rest: T[], trackOf: (item: T) => Track): T[] {

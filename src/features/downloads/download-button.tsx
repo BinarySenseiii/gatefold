@@ -59,7 +59,7 @@ export function DownloadAll({
     return (
       <span
         title={`${capital(sourceOf(tracks[0]!.ref).spoken)} does not let other apps keep its music.`}
-        className={cn('px-1.5 font-medium text-dust', size === 'lg' && 'text-lg')}
+        className={cn('px-2 text-dust', size === 'lg' && 'px-3')}
       >
         Streaming only
       </span>
@@ -84,7 +84,7 @@ export function DownloadAll({
         onClick={() => getDownloads().cancel(onTheWay.map(({ ref }) => ref))}
       >
         <Ring share={(allowed.length - missing.length) / allowed.length} />
-        <span className="figures">
+        <span>
           Stop, {allowed.length - missing.length} of {allowed.length} saved
         </span>
       </Button>
@@ -182,7 +182,7 @@ export function DownloadMark({ track }: { track: Track }) {
 
 const ROUND = 2 * Math.PI * 7;
 
-export function Ring({ share, className }: { share: number; className?: string }) {
+function Ring({ share, className }: { share: number; className?: string }) {
   return (
     <svg
       aria-hidden

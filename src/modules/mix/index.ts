@@ -18,7 +18,7 @@ type Kept = {
 const DAY = 86_400_000;
 const SEEDS = 5;
 const LENGTH = 30;
-export const MIX_NEEDS = 3;
+const MIX_NEEDS = 3;
 const FEW = 12;
 
 const keyFor = (listenerId: string) => `gatefold.mix.${listenerId}`;

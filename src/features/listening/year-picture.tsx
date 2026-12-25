@@ -23,14 +23,10 @@ export function YearPicture({ picture, says }: { picture: Picture; says: string 
     let left = false;
     const pen = canvas.current?.getContext('2d');
     if (!pen) return;
-    const kept = getComputedStyle(document.documentElement);
-    const fonts = {
-      display: `${kept.getPropertyValue('--font-anybody')}, 'Arial Black', sans-serif`,
-      sans: `${kept.getPropertyValue('--font-instrument')}, system-ui, sans-serif`,
-    };
+    const family = getComputedStyle(document.body).fontFamily;
     const draw = () => {
       if (left) return;
-      drawYear(pen, picture, fonts);
+      drawYear(pen, picture, family);
       setShares(canShareFiles());
     };
     void document.fonts.ready.then(draw, draw);
@@ -66,20 +62,18 @@ export function YearPicture({ picture, says }: { picture: Picture; says: string 
     );
 
   return (
-    <div className="flex flex-wrap items-end gap-x-12 gap-y-8">
+    <div className="flex flex-wrap items-center gap-x-10 gap-y-8">
       <canvas
         ref={canvas}
         width={PICTURE.width}
         height={PICTURE.height}
         role="img"
         aria-label={says}
-        className="block w-full max-w-sm shadow-pop"
+        className="block w-full max-w-sm rounded-xl shadow-pop"
       />
       <div className="max-w-xs">
-        <p className="text-lg">
-          The picture is made here in your browser. Nobody sees it until you send it to them.
-        </p>
-        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <p>The picture is made here in your browser. Nobody sees it until you send it to them.</p>
+        <div className="mt-6 flex flex-wrap items-center gap-2">
           <Button onClick={save}>
             <Download className="size-4" />
             Save picture

@@ -16,10 +16,9 @@ import { SAYINGS, type RoomItem, type RoomPerson } from '@/modules/room/state';
 import { Cover } from '@/ui/cover';
 import { Empty } from '@/ui/empty';
 import { Field } from '@/ui/field';
-import { Folded } from '@/ui/folded';
 import { count } from '@/ui/format';
+import { glowOf } from '@/ui/glow';
 import { IconButton } from '@/ui/icon-button';
-import { Wings } from '@/ui/wings/wings';
 import { useListener } from '../library/library-provider';
 import { ArtistLink } from '../music/artists';
 import { Levels } from '../music/levels';
@@ -80,16 +79,16 @@ function AtTheDoor({ id, live, joining }: { id: string; live: Live; joining: boo
   }
 
   return (
-    <div className="gutter pt-4 md:pt-6">
-      <Folded text="Come in" />
+    <div className="gutter pt-3">
+      <h1 className="text-3xl heading">Come in</h1>
       <form
-        className="mt-10 max-w-md space-y-7"
+        className="mt-3 max-w-md space-y-6"
         onSubmit={(event) => {
           event.preventDefault();
           enter();
         }}
       >
-        <p className="text-lg">
+        <p className="text-dust">
           Someone is playing music here. Join in and you will hear the same song at the same second.
           It replaces what you are playing now.
         </p>
@@ -123,16 +122,16 @@ function Inside({ room }: { room: Room }) {
   const title = mine ? 'Your room' : host ? `${shortName(host.name)}’s room` : 'The room';
 
   return (
-    <div className="gutter pt-4 md:pt-6">
-      <Folded text={title} />
-      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+    <div className="gutter pt-3">
+      <h1 className="text-3xl heading">{title}</h1>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
         <Button size="lg" onClick={() => void copyLink(`/room/${room.id}`)}>
           Copy the link
         </Button>
         <Button variant="outline" size="lg" onClick={leaveRoom}>
           Leave
         </Button>
-        <p role="status" className="text-dust">
+        <p role="status" className="ml-2 text-dust">
           {status === 'joining'
             ? 'Finding out what is playing'
             : status === 'lost'
@@ -143,20 +142,20 @@ function Inside({ room }: { room: Room }) {
         </p>
       </div>
 
-      <section aria-label="Who is here" className="mt-10">
-        <ul className="flex flex-wrap gap-x-4 gap-y-6">
+      <section aria-label="Who is here" className="mt-6 rounded-xl bg-panel p-6">
+        <ul className="flex flex-wrap gap-4">
           {people.map((one) => (
             <Person key={one.key} person={one} me={one.key === room.me.key} />
           ))}
         </ul>
-        <div className="mt-6 flex min-h-11 flex-wrap items-center gap-x-1 gap-y-1">
+        <div className="mt-5 flex min-h-11 flex-wrap items-center gap-2">
           {SAYINGS.map((say) => (
-            <Button key={say} variant="ghost" onClick={() => room.say(say)}>
+            <Button key={say} variant="outline" onClick={() => room.say(say)}>
               {say}
             </Button>
           ))}
         </div>
-        <div aria-live="polite" className="h-9">
+        <div aria-live="polite" className="mt-2 h-8">
           <AnimatePresence mode="popLayout">
             {said && (
               <motion.p
@@ -164,7 +163,7 @@ function Inside({ room }: { room: Room }) {
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                className="spine text-2xl text-label"
+                className="text-lg font-medium text-label"
               >
                 {said.name}: {said.say}
               </motion.p>
@@ -184,9 +183,9 @@ function Inside({ room }: { room: Room }) {
         state && <Playing room={room} items={state.items} cursor={state.cursor} />
       )}
       {state && mine && (
-        <label className="mt-10 flex max-w-xl items-center justify-between gap-6 border-t border-crease py-5">
+        <label className="mt-6 flex max-w-xl items-center justify-between gap-6 py-3">
           <span>
-            <span className="block text-lg font-semibold">Everyone can choose the music</span>
+            <span className="block text-lg font-medium">Everyone can choose the music</span>
             <span className="block text-dust">
               Turn this off to be the only one at the controls.
             </span>
@@ -204,9 +203,15 @@ function Inside({ room }: { room: Room }) {
 
 function Person({ person, me }: { person: RoomPerson; me: boolean }) {
   return (
-    <li className="w-28 text-center">
-      <Wings seed={person.id} className="h-24 w-full" />
-      <span className="mt-1 block truncate font-semibold">{me ? 'You' : person.name}</span>
+    <li className="w-20 animate-swap text-center">
+      <span
+        aria-hidden
+        style={{ background: glowOf(person.id).bright }}
+        className="mx-auto grid size-16 place-items-center rounded-full text-xl font-medium text-night"
+      >
+        {[...person.name][0]?.toUpperCase()}
+      </span>
+      <span className="mt-2 block truncate">{me ? 'You' : person.name}</span>
     </li>
   );
 }
@@ -229,35 +234,33 @@ function Playing({ room, items, cursor }: { room: Room; items: RoomItem[]; curso
     );
   const shown = items.slice(Math.max(0, cursor));
   return (
-    <section className="mt-12">
-      <h2 className="mb-3 spine text-3xl">On now, and next</h2>
+    <section className="mt-9">
+      <h2 className="mb-2 text-xl heading">On now, and next</h2>
       <ol className="max-w-3xl">
         {shown.map((item, at) => {
           const track = found.get(item.ref);
           const now = at === 0 && cursor >= 0;
           return (
-            <li key={item.id} className="group relative flex min-h-19 items-center gap-4 py-2">
+            <li
+              key={item.id}
+              className="group relative -mx-2 flex h-17 items-center gap-3.5 rounded-lg px-2 transition-colors hover:bg-panel"
+            >
               <Button
                 variant="plain"
                 size="none"
                 disabled={!track || now}
                 aria-label={`Play ${track?.title ?? 'this'} for everyone now`}
                 onClick={() => room.act({ type: 'go', id: item.id })}
-                className="absolute inset-0 -outline-offset-2 disabled:opacity-100"
+                className="absolute inset-0 rounded-lg -outline-offset-2 disabled:opacity-100"
               />
               <Cover
                 artwork={track?.artwork ?? null}
                 title={track?.title ?? ''}
-                sizes="64px"
-                className="pointer-events-none w-15! shrink-0"
+                sizes="52px"
+                className="pointer-events-none w-13! shrink-0 rounded-md"
               />
               <div className="pointer-events-none min-w-0 flex-1">
-                <p
-                  className={cn(
-                    'truncate pb-[0.08em] spine text-xl leading-tight',
-                    now && 'text-label',
-                  )}
-                >
+                <p className={cn('truncate font-medium', now && 'text-label')}>
                   {track?.title ?? 'No longer available'}
                 </p>
                 <p className="truncate text-sm text-dust">
@@ -271,7 +274,7 @@ function Playing({ room, items, cursor }: { room: Room; items: RoomItem[]; curso
                 </p>
               </div>
               {now ? (
-                <Levels paused={false} className="mr-3" />
+                <Levels paused={false} className="mr-3 text-label" />
               ) : (
                 <IconButton
                   label={`Take ${track?.title ?? 'this'} out`}
@@ -285,7 +288,7 @@ function Playing({ room, items, cursor }: { room: Room; items: RoomItem[]; curso
           );
         })}
       </ol>
-      <p className="mt-5 text-dust">Play anything on Gatefold and it plays for everyone.</p>
+      <p className="mt-4 text-dust">Play anything on Gatefold and it plays for everyone.</p>
     </section>
   );
 }

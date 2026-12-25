@@ -2,16 +2,19 @@ import Link from 'next/link';
 import { MOODS, sourceNames, sourcesThat } from '@/modules/catalog';
 import { capital } from '@/ui/format';
 import { catalog, podcasts } from '@/modules/catalog/server';
-import { Blank, BlankRows } from '@/ui/blank';
+import { Blank, BlankRows, BlankTiles } from '@/ui/blank';
 import { buttonVariants } from '@/components/ui/button';
 import { Empty } from '@/ui/empty';
 import { Section } from '@/ui/section';
+import { WordLinks } from '@/ui/words';
 import { PlayAll, ShuffleAll } from '../music/play-buttons';
 import { ProviderNote } from '../music/provider-note';
-import { Spines } from '../music/spines';
 import { Tapes } from '../music/tapes';
+import { AlbumTiles } from '../music/tile';
 import { Chart } from './chart';
 import { TasteSections } from './hello';
+
+const WORDS = MOODS.map(({ slug, name }) => ({ href: `/explore/${slug}`, label: name }));
 
 export async function Front() {
   const [front, shows] = await Promise.all([
@@ -44,7 +47,7 @@ export async function Front() {
           title="Fresh sleeves"
           note={`Albums people on ${sourcesThat((source) => source.albums === 'playing')} have been playing this month.`}
         >
-          <Spines albums={albums} />
+          <AlbumTiles albums={albums.slice(0, 12)} />
         </Section>
       )}
       {charts.length > 0 && (
@@ -71,7 +74,7 @@ export async function Front() {
             </Link>
           }
         >
-          <Spines albums={shows} />
+          <AlbumTiles albums={shows} row />
         </Section>
       )}
       <MoodLine />
@@ -80,7 +83,7 @@ export async function Front() {
           title="The open shelf"
           note={`Label releases under Creative Commons licences, kept by ${sourcesThat((source) => source.albums === 'open')}.`}
         >
-          <Spines albums={releases} />
+          <AlbumTiles albums={releases} row />
         </Section>
       )}
       {tapes.length > 0 && (
@@ -95,7 +98,7 @@ export async function Front() {
   );
 }
 
-export function MoodLine() {
+function MoodLine() {
   return (
     <Section
       title="What is it for?"
@@ -105,35 +108,18 @@ export function MoodLine() {
         </Link>
       }
     >
-      <ul className="-mx-3 flex flex-wrap items-baseline">
-        {MOODS.map((mood) => (
-          <li key={mood.slug}>
-            <Link
-              href={`/explore/${mood.slug}`}
-              className="wide block px-3 pb-[0.08em] spine text-[clamp(2.4rem,7cqw,4.6rem)] leading-[1.02] hover:text-label"
-            >
-              {mood.name}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <WordLinks label="Moods" words={WORDS} />
     </Section>
   );
 }
 
 export function FrontPending() {
   return (
-    <>
-      <div className="mt-20 gutter md:mt-24">
-        <Blank className="mb-7 h-9 w-56" />
-        <div className="bleed">
-          <Blank className="h-(--shelf)" />
-        </div>
-      </div>
-      <div className="mt-20 gutter">
-        <Blank className="mb-7 h-9 w-72" />
-        <BlankRows />
-      </div>
-    </>
+    <div className="mt-12 gutter">
+      <Blank className="mb-5 h-7 w-44" />
+      <BlankTiles />
+      <Blank className="mt-12 mb-5 h-7 w-56" />
+      <BlankRows />
+    </div>
   );
 }

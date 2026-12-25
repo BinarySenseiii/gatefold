@@ -10,7 +10,7 @@ const CARD = {
       url: '/share.jpg',
       width: 1200,
       height: 630,
-      alt: 'Gatefold playing a song, with its wings open across the fold',
+      alt: 'Gatefold’s front page: a record sleeve opens and its own colour lights the room',
     },
   ],
 } satisfies OpenGraph;

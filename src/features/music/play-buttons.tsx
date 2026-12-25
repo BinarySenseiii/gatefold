@@ -111,12 +111,12 @@ export function PlayAlbum({
       onClick={() => void press()}
       aria-label={`${playing ? 'Pause' : 'Play'} ${title}`}
       className={cn(
-        'gem size-14 shrink-0! justify-center! text-room [--gem:var(--ink)] active:scale-95',
+        'size-10 shrink-0! press justify-center! rounded-full bg-glow text-night transition duration-300',
         className,
       )}
     >
       <Swap shown={loading ? 'loading' : playing ? 'pause' : 'play'}>
-        <Icon className={cn('size-5.5', loading ? 'animate-spin' : 'fill-current')} />
+        <Icon className={cn('size-4.5', loading ? 'animate-spin' : 'fill-current')} />
       </Swap>
     </Button>
   );

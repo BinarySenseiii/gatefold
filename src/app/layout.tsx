@@ -8,27 +8,16 @@ import { SmartPlaylistDialog } from '@/features/playlist/smart-dialog';
 import { FIRST_PAINT } from '@/features/theme/first-paint';
 import { CommandPalette } from '@/features/shell/command';
 import { Frame } from '@/features/shell/frame';
-import { Corners } from '@/features/shell/nav';
-import { World } from '@/features/shell/world';
 import { shareCard } from '@/lib/share-card';
 import { supabaseEnv } from '@/modules/auth/env';
 import { getAccount } from '@/modules/auth/server';
-import { PageTurn } from '@/ui/turn';
 import './globals.css';
 
-const anybody = localFont({
-  src: '../../node_modules/@fontsource-variable/anybody/files/anybody-latin-standard-normal.woff2',
-  weight: '100 900',
-  declarations: [{ prop: 'font-stretch', value: '50% 150%' }],
-  variable: '--font-anybody',
-  display: 'swap',
-});
-
-const instrument = localFont({
-  src: '../../node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-standard-normal.woff2',
-  weight: '400 700',
-  declarations: [{ prop: 'font-stretch', value: '75% 100%' }],
-  variable: '--font-instrument',
+const mona = localFont({
+  src: '../../node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-wdth-normal.woff2',
+  weight: '200 900',
+  declarations: [{ prop: 'font-stretch', value: '75% 125%' }],
+  variable: '--font-mona',
   display: 'swap',
 });
 
@@ -47,27 +36,22 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#CFE3EE',
-  colorScheme: 'light dark',
+  themeColor: '#16171d',
+  colorScheme: 'dark light',
   viewportFit: 'cover',
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const account = await getAccount();
   return (
-    <html
-      lang="en"
-      className={`${anybody.variable} ${instrument.variable}`}
-      suppressHydrationWarning
-      style={{ viewTransitionName: 'root' }}
-    >
+    <html lang="en" className={mona.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: FIRST_PAINT }} />
       </head>
       <body>
         <a
           href="#main"
-          className="sr-only z-90 bg-ink px-4 py-3 font-medium text-room focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+          className="sr-only z-90 rounded-full bg-ink px-5 py-3 font-medium text-room focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
         >
           Skip to the music
         </a>
@@ -76,9 +60,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           accountReady={Boolean(process.env.DATABASE_URL)}
           around={
             <>
-              <World />
-              <PageTurn />
-              <Corners />
               <Dock />
               <CommandPalette />
               <NewPlaylistDialog />

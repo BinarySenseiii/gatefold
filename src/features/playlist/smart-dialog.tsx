@@ -65,11 +65,12 @@ function SmartForm({ playlist, onDone }: { playlist: Playlist | undefined; onDon
       }}
     >
       {!playlist && (
-        <div className="-mx-2 mb-5 flex flex-wrap gap-y-1">
+        <div className="mb-5 flex flex-wrap gap-2">
           {PRESETS.map((preset) => (
             <Button
               key={preset.name}
-              variant="ghost"
+              variant="outline"
+              size="sm"
               onClick={() => {
                 setRules(preset.rules);
                 if (!title.trim() || named) setTitle(preset.name);
@@ -81,7 +82,7 @@ function SmartForm({ playlist, onDone }: { playlist: Playlist | undefined; onDon
           ))}
         </div>
       )}
-      <p className="text-xl leading-[1.9]">
+      <p className="text-lg leading-[1.9]">
         Songs{' '}
         <Choice
           label="Which songs"
@@ -133,7 +134,7 @@ function SmartForm({ playlist, onDone }: { playlist: Playlist | undefined; onDon
         />
         .
       </p>
-      <p role="status" className="mt-4 min-h-6 text-sm text-dust figures">
+      <p role="status" className="mt-4 min-h-6 text-sm text-dust">
         {allOutOfReach(found)
           ? 'The catalogue did not answer, so matches cannot be counted just now.'
           : found.coming

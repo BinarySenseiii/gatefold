@@ -9,7 +9,6 @@ import { Blank } from '@/ui/blank';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Cover } from '@/ui/cover';
-import { Folded } from '@/ui/folded';
 import { useLibrary, useEdits } from '../library/library-provider';
 import { FollowButton } from '../music/artists';
 
@@ -36,7 +35,7 @@ function Steps({ genres: startGenres, moods: startMoods }: { genres: string[]; m
   };
 
   return (
-    <div className="flex w-full flex-1 flex-col justify-between gap-12 gutter pt-6 pb-32">
+    <div className="flex w-full flex-1 flex-col justify-between gap-10 gutter pt-6 pb-20">
       {step === 'genres' && (
         <Words
           title="What do you listen to?"
@@ -57,11 +56,11 @@ function Steps({ genres: startGenres, moods: startMoods }: { genres: string[]; m
       )}
       {step === 'artists' && <Artists slugs={[...genres, ...moods].slice(0, 3)} />}
 
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
         <Button variant="ghost" onClick={leave}>
           {step === 'artists' ? 'Skip following' : 'Skip this'}
         </Button>
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-2">
           {step !== 'genres' && (
             <Button
               variant="outline"
@@ -114,25 +113,17 @@ function Words({
 }) {
   return (
     <fieldset>
-      <legend className="block w-full">
-        <Folded as="span" text={title} max={6} className="block" />
-      </legend>
-      <p className="mt-5 text-lg">{note}</p>
+      <legend className="block w-full text-4xl heading">{title}</legend>
+      <p className="mt-3 text-lg text-dust">{note}</p>
       <ToggleGroup
         type="multiple"
         value={chosen}
         onValueChange={onChange}
         aria-label={title}
-        className="-mx-4 mt-8 gap-x-0 gap-y-1"
+        className="mt-8 max-w-3xl gap-2.5"
       >
         {options.map(({ slug, name }) => (
-          <ToggleGroupItem
-            key={slug}
-            value={slug}
-            variant="word"
-            size="word"
-            className="active:scale-[0.97]"
-          >
+          <ToggleGroupItem key={slug} value={slug} variant="word" size="word">
             {name}
           </ToggleGroupItem>
         ))}
@@ -159,9 +150,9 @@ function Artists({ slugs }: { slugs: string[] }) {
 
   return (
     <section>
-      <Folded text="A few people to start with" max={6} />
-      <p className="mt-5 text-lg">They are playing in the corners you picked.</p>
-      <ul className="mt-8 grid gap-x-12 @3xl:grid-cols-2">
+      <h1 className="text-4xl heading">A few people to start with</h1>
+      <p className="mt-3 text-lg text-dust">They are playing in the corners you picked.</p>
+      <ul className="mt-7 grid grid-cols-1 gap-x-12 gap-y-1 @3xl:grid-cols-2">
         {pending && !picks.length
           ? Array.from({ length: 6 }, (_, index) => (
               <li key={index} className="py-3">
@@ -170,13 +161,14 @@ function Artists({ slugs }: { slugs: string[] }) {
             ))
           : picks.map((track) => (
               <li key={track.artist.ref} className="flex items-center gap-4 py-2">
-                <span className="block size-20 shrink-0 lozenge">
-                  <Cover artwork={track.artwork} title={track.artist.name} sizes="80px" />
-                </span>
+                <Cover
+                  artwork={track.artwork}
+                  title={track.artist.name}
+                  sizes="60px"
+                  className="w-15! shrink-0 rounded-full"
+                />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate pb-[0.08em] spine text-xl">
-                    {track.artist.name}
-                  </span>
+                  <span className="block truncate font-medium">{track.artist.name}</span>
                   <span className="block truncate text-sm text-dust">Made {track.title}</span>
                 </span>
                 {track.artist.ref && (

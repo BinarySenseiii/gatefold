@@ -5,10 +5,9 @@ import { isPodcast } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
 import { useAlbums, useTracks } from '@/modules/catalog/react';
 import { isUnderWay } from '@/modules/listening';
-import { getPlayback } from '@/modules/playback/react';
 import { Section } from '@/ui/section';
 import { useLibrary } from '../library/library-provider';
-import { Shelf } from '../music/shelf';
+import { TrackTiles } from '../music/tile';
 import { EpisodeList } from './episodes';
 import { howLong } from './words';
 
@@ -24,22 +23,18 @@ export function CarryOn() {
   const source = { label: 'Carry on listening', key: 'carry-on' };
   return (
     <Section title="Carry on listening">
-      <Shelf
-        records={here.map((episode, at) => ({
-          key: episode.ref,
-          title: episode.title,
-          by: episode.artist.name,
-          artwork: episode.artwork,
-          note: howLong(episode, reached.get(episode.ref)),
-          label: `Carry on with ${episode.title}`,
-          onPress: () => getPlayback().play(here, { at, shuffle: false, source }),
-        }))}
+      <TrackTiles
+        tracks={here}
+        source={source}
+        verb="Carry on with"
+        note={(episode) => howLong(episode, reached.get(episode.ref))}
+        row
       />
     </Section>
   );
 }
 
-export function useFollowedShows() {
+function useFollowedShows() {
   return useLibrary((state) => state.snapshot.saved)
     .filter((item) => item.kind === 'album' && isPodcast(item.ref))
     .map((item) => item.ref);

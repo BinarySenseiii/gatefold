@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { DescribePage } from '@/features/describe/describe-page';
-import { PhoneTop } from '@/features/shell/nav';
 
 export const metadata: Metadata = {
   title: 'Describe a playlist',
@@ -11,7 +10,6 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <Suspense>
-      <PhoneTop />
       <DescribePage />
     </Suspense>
   );

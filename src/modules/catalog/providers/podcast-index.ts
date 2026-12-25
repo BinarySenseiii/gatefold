@@ -54,7 +54,7 @@ export interface Podcasts extends Provider {
   transcripts(episodeId: string): Promise<{ url: string; type: string }[]>;
 }
 
-export const EPISODES_READ = 150;
+const EPISODES_READ = 150;
 const FRESH = 300;
 const AT_ONCE = 8;
 const MONTH = 30 * 86_400;

@@ -11,7 +11,6 @@ import type { Track } from '@/modules/catalog';
 import { LONGEST_WISH, nameFor, saidBack, type Wish } from '@/modules/describe';
 import { BlankRows } from '@/ui/blank';
 import { Empty } from '@/ui/empty';
-import { Folded } from '@/ui/folded';
 import { count, runningTime } from '@/ui/format';
 import { useEdits } from '../library/library-provider';
 import { PlayAll } from '../music/play-buttons';
@@ -56,16 +55,16 @@ export function DescribePage() {
   };
 
   return (
-    <div className="gutter pt-4 md:pt-6">
-      <Folded text="Describe it" />
+    <div className="gutter pt-3">
+      <h1 className="sr-only">Describe it</h1>
       <form
-        className="mt-8 max-w-4xl"
+        className="max-w-3xl rounded-xl bg-panel p-5 md:p-7"
         onSubmit={(event) => {
           event.preventDefault();
           say(text);
         }}
       >
-        <Label htmlFor="wish" className="text-base font-semibold">
+        <Label htmlFor="wish" className="text-xl heading">
           What do you want to hear?
         </Label>
         <textarea
@@ -80,29 +79,28 @@ export function DescribePage() {
             event.preventDefault();
             say(text);
           }}
-          className="mt-2 field-sizing-content w-full resize-none border-b-2 border-edge bg-transparent pb-2 spine text-3xl leading-[1.08] placeholder:text-dust/50 focus-visible:border-label focus-visible:outline-none"
+          className="mt-3 field-sizing-content min-h-14 w-full resize-none rounded-md bg-transparent text-lg outline-offset-8 placeholder:text-dust"
         />
-        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
           <Button type="submit" size="lg" disabled={text.trim().length < 2}>
             Make it
           </Button>
-          <p className="max-w-sm text-dust">
+          <p className="max-w-md text-sm text-dust">
             Name a style, a feeling, a moment, a tempo or a length. Say what to leave out, too.
           </p>
         </div>
       </form>
 
       {!q && (
-        <section className="mt-16">
-          <h2 className="mb-3 text-lg font-semibold">Or start from one of these</h2>
-          <ul>
+        <section className="mt-8">
+          <h2 className="mb-3 text-dust">Or start from one of these</h2>
+          <ul className="flex flex-wrap gap-2">
             {IDEAS.map((idea) => (
               <li key={idea}>
                 <Button
-                  variant="plain"
-                  size="none"
+                  variant="outline"
                   onClick={() => say(idea)}
-                  className="py-1.5 spine text-2xl hover:text-label"
+                  className="h-auto min-h-11 py-2.5 text-left whitespace-normal"
                 >
                   {idea}
                 </Button>
@@ -121,7 +119,7 @@ export function DescribePage() {
         </Empty>
       )}
       {q && !data && !isError && (
-        <div className="mt-14">
+        <div className="mt-8">
           <BlankRows rows={8} />
         </div>
       )}
@@ -166,10 +164,10 @@ function Result({
     <section
       aria-label="Your playlist"
       aria-busy={busy}
-      className={cn('mt-16 transition-opacity', busy && 'opacity-55')}
+      className={cn('mt-9 transition-opacity', busy && 'opacity-55')}
     >
-      <p className="max-w-3xl text-xl leading-[1.45]">{back}</p>
-      <div className="mt-6 mb-7 flex flex-wrap items-center gap-x-6 gap-y-2">
+      <p className="max-w-3xl text-lg">{back}</p>
+      <div className="mt-4 mb-5 flex flex-wrap items-center gap-2">
         <PlayAll tracks={tracks} source={source} size="lg" />
         <Button
           variant="outline"
@@ -191,11 +189,11 @@ function Result({
         <Button variant="outline" size="lg" onClick={onAgain}>
           Another take
         </Button>
-        <span className="text-dust figures">
+        <span className="ml-2 text-dust">
           {count(tracks.length, 'song')}, {runningTime(length)}
         </span>
       </div>
-      <TrackList tracks={tracks} source={source} />
+      <TrackList tracks={tracks} source={source} columns />
     </section>
   );
 }

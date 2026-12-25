@@ -8,7 +8,7 @@ test('a search can be shared, reloaded and gone back to', async ({ page }) => {
   await pick(page, 'Sort', 'Most played');
   await expect(page).toHaveURL(/q=ridge&length=middle&sort=popular|sort=popular/);
   await page.reload();
-  await expect(page.getByRole('combobox', { name: 'Sort' })).toContainText('the most played');
+  await expect(page.getByRole('combobox', { name: 'Sort' })).toContainText('Most played');
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page).not.toHaveURL(/length/);
   await expect(page).toHaveURL(/q=ridge/);
@@ -33,19 +33,17 @@ test('the library opens the way its address says, and Back returns to it', async
   await page.goto('/library?tab=albums&order=title');
   await expect(page.getByRole('tab', { name: 'Albums' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('combobox', { name: 'Order' })).toContainText('Title');
-  await page.getByRole('radio', { name: 'Show spines' }).click();
-  await expect(page).toHaveURL(/view=spines/);
   await page.locator('main a[href="/album/audius/al5"]').first().click();
   await expect(page).toHaveURL(/album\/audius\/al5$/);
   await page.goBack();
   await expect(page).toHaveURL(/tab=albums/);
-  await expect(page.getByRole('radio', { name: 'Show spines' })).toBeChecked();
+  await expect(page.getByRole('combobox', { name: 'Order' })).toContainText('Title');
   await page.getByRole('tab', { name: 'Artists' }).click();
   await expect(page).toHaveURL(/tab=artists/);
 });
 
 test('an address that makes no sense opens the plain page', async ({ page }) => {
   await page.goto('/search?q=ridge&sort=sideways&genre=nonsense');
-  await expect(page.getByRole('combobox', { name: 'Sort' })).toContainText('the best matches');
+  await expect(page.getByRole('combobox', { name: 'Sort' })).toContainText('Best match');
   await expect(page.getByRole('button', { name: /^Play Ridge by/ })).toBeVisible();
 });

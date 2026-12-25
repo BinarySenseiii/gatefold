@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { RoomsPage } from '@/features/room/rooms-page';
-import { PhoneTop } from '@/features/shell/nav';
 import { supabaseEnv } from '@/modules/auth/env';
 
 export const metadata: Metadata = {
@@ -9,10 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return (
-    <>
-      <PhoneTop />
-      <RoomsPage live={supabaseEnv} />
-    </>
-  );
+  return <RoomsPage live={supabaseEnv} />;
 }

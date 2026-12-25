@@ -10,7 +10,6 @@ import { Kbd } from '@/components/ui/kbd';
 import { Choices } from '@/ui/choices';
 import { Confirm } from '@/ui/dialog';
 import { Field } from '@/ui/field';
-import { Folded } from '@/ui/folded';
 import { SettingRow, SwitchRow } from '@/ui/setting';
 import { SignInLink } from '../auth/sign-in-link';
 import { PickTaste } from '../home/hello';
@@ -37,16 +36,16 @@ export function SettingsPage() {
   const { listener } = useListener();
   const places = PLACES.filter(([id]) => listener || id !== 'library');
   return (
-    <div className="gutter pt-4 md:pt-6">
-      <Folded text="Settings" />
-      <div className="mt-10 grid gap-x-14 @4xl:grid-cols-[10rem_minmax(0,46rem)]">
+    <div className="gutter pt-3">
+      <h1 className="text-2xl heading">Settings</h1>
+      <div className="mt-6 grid gap-x-10 @4xl:grid-cols-[10rem_minmax(0,44rem)]">
         <nav aria-label="Settings" className="hidden @4xl:block">
-          <ul className="sticky top-28 space-y-1">
+          <ul className="sticky top-24 -ml-4">
             {places.map(([id, label]) => (
               <li key={id}>
                 <a
                   href={`#${id}`}
-                  className="block py-1.5 font-semibold underline-offset-4 hover:underline"
+                  className="flex h-10 items-center rounded-full px-4 text-dust transition-colors hover:bg-panel hover:text-ink"
                 >
                   {label}
                 </a>
@@ -54,7 +53,7 @@ export function SettingsPage() {
             ))}
           </ul>
         </nav>
-        <div className="space-y-16">
+        <div className="space-y-4">
           <Appearance />
           <Playback />
           <Equalizer />
@@ -63,6 +62,12 @@ export function SettingsPage() {
           {listener && <LibraryData />}
           <AccountSection />
           <Keys />
+          <p className="px-5 py-4 text-dust md:px-7">
+            Gatefold hosts no music.{' '}
+            <Link href="/credits" className="text-ink underline underline-offset-4">
+              Sources and licences
+            </Link>
+          </p>
         </div>
       </div>
     </div>
@@ -71,8 +76,8 @@ export function SettingsPage() {
 
 function Part({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-28">
-      <h2 className="mb-2 spine text-3xl">{title}</h2>
+    <section id={id} className="scroll-mt-24 rounded-xl bg-panel p-5 md:p-7">
+      <h2 className="mb-2 text-xl heading">{title}</h2>
       {children}
     </section>
   );
@@ -257,7 +262,7 @@ function AccountSection() {
           title="You are not signed in"
           note="Listening is open to everyone. Sign in to like songs, make playlists and keep your history."
         >
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-2">
             <SignInLink className={buttonVariants({ variant: 'outline' })}>Sign in</SignInLink>
             <Link href={toSignUp({ next: '/settings' })} className={buttonVariants()}>
               Make an account
@@ -328,7 +333,7 @@ function AccountSection() {
 function Keys() {
   return (
     <Part id="keys" title="Keyboard">
-      <dl className="mt-3 grid gap-x-12 sm:grid-cols-2">
+      <dl className="mt-3 grid gap-x-10 sm:grid-cols-2">
         {keyList().map(({ what, keys }) => (
           <div key={what} className="flex items-center justify-between gap-6 py-2">
             <dt>{what}</dt>

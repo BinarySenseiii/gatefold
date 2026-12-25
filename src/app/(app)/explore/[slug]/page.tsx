@@ -3,14 +3,12 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { PlayAll, ShuffleAll } from '@/features/music/play-buttons';
 import { ProviderNote } from '@/features/music/provider-note';
-import { Spines } from '@/features/music/spines';
+import { AlbumTiles } from '@/features/music/tile';
 import { TrackList } from '@/features/music/track-list';
-import { LightFrom } from '@/features/shell/world';
 import { findCategory, sourcesThat, type Category } from '@/modules/catalog';
 import { catalog } from '@/modules/catalog/server';
 import { BlankRows } from '@/ui/blank';
 import { Empty } from '@/ui/empty';
-import { Folded } from '@/ui/folded';
 import { Section } from '@/ui/section';
 
 type Props = PageProps<'/explore/[slug]'>;
@@ -25,14 +23,14 @@ export default async function CategoryPage({ params }: Props) {
   if (!category) notFound();
   return (
     <>
-      <header className="gutter pt-4 md:pt-6">
-        <Folded text={category.name} />
-        <p className="mt-6 max-w-lg text-xl font-medium">{category.line}</p>
+      <header className="gutter pt-3">
+        <h1 className="text-2xl heading">{category.name}</h1>
+        <p className="mt-1 text-dust">{category.line}</p>
       </header>
       <Suspense
         key={category.slug}
         fallback={
-          <div className="mt-12 gutter">
+          <div className="mt-8 gutter">
             <BlankRows rows={8} />
           </div>
         }
@@ -48,14 +46,13 @@ async function Music({ category }: { category: Category }) {
   const source = { label: category.name, key: `category:${category.slug}` };
   return (
     <>
-      <LightFrom seed={category.slug} />
       {tracks.length > 0 ? (
         <>
-          <div className="mt-6 flex items-center gap-6 gutter">
-            <PlayAll tracks={tracks} source={source} size="lg" />
-            <ShuffleAll tracks={tracks} source={source} size="lg" />
+          <div className="mt-5 flex items-center gap-2 gutter">
+            <PlayAll tracks={tracks} source={source} />
+            <ShuffleAll tracks={tracks} source={source} />
           </div>
-          <div className="mt-10 gutter">
+          <div className="mt-6 gutter">
             <TrackList tracks={tracks} source={source} plays columns />
           </div>
         </>
@@ -74,7 +71,7 @@ async function Music({ category }: { category: Category }) {
           title="On the open shelf"
           note={`Creative Commons releases kept by ${sourcesThat((source) => source.albums === 'open')}.`}
         >
-          <Spines albums={albums.slice(0, 18)} />
+          <AlbumTiles albums={albums.slice(0, 18)} />
         </Section>
       )}
     </>

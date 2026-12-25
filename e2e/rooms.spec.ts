@@ -9,7 +9,8 @@ test('two people hear the same thing at the same time', async ({ page, browser }
   await openAs(page, '/album/audius/al1');
   await page.getByRole('button', { name: /^Play Ridge/ }).click();
   await expectPlaying(page, 'Ridge');
-  await page.getByRole('link', { name: 'Together' }).click();
+  await page.getByRole('button', { name: /^You/ }).click();
+  await page.getByRole('menuitem', { name: 'Listen with friends' }).click();
   await page.getByRole('button', { name: 'Open a room' }).click();
   await expect(page.getByRole('heading', { name: 'Your room' })).toBeVisible();
   await expect(page.getByText('Nobody else is here yet.')).toBeVisible();

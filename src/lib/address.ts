@@ -34,8 +34,6 @@ export const libraryAddress = {
     'history',
   ]).withDefault('songs'),
   order: parseAsStringLiteral(['added', 'title', 'artist']).withDefault('added'),
-  view: parseAsStringLiteral(['sleeves', 'spines']).withDefault('sleeves'),
-  songs: parseAsStringLiteral(['wings', 'list']).withDefault('wings'),
   filter: parseAsString.withDefault(''),
 };
 export type LibraryAddress = inferParserType<typeof libraryAddress>;

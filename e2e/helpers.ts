@@ -35,7 +35,7 @@ export async function pick(within: Page | Locator, label: string, answer: string
   await page.getByRole('option', { name: answer, exact: true }).click();
 }
 
-export const PASSWORD = 'correct-horse';
+const PASSWORD = 'correct-horse';
 export const newEmail = (name = 'sam') => `${name}-${crypto.randomUUID()}@example.com`;
 
 export async function fillSignIn(page: Page, email = newEmail()) {
@@ -65,6 +65,10 @@ export async function saving(page: Page, act: () => Promise<unknown>) {
 }
 
 export async function openPlaylists(page: Page) {
-  await page.getByRole('button', { name: 'Playlists', exact: true }).click();
-  return page.getByRole('dialog', { name: 'Playlists' });
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Library' })
+    .click();
+  await page.getByRole('tab', { name: 'Playlists' }).click();
+  return page.getByRole('tabpanel', { name: 'Playlists' });
 }

@@ -2,22 +2,13 @@
 
 import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { ThemeProvider as NextThemes, useTheme } from 'next-themes';
-import { useEffect, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu';
 import { Choices } from '@/ui/choices';
-import { iris } from '@/ui/turn';
-import { IconButton } from '@/ui/icon-button';
 import { useMounted } from '@/ui/use-media';
-import { WORLDS, worldOf } from '@/ui/wings/worlds';
-import { useCurrentTrack } from '@/modules/playback/react';
 import { THEME_KEY } from './first-paint';
+import { iris, type Point } from './iris';
 
 export type Theme = 'light' | 'dark' | 'system';
 export const THEMES: { value: Theme; name: string; icon: LucideIcon }[] = [
@@ -31,7 +22,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     <NextThemes
       attribute="class"
       storageKey={THEME_KEY}
-      defaultTheme="light"
+      defaultTheme="dark"
       disableTransitionOnChange
     >
       {children}
@@ -40,20 +31,20 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 }
 
+const ROOM = { light: '#f1f1f6', dark: '#16171d' };
+
 function BrowserBar() {
   const { resolvedTheme } = useTheme();
-  const seed = useCurrentTrack()?.ref ?? null;
   useEffect(() => {
-    if (!resolvedTheme) return;
-    const { page, night } = WORLDS[worldOf(seed)];
     document
       .querySelectorAll('meta[name="theme-color"]')
-      .forEach((tag) => tag.setAttribute('content', resolvedTheme === 'dark' ? night : page));
-  }, [resolvedTheme, seed]);
+      .forEach((tag) =>
+        tag.setAttribute('content', resolvedTheme === 'light' ? ROOM.light : ROOM.dark),
+      );
+  }, [resolvedTheme]);
   return null;
 }
 
-type Point = { x: number; y: number };
 const middle = (): Point => ({ x: innerWidth / 2, y: innerHeight / 2 });
 const pointOf = (element: Element | null): Point => {
   const box = element?.getBoundingClientRect();
@@ -72,45 +63,28 @@ export function useThemeSwitch() {
   return { theme: mounted ? (theme as Theme) : undefined, change };
 }
 
-let button: Element | null = null;
-
-export function ThemeMenu({
-  align = 'end',
-  className,
-}: {
-  align?: 'start' | 'end';
-  className?: string;
-}) {
+export function ThemeItems() {
   const { theme, change } = useThemeSwitch();
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
-        <IconButton
-          label="Theme"
-          tip={false}
-          className={className}
-          onPointerDown={(event: MouseEvent) => (button = event.currentTarget)}
-          onFocus={(event) => (button = event.currentTarget)}
+    <DropdownMenuRadioGroup
+      aria-label="Theme"
+      value={theme}
+      onValueChange={(next) => change(next as Theme, pointOf(document.activeElement))}
+      className="flex gap-1"
+    >
+      {THEMES.map(({ value, name, icon: Icon }) => (
+        <DropdownMenuRadioItem
+          key={value}
+          value={value}
+          aria-label={name}
+          title={name}
+          onSelect={(event) => event.preventDefault()}
+          className="flex-1 justify-center px-0 data-[state=checked]:bg-ink/10 [&_[data-slot=mark]]:hidden"
         >
-          <Sun className="size-4.5 scale-100 rotate-0 transition-transform duration-500 ease-out-soft dark:scale-0 dark:-rotate-90" />
-          <Moon className="absolute size-4.5 scale-0 rotate-90 transition-transform duration-500 ease-out-soft dark:scale-100 dark:rotate-0" />
-        </IconButton>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align={align} sideOffset={6}>
-        <DropdownMenuRadioGroup
-          aria-label="Theme"
-          value={theme}
-          onValueChange={(next) => change(next as Theme, pointOf(button))}
-        >
-          {THEMES.map(({ value, name, icon: Icon }) => (
-            <DropdownMenuRadioItem key={value} value={value}>
-              <Icon />
-              {name}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <Icon className="text-ink" />
+        </DropdownMenuRadioItem>
+      ))}
+    </DropdownMenuRadioGroup>
   );
 }
 

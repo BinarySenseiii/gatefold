@@ -11,7 +11,6 @@ import { cn } from '@/lib/utils';
 import { catalogClient } from '@/modules/catalog/client';
 import { howLongAgo, newsFrom, type News } from '@/modules/news';
 import { Cover } from '@/ui/cover';
-import { Wings } from '@/ui/wings/wings';
 import { useLibrary, useListener, useMarkSeen } from '../library/library-provider';
 import { useNewEpisodes } from '../podcasts/yours';
 
@@ -82,7 +81,7 @@ function Menu() {
           {fresh > 0 && (
             <span
               aria-hidden
-              className="absolute top-1 right-0.5 grid size-5 place-items-center text-[0.625rem] leading-none font-bold text-room figures before:absolute before:inset-[2px] before:-z-1 before:rotate-45 before:bg-label"
+              className="absolute top-1 right-1 grid size-4.5 place-items-center rounded-full bg-glow text-[0.625rem] leading-none font-bold text-night"
             >
               {fresh > 9 ? '9+' : fresh}
             </span>
@@ -93,9 +92,12 @@ function Menu() {
         <PopoverContent
           align="end"
           aria-label="News"
-          className={cn(menuSurface, 'max-h-[70dvh] w-[min(24rem,92vw)] overflow-y-auto p-5')}
+          className={cn(
+            menuSurface,
+            'max-h-[70dvh] w-[min(23rem,92vw)] overflow-y-auto rounded-xl p-5',
+          )}
         >
-          <h2 className="mb-3 spine text-2xl">News</h2>
+          <h2 className="mb-2 text-xl heading">News</h2>
           {shown.length ? (
             <ul className="-mx-2">
               {shown.map((one) => (
@@ -103,25 +105,22 @@ function Menu() {
                   <Link
                     href={one.href}
                     onClick={() => setOpen(false)}
-                    className="group flex items-center gap-3.5 px-2 py-2.5 -outline-offset-2 hover:bg-ink/6"
+                    className="group flex items-center gap-3.5 rounded-lg p-2 -outline-offset-2 hover:bg-ink/6"
                   >
-                    <span className="relative block size-13 shrink-0">
-                      {one.artwork ? (
-                        <Cover artwork={one.artwork} title={one.title} sizes="52px" />
-                      ) : (
-                        <Wings seed={one.seed} className="size-full" />
-                      )}
-                    </span>
+                    <Cover
+                      artwork={one.artwork}
+                      title={one.title}
+                      sizes="52px"
+                      className="w-13! shrink-0 rounded-md"
+                    />
                     <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 spine text-lg leading-[1.1] wrap-anywhere">
-                        {one.title}
-                      </span>
-                      <span className="mt-0.5 block truncate text-sm">{one.note}</span>
+                      <span className="line-clamp-2 font-medium wrap-anywhere">{one.title}</span>
+                      <span className="block truncate text-sm">{one.note}</span>
                       <span className="block text-sm text-dust">{howLongAgo(one.at, now)}</span>
                     </span>
                     {one.fresh && (
                       <>
-                        <span aria-hidden className="size-2.5 shrink-0 rotate-45 bg-label" />
+                        <span aria-hidden className="mr-1 size-2 shrink-0 rounded-full bg-label" />
                         <span className="sr-only">New</span>
                       </>
                     )}

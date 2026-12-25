@@ -27,19 +27,18 @@ async function played(page: Page, song: string, artist: string, hoursAgo: number
 test('listening adds up on its own page', async ({ page }) => {
   test.skip(!process.env.TEST_DATABASE_URL, 'needs a database');
   await openAs(page, '/library');
-  await page.getByRole('link', { name: 'See your listening' }).click();
+  await page.getByRole('link', { name: 'Your listening' }).click();
   await expect(page.getByRole('heading', { name: 'Nothing to add up yet' })).toBeVisible();
 
   await played(page, 't1', 'ar1', 1);
   await played(page, 't1', 'ar1', 2);
   await page.reload();
   await expect(page.getByText(/^You listened for/)).toContainText(/4\smin/);
-  await expect(page.getByText('So far it is 2.')).toBeVisible();
+  await expect(page.getByText(/^You listen most around/)).toBeVisible();
 
   await played(page, 't9', 'ar2', 3, 300);
   await played(page, 't9', 'ar2', 5);
   await page.reload();
-  await expect(page.getByText(/^You listen most around/)).toBeVisible();
   await expect(page.getByText('4 plays of 2 songs by 2 artists.')).toBeVisible();
   const artists = page.locator('section', {
     has: page.getByRole('heading', { name: 'Artists you stayed with' }),
@@ -58,6 +57,11 @@ test('listening adds up on its own page', async ({ page }) => {
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .analyze();
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.target}`)).toEqual([]);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(390);
 });
 
 test('nobody else can read your listening', async ({ request }) => {
@@ -65,11 +69,11 @@ test('nobody else can read your listening', async ({ request }) => {
   expect(answer.status()).toBe(401);
 });
 
-test('a year unfolds, with a picture to keep', async ({ page }) => {
+test('a year is told, with a picture to keep', async ({ page }) => {
   test.skip(!process.env.TEST_DATABASE_URL, 'needs a database');
   const year = new Date().getUTCFullYear();
   await openAs(page, `/listening/${year}`);
-  await expect(page.getByRole('heading', { name: `${year} is still folded shut` })).toBeVisible();
+  await expect(page.getByRole('heading', { name: `Your ${year} is just starting` })).toBeVisible();
 
   for (const [index, song] of ['t1', 't2', 't3', 't9', 't10', 't9'].entries())
     await played(page, song, song.startsWith('t1') ? 'ar1' : 'ar2', index / 60, 600);

@@ -1,26 +1,19 @@
 import { cn } from '@/lib/utils';
-import { Letters } from './folded';
 
 export function Mark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden className={cn('size-7', className)}>
-      <path d="M15 4v24L3 23V9Z" fill="currentColor" />
-      <path d="M17 4v24l12-5V9Z" fill="currentColor" opacity=".55" />
+    <svg viewBox="0 0 30 22" aria-hidden className={cn('h-5 w-6.5', className)}>
+      <path d="M1 4 14 0v22L1 18Z" fill="currentColor" />
+      <path d="m16 0 13 4v14l-13 4Z" fill="var(--glow)" />
     </svg>
   );
 }
 
-const half = 'font-display text-[1.35rem] leading-none font-[800]';
-
 export function Logo({ className }: { className?: string }) {
   return (
-    <span className={cn('inline-flex items-baseline gap-2.5', half, className)}>
-      <span>
-        <Letters text="Gate" from={135} to={56} />
-      </span>
-      <span>
-        <Letters text="fold" from={56} to={135} />
-      </span>
+    <span className={cn('inline-flex items-center gap-2.5 text-lg heading', className)}>
+      <Mark />
+      Gatefold
     </span>
   );
 }

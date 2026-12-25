@@ -25,8 +25,8 @@ export function Mosaic({
       <Cover
         artwork={sleeves[0]?.artwork ?? null}
         title={title}
-        sizes="(min-width: 68rem) 20vw, 45vw"
-        className={cn('', className)}
+        sizes="(min-width: 56rem) 16rem, 45vw"
+        className={className}
       />
     );
   return (

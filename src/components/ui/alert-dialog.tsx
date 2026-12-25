@@ -3,7 +3,6 @@
 import { AlertDialog as AlertDialogPrimitive } from 'radix-ui';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
-import { Button } from './button';
 import { dialogFrame, dialogPanel } from './dialog';
 import { veil } from './surface';
 
@@ -36,7 +35,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
-      className={cn('pr-6 spine text-2xl', className)}
+      className={cn('pr-6 text-2xl heading', className)}
       {...props}
     />
   );
@@ -49,33 +48,10 @@ function AlertDialogDescription({
   return (
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
-      className={cn('mt-3 text-dust', className)}
+      className={cn('mt-2 text-dust', className)}
       {...props}
     />
   );
 }
 
-function AlertDialogCancel(props: ComponentProps<typeof Button>) {
-  return (
-    <AlertDialogPrimitive.Cancel asChild>
-      <Button variant="ghost" {...props} />
-    </AlertDialogPrimitive.Cancel>
-  );
-}
-
-function AlertDialogAction(props: ComponentProps<typeof Button>) {
-  return (
-    <AlertDialogPrimitive.Action asChild>
-      <Button variant="destructive" {...props} />
-    </AlertDialogPrimitive.Action>
-  );
-}
-
-export {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogTitle,
-};
+export { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle };

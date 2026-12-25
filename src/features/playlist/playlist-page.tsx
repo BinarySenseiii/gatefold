@@ -17,7 +17,6 @@ import { Dropdown, MenuItem, MenuLine } from '@/ui/menu';
 import { SignInPanel } from '../auth/sign-in-panel';
 import { useEdits, useLibrary, useListener } from '../library/library-provider';
 import { Missing, OutOfReach, allOutOfReach } from '../music/missing';
-import { songType } from '../music/song-type';
 import { TrackRow } from '../music/track-list';
 import { copyLink } from '../music/track-menu';
 import { DeleteDialog, EditDialog, LeaveDialog } from './dialogs';
@@ -47,7 +46,7 @@ export function PlaylistPage({ id, shared }: { id: string; shared: Playlist | nu
     );
   if (status === 'loading')
     return (
-      <div className="gutter pt-10">
+      <div className="gutter pt-4">
         <BlankRows />
       </div>
     );
@@ -98,7 +97,6 @@ function Open({ playlist }: { playlist: Playlist }) {
   const found = useTracks(playlist.items.map((item) => item.ref));
   const rows = items.map((item) => ({ item, standing: found.of(item.ref) }));
   const tracks = rows.flatMap(({ standing }) => (standing.is === 'here' ? standing.item : []));
-  const type = songType(tracks);
   const source = sourceFor(playlist);
   const path = `/playlist/${playlist.id}`;
   const play = (track: Track) => getPlayback().play(tracks, { at: tracks.indexOf(track), source });
@@ -193,12 +191,12 @@ function Open({ playlist }: { playlist: Playlist }) {
           }
         >
           {playlist.description && (
-            <p className="max-w-xl text-lg whitespace-pre-line">{playlist.description}</p>
+            <p className="max-w-xl whitespace-pre-line">{playlist.description}</p>
           )}
-          {seen.byline && <p className="mt-2 text-lg text-dust">{seen.byline}</p>}
+          {seen.byline && <p className="mt-1 text-dust">{seen.byline}</p>}
         </PlaylistFrame>
 
-        <div className="mt-10">
+        <div className="mt-7">
           {!playlist.items.length ? (
             !may.editTracks ? (
               <Empty title="Nothing in here yet">Come back once its owner has added some.</Empty>
@@ -229,8 +227,6 @@ function Open({ playlist }: { playlist: Playlist }) {
                       <TrackRow
                         track={standing.item}
                         index={index}
-                        art={false}
-                        wide={{ size: type.size, width: type.widthOf(standing.item) }}
                         onPlay={() => play(standing.item)}
                       />
                     </li>
@@ -254,8 +250,6 @@ function Open({ playlist }: { playlist: Playlist }) {
                     <TrackRow
                       track={standing.item}
                       index={index}
-                      art={false}
-                      wide={{ size: type.size, width: type.widthOf(standing.item) }}
                       note={seen.credit(item)}
                       onPlay={() => play(standing.item)}
                       edits={{
@@ -269,7 +263,7 @@ function Open({ playlist }: { playlist: Playlist }) {
                   ) : standing.is === 'withdrawn' ? (
                     <Gone onRemove={() => remove(item.id)} />
                   ) : (
-                    <p className="flex h-15 items-center text-dust">
+                    <p className="flex h-17 items-center text-dust">
                       {sourceOf(item.ref).name} did not answer for this track.
                     </p>
                   )}
@@ -326,8 +320,8 @@ function Row({
       dragListener={false}
       dragControls={controls}
       onDragEnd={onDrop}
-      whileDrag={{ backgroundColor: 'var(--lift)', zIndex: 2 }}
-      className="relative flex items-center"
+      whileDrag={{ backgroundColor: 'var(--panel)', zIndex: 2 }}
+      className="relative flex items-center rounded-lg"
     >
       <Button
         variant="ghost"
@@ -340,7 +334,7 @@ function Row({
           event.stopPropagation();
           onShift(event.key === 'ArrowUp' ? -1 : 1);
         }}
-        className="h-11 w-8 cursor-grab touch-none text-dust/70 active:cursor-grabbing"
+        className="mr-2 h-11 w-7 cursor-grab touch-none text-dust active:cursor-grabbing"
       >
         <GripVertical className="size-4" />
       </Button>
@@ -351,7 +345,7 @@ function Row({
 
 function Gone({ onRemove }: { onRemove: () => void }) {
   return (
-    <div className="flex h-15 items-center justify-between pr-2 text-dust">
+    <div className="flex h-17 items-center justify-between pr-2 text-dust">
       <span>This track was withdrawn at the source.</span>
       <Button variant="ghost" onClick={onRemove}>
         Remove

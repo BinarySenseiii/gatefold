@@ -24,7 +24,9 @@ import { Swap } from '@/ui/swap';
 import { isEpisode, speedWritten } from './commands';
 import { useCommands } from './use-commands';
 
-export function PlayToggle({ className }: { className?: string }) {
+const BIG = 'size-13 press bg-lift text-ink hover:bg-lift';
+
+export function PlayToggle({ small, className }: { small?: boolean; className?: string }) {
   const status = usePlayback((state) => state.status);
   const { label, onClick } = useCommands().button('toggle');
   const active = label === 'Pause';
@@ -36,14 +38,16 @@ export function PlayToggle({ className }: { className?: string }) {
       aria-label={label}
       onClick={onClick}
       className={cn(
-        'gem size-19 shrink-0! justify-center! text-deep [--gem:var(--page)] active:scale-95',
+        'shrink-0! press justify-center! bg-glow text-night transition-[border-radius,transform] duration-500',
+        small ? 'size-11.5 rounded-[17px]' : 'h-16 w-24',
+        !small && (active ? 'rounded-lg' : 'rounded-[2rem]'),
         className,
       )}
     >
       <Swap shown={status === 'loading' ? 'loading' : active ? 'pause' : 'play'}>
         <Icon
           className={cn(
-            'size-6.5',
+            small ? 'size-5' : 'size-6',
             status === 'loading' ? 'animate-spin' : 'fill-current stroke-1',
           )}
         />
@@ -64,16 +68,16 @@ function ShuffleButton() {
 
 function PreviousButton() {
   return (
-    <IconButton {...useCommands().button('previous')} className="text-ink">
+    <IconButton {...useCommands().button('previous')} className={BIG}>
       <SkipBack className="size-5 fill-current" />
     </IconButton>
   );
 }
 
-function NextButton() {
+function NextButton({ quiet }: { quiet?: boolean }) {
   return (
-    <IconButton {...useCommands().button('next')} className="text-ink">
-      <SkipForward className="size-5 fill-current" />
+    <IconButton {...useCommands().button('next')} className={quiet ? undefined : BIG}>
+      <SkipForward className={cn('fill-current', quiet ? 'size-4.5' : 'size-5')} />
     </IconButton>
   );
 }
@@ -93,7 +97,7 @@ function SpeedButton() {
   const { now, button } = useCommands();
   return (
     <IconButton {...button('speed')} on={now.settings.speech !== 1}>
-      <span className="text-sm font-semibold figures">{speedWritten(now.settings.speech)}</span>
+      <span className="text-sm font-semibold">{speedWritten(now.settings.speech)}</span>
     </IconButton>
   );
 }
@@ -101,9 +105,9 @@ function SpeedButton() {
 function SkipButton({ to }: { to: 'back' | 'forward' }) {
   const Icon = to === 'back' ? RotateCcw : RotateCw;
   return (
-    <IconButton {...useCommands().button(to)} className="text-ink">
+    <IconButton {...useCommands().button(to)} className={BIG}>
       <Icon className="size-6.5 stroke-[1.6]" />
-      <span aria-hidden className="absolute text-[0.625rem] font-bold figures">
+      <span aria-hidden className="absolute text-[0.625rem] font-bold">
         {to === 'back' ? 15 : 30}
       </span>
     </IconButton>
@@ -115,7 +119,7 @@ const useSpeech = () => isEpisode(useCommands().now);
 export const FarBefore = () => (useSpeech() ? <SpeedButton /> : <ShuffleButton />);
 export const JustBefore = () => (useSpeech() ? <SkipButton to="back" /> : <PreviousButton />);
 export const JustAfter = () => (useSpeech() ? <SkipButton to="forward" /> : <NextButton />);
-export const FarAfter = () => (useSpeech() ? <NextButton /> : <RepeatButton />);
+export const FarAfter = () => (useSpeech() ? <NextButton quiet /> : <RepeatButton />);
 
 export function Volume({ className }: { className?: string }) {
   const { now, button } = useCommands();
@@ -124,7 +128,7 @@ export function Volume({ className }: { className?: string }) {
   const Icon = shown === 0 ? VolumeX : shown < 0.5 ? Volume1 : Volume2;
   return (
     <div className={cn('group/volume relative', className)}>
-      <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 translate-y-2 bg-deep/90 pt-4 pb-1 opacity-0 transition duration-200 group-focus-within/volume:pointer-events-auto group-focus-within/volume:translate-y-0 group-focus-within/volume:opacity-100 group-hover/volume:pointer-events-auto group-hover/volume:translate-y-0 group-hover/volume:opacity-100">
+      <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 translate-y-2 rounded-full bg-lift py-4 opacity-0 transition duration-200 group-focus-within/volume:pointer-events-auto group-focus-within/volume:translate-y-0 group-focus-within/volume:opacity-100 group-hover/volume:pointer-events-auto group-hover/volume:translate-y-0 group-hover/volume:opacity-100">
         <Slider
           orientation="vertical"
           handle
@@ -137,7 +141,7 @@ export function Volume({ className }: { className?: string }) {
         />
       </div>
       <IconButton {...button('mute')} tip={false}>
-        <Icon className="size-5" />
+        <Icon className="size-4.5" />
       </IconButton>
     </div>
   );

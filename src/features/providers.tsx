@@ -52,8 +52,8 @@ function Messages() {
   return (
     <Toaster
       position={inside ? 'bottom-center' : 'top-center'}
-      offset={inside ? { bottom: 'calc(var(--hem) + 0.5rem)' } : undefined}
-      mobileOffset={inside ? { bottom: 'calc(var(--strip) + 3rem)' } : undefined}
+      offset={inside ? { bottom: '1.5rem' } : undefined}
+      mobileOffset={inside ? { bottom: 'calc(var(--foot) + var(--mini) + 0.5rem)' } : undefined}
     />
   );
 }

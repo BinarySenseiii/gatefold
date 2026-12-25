@@ -32,7 +32,7 @@ function TooltipContent({
         sideOffset={sideOffset}
         collisionPadding={10}
         className={cn(
-          'z-80 flex origin-(--radix-tooltip-content-transform-origin) animate-in items-center gap-2 bg-ink px-3 py-1.5 text-sm font-medium text-room fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
+          'z-80 flex origin-(--radix-tooltip-content-transform-origin) animate-in items-center gap-2 rounded-full bg-ink px-3.5 py-1.5 text-sm font-medium text-room fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
           className,
         )}
         {...props}

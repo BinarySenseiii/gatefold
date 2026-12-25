@@ -43,7 +43,7 @@ function CommandInput({ className, ...props }: ComponentProps<typeof CommandPrim
       <CommandPrimitive.Input
         data-slot="command-input"
         className={cn(
-          'h-20 w-full bg-transparent spine text-2xl outline-none placeholder:text-dust',
+          'h-16 w-full bg-transparent text-lg outline-none placeholder:text-dust',
           className,
         )}
         {...props}
@@ -56,7 +56,7 @@ function CommandList({ className, ...props }: ComponentProps<typeof CommandPrimi
   return (
     <CommandPrimitive.List
       data-slot="command-list"
-      className={cn('max-h-[min(60vh,28rem)] overflow-y-auto py-2', className)}
+      className={cn('max-h-[min(60vh,28rem)] overflow-y-auto p-2', className)}
       {...props}
     />
   );
@@ -67,7 +67,7 @@ function CommandGroup({ className, ...props }: ComponentProps<typeof CommandPrim
     <CommandPrimitive.Group
       data-slot="command-group"
       className={cn(
-        '**:[[cmdk-group-heading]]:px-5 **:[[cmdk-group-heading]]:pt-3 **:[[cmdk-group-heading]]:pb-1.5 **:[[cmdk-group-heading]]:text-sm **:[[cmdk-group-heading]]:text-dust',
+        '**:[[cmdk-group-heading]]:px-3 **:[[cmdk-group-heading]]:pt-3 **:[[cmdk-group-heading]]:pb-1.5 **:[[cmdk-group-heading]]:text-sm **:[[cmdk-group-heading]]:text-dust',
         className,
       )}
       {...props}
@@ -80,7 +80,7 @@ function CommandItem({ className, ...props }: ComponentProps<typeof CommandPrimi
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        'flex min-h-12 cursor-pointer items-center gap-3.5 px-5 py-1.5 text-base outline-none select-none data-[selected=true]:bg-accent',
+        'flex min-h-12 cursor-pointer items-center gap-3.5 rounded-md px-3 py-1.5 text-base outline-none select-none data-[selected=true]:bg-accent',
         className,
       )}
       {...props}

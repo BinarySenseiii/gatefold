@@ -130,7 +130,7 @@ function DropdownMenuRadioItem({
       {...props}
     >
       {children}
-      <DropdownMenuPrimitive.ItemIndicator className="absolute right-3.5">
+      <DropdownMenuPrimitive.ItemIndicator data-slot="mark" className="absolute right-3.5">
         <Check className="text-label" />
       </DropdownMenuPrimitive.ItemIndicator>
     </DropdownMenuPrimitive.RadioItem>

@@ -38,14 +38,14 @@ export function Choices<Value extends string>({
           value={option.value}
           aria-label={option.name}
           size={icons ? 'icon' : 'default'}
-          className={cn('isolate figures', !icons && 'min-w-12')}
+          className={cn('isolate', !icons && 'min-w-12')}
         >
           {option.value === value && (
             <motion.span
               layoutId={id}
               aria-hidden
               transition={{ type: 'spring', stiffness: 520, damping: 40 }}
-              className="absolute inset-0 -z-10 bg-ink hexagon"
+              className="absolute inset-0 -z-10 rounded-full bg-ink"
             />
           )}
           {option.label}

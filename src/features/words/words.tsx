@@ -13,8 +13,9 @@ import { forgetOwn, keepOwn, ownWords } from './own';
 
 const LARGEST = 200_000;
 
-function useWords(track: Track) {
+function useWords(track: Track, wanted = true) {
   return useQuery({
+    enabled: wanted,
     queryKey: ['words', track.ref],
     queryFn: async ({ signal }): Promise<{ words: Words | null; own: boolean }> => {
       const own = ownWords(track.ref);
@@ -28,14 +29,25 @@ function useWords(track: Track) {
   });
 }
 
-export function WordsView({ track, tall }: { track: Track; tall?: boolean }) {
+export function useHasWords(track: Track): boolean {
+  const published = isPodcast(track.ref) && Boolean(track.transcript);
+  const { data } = useWords(track, !published);
+  return published || Boolean(data?.words);
+}
+
+export function WordsView({ track }: { track: Track }) {
   const { data, isPending, isError, refetch } = useWords(track);
-  if (isPending) return <BlankRows rows={5} />;
+  if (isPending)
+    return (
+      <div className="p-6">
+        <BlankRows rows={4} />
+      </div>
+    );
   if (isError)
     return (
-      <div className="space-y-4">
+      <div className="m-auto space-y-4 p-6">
         <p>The words for this one did not load.</p>
-        <Button variant="outline" className="px-0" onClick={() => void refetch()}>
+        <Button variant="outline" onClick={() => void refetch()}>
           Try again
         </Button>
       </div>
@@ -43,10 +55,10 @@ export function WordsView({ track, tall }: { track: Track; tall?: boolean }) {
   if (!data.words) return <NoWords track={track} onRead={() => void refetch()} />;
   return (
     <>
-      <Lines key={track.ref} words={data.words} tall={tall} />
+      <Lines key={track.ref} words={data.words} />
       {data.own && (
-        <p className="mt-6 text-sm text-dust">
-          From your own file, kept in this browser.{' '}
+        <p className="shrink-0 px-6 pt-2 pb-4 text-sm text-dust">
+          From your own file.{' '}
           <Button
             variant="link"
             size="none"
@@ -64,7 +76,7 @@ export function WordsView({ track, tall }: { track: Track; tall?: boolean }) {
   );
 }
 
-function Lines({ words, tall }: { words: Words; tall?: boolean }) {
+function Lines({ words }: { words: Words }) {
   const now = useClock((clock) => lineAt(words, clock.position));
   const [following, setFollowing] = useState(true);
   const list = useRef<HTMLOListElement>(null);
@@ -83,25 +95,22 @@ function Lines({ words, tall }: { words: Words; tall?: boolean }) {
 
   const letGo = () => words.timed && setFollowing(false);
   return (
-    <div className="relative">
+    <div className="relative min-h-0 flex-1">
       <ol
         ref={list}
         tabIndex={0}
         aria-label="Words"
         onWheel={letGo}
         onTouchMove={letGo}
-        className={cn(
-          'relative no-scrollbar overflow-y-auto overscroll-contain pb-24',
-          tall ? 'h-[60dvh]' : 'h-[calc(100dvh-var(--band)-var(--hem)-9rem)]',
-        )}
+        className="relative no-scrollbar h-full overflow-y-auto overscroll-contain px-6 pt-6 pb-[45%] -outline-offset-3 @md:px-9 @md:pt-9"
       >
         {words.lines.map((line, at) => (
           <li key={at} className="py-1.5">
             {line.who && line.who !== words.lines[at - 1]?.who && (
-              <span className="mt-4 mb-1 block text-sm font-semibold text-label">{line.who}</span>
+              <span className="mt-4 mb-1 block text-sm font-medium text-label">{line.who}</span>
             )}
             {line.at === null ? (
-              <p className="min-h-[0.8em] text-lg">{line.text}</p>
+              <p className="min-h-[0.8em] text-lg @md:text-2xl">{line.text}</p>
             ) : (
               <Button
                 variant="plain"
@@ -112,8 +121,8 @@ function Lines({ words, tall }: { words: Words; tall?: boolean }) {
                   setFollowing(true);
                 }}
                 className={cn(
-                  'block! w-full py-0.5 spine text-[1.35rem] leading-[1.16] transition-opacity duration-300 hover:opacity-100',
-                  at === now ? 'opacity-100' : 'opacity-75',
+                  'block! w-full py-0.5 text-lg leading-[1.35] transition-colors duration-600 hover:text-ink @md:text-2xl',
+                  at === now ? 'text-ink' : 'text-dust',
                 )}
               >
                 {line.text || <span aria-label="No words here">…</span>}
@@ -123,7 +132,7 @@ function Lines({ words, tall }: { words: Words; tall?: boolean }) {
         ))}
       </ol>
       {!following && (
-        <Button className="absolute bottom-3 left-0" onClick={() => setFollowing(true)}>
+        <Button size="sm" className="absolute bottom-4 left-6" onClick={() => setFollowing(true)}>
           Back to now
         </Button>
       )}
@@ -149,7 +158,7 @@ function NoWords({ track, onRead }: { track: Track; onRead: () => void }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="no-scrollbar space-y-3 overflow-y-auto p-6 @md:m-auto @md:max-w-md">
       <p>
         {episode
           ? 'The makers of this show have not published a transcript for this episode.'
@@ -159,7 +168,7 @@ function NoWords({ track, onRead }: { track: Track; onRead: () => void }) {
         Do you have them yourself? Open an .lrc file and it follows the {episode ? 'voice' : 'song'}
         . A plain .txt works too. It stays in this browser.
       </p>
-      <Button variant="outline" className="px-0" onClick={() => input.current?.click()}>
+      <Button variant="outline" onClick={() => input.current?.click()}>
         Open a file
       </Button>
       <input

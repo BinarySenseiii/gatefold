@@ -47,12 +47,11 @@ export function PlaylistFrame({
       }
     >
       {children}
-      <p className="mt-3 flex flex-wrap gap-x-6 text-lg font-medium figures">
+      <p className="mt-1 flex flex-wrap gap-x-4 text-dust">
         <span>{length}</span>
         {tracks.length > 0 && (
           <span>{runningTime(tracks.reduce((sum, track) => sum + track.duration, 0))}</span>
         )}
-        {tracks.length > 2 && <span className="text-dust">Wider titles run longer.</span>}
       </p>
     </GatefoldFrame>
   );

@@ -3,10 +3,8 @@ import { choose, expectPlaying, openAs, player, position } from './helpers';
 
 test('finds a track by searching, and plays it', async ({ page }) => {
   await page.goto('/home');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Search' })
-    .click();
+  await page.getByRole('searchbox').click();
+  await expect(page.getByRole('heading', { name: 'Start from a genre' })).toBeVisible();
   await page.getByRole('searchbox').fill('foghorn');
   await page.getByRole('button', { name: 'Play Foghorn Study by Slow Harbour' }).click();
   await expectPlaying(page, 'Foghorn Study');
@@ -18,9 +16,14 @@ test('music carries on while moving between pages', async ({ page }) => {
   await page.getByRole('button', { name: 'Play', exact: true }).first().click();
   await expectPlaying(page, 'Ridge');
   let last = await position(page);
-  for (const place of ['Explore', 'Library', 'Home', 'Search']) {
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: place }).click();
-    await expect(page).toHaveURL(new RegExp(place.toLowerCase()));
+  for (const [menu, place, path] of [
+    ['Main', 'Library', 'library'],
+    ['Main', 'Home', 'home'],
+    ['Browse', 'Explore', 'explore'],
+    ['Browse', 'Focus', 'explore/focus'],
+  ] as const) {
+    await page.getByRole('navigation', { name: menu }).getByRole('link', { name: place }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
     const now = await position(page);
     expect(now).toBeGreaterThanOrEqual(last);
     last = now;
@@ -101,7 +104,7 @@ test('keeps a queue that can be added to, reordered and cleared', async ({ page 
   await page.getByRole('button', { name: 'Play', exact: true }).first().click();
   await choose(page, 'Black Circle', 'Play next');
   await page.keyboard.press('q');
-  const queue = page.getByRole('complementary', { name: 'Up next' });
+  const queue = page.getByRole('region', { name: 'Up next' });
   const titles = () => queue.getByRole('button', { name: /^Play .* now$/ }).allInnerTexts();
   await expect
     .poll(async () => (await titles()).map((text) => text.split('\n')[0]))
@@ -124,7 +127,7 @@ test('answers to the keyboard', async ({ page }) => {
   await openAs(page, '/album/audius/al1');
   await page.getByRole('button', { name: 'Play', exact: true }).first().click();
   await expectPlaying(page, 'Ridge');
-  await page.locator('body').click({ position: { x: 700, y: 5 } });
+  await page.locator('body').click({ position: { x: 400, y: 5 } });
   await page.keyboard.press('Space');
   await expect(player(page).getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   await page.keyboard.press('Shift+ArrowRight');

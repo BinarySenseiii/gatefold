@@ -57,17 +57,17 @@ export function LinerNotes({ track }: { track: Track }) {
   ];
   return (
     <div>
-      <dl className="grid grid-cols-[5.5rem_1fr] gap-x-4 gap-y-2.5 text-sm">
+      <dl className="grid grid-cols-[5rem_1fr] gap-x-3 gap-y-3 @md:text-lg">
         {facts
           .filter(([, value]) => value)
           .map(([name, value]) => (
             <div key={name} className="contents">
               <dt className="text-dust">{name}</dt>
-              <dd className="min-w-0 wrap-break-word">{value}</dd>
+              <dd className="min-w-0 font-medium wrap-break-word">{value}</dd>
             </div>
           ))}
       </dl>
-      {track.notes && <p className="mt-6 text-[0.9375rem] whitespace-pre-line">{track.notes}</p>}
+      {track.notes && <p className="mt-6 whitespace-pre-line">{track.notes}</p>}
       <a
         href={track.sourceUrl}
         target="_blank"

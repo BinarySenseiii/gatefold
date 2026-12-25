@@ -75,7 +75,7 @@ function Sharing({ playlist }: { playlist: Playlist }) {
         </LinkRow>
       )}
       {editors.length > 0 && (
-        <section aria-label="People who can edit" className="border-t border-crease pt-5">
+        <section aria-label="People who can edit" className="pt-3">
           <h3 className="text-sm text-dust">
             Can edit. Removing someone also replaces the invite link.
           </h3>

@@ -42,8 +42,6 @@ test('likes a song, saves an album and follows an artist', async ({ page }) => {
   await expect(row(page, 'Steam')).toBeVisible();
   await page.getByRole('tab', { name: 'Albums' }).click();
   await expect(page.getByRole('link', { name: 'Pink Hours by Yuki Aramaki' })).toBeVisible();
-  await page.getByRole('radio', { name: 'Show spines' }).click();
-  await expect(page.getByRole('link', { name: 'Pink Hours by Yuki Aramaki' })).toBeVisible();
   await page.getByRole('tab', { name: 'Artists' }).click();
   await expect(page.getByRole('link', { name: /Yuki Aramaki/ })).toBeVisible();
 });

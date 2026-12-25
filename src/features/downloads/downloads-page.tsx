@@ -11,7 +11,6 @@ import { download, getDownloads, useDownloads } from '@/modules/downloads/react'
 import { BlankRows } from '@/ui/blank';
 import { Confirm } from '@/ui/dialog';
 import { Empty } from '@/ui/empty';
-import { Folded } from '@/ui/folded';
 import { count, fileSize } from '@/ui/format';
 import { IconButton } from '@/ui/icon-button';
 import { useOnline } from '@/ui/use-online';
@@ -34,8 +33,8 @@ export function DownloadsPage() {
   const coming = Object.values(going);
 
   return (
-    <div className="gutter pt-4 md:pt-6">
-      <Folded text="Downloads" />
+    <div className="gutter pt-3">
+      <h1 className="text-2xl heading">Downloads</h1>
       {status === 'closed' ? (
         <Empty title="This browser would not open its storage">
           Private windows turn it off, and so do some privacy settings. Open Gatefold in a normal
@@ -47,30 +46,30 @@ export function DownloadsPage() {
         </div>
       ) : (
         <>
-          <p className="mt-5 max-w-xl text-dust">
+          <p className="mt-1 max-w-xl text-dust">
             {downloads.length > 0 && (
-              <span className="font-medium text-ink figures">
+              <span className="font-medium text-ink">
                 {fileSize(sizeOf(downloads))} on this device.{' '}
               </span>
             )}
             Downloads play with no internet. They stay in this browser, whoever is signed in.
           </p>
           {songs.length > 0 && (
-            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <div className="mt-5 flex flex-wrap items-center gap-2">
               <PlayAll tracks={songs} source={everything} />
               <ShuffleAll tracks={songs} source={everything} />
-              <span className="text-dust figures">{count(songs.length, 'song')}</span>
+              <span className="ml-2 text-dust">{count(songs.length, 'song')}</span>
             </div>
           )}
           {coming.length > 0 && <Coming coming={coming} />}
           {!downloads.length && !coming.length && !sets.length && <Nothing online={online} />}
-          <div className="mt-12 space-y-14">
+          <div className="mt-9 space-y-10">
             {sets.map((set) => (
               <OneSet key={set.key} set={set} known={known} going={going} online={online} />
             ))}
             {single.length > 0 && (
               <section>
-                {sets.length > 0 && <h2 className="mb-3 spine text-3xl">One by one</h2>}
+                {sets.length > 0 && <h2 className="mb-3 text-xl heading">One by one</h2>}
                 <Tracks
                   tracks={single.map(({ track }) => track)}
                   source={{ label: 'Downloads', key: 'downloads:single' }}
@@ -78,7 +77,7 @@ export function DownloadsPage() {
               </section>
             )}
           </div>
-          <section className="mt-16 max-w-3xl">
+          <section className="mt-8 max-w-3xl rounded-xl bg-panel px-5 py-2 md:px-7">
             <InstallRow />
             {downloads.length > 0 && <Clear downloads={downloads} />}
           </section>
@@ -111,7 +110,7 @@ function Tracks({ tracks, source }: { tracks: Track[]; source: { label: string; 
   const episodes = tracks.filter(({ ref }) => isPodcast(ref));
   return (
     <>
-      {music.length > 0 && <TrackList tracks={music} source={source} unmarked />}
+      {music.length > 0 && <TrackList tracks={music} source={source} unmarked columns />}
       {episodes.length > 0 && (
         <EpisodeList
           episodes={episodes}
@@ -143,22 +142,22 @@ function OneSet({
   return (
     <section aria-label={label}>
       <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-        <h2 className="min-w-0 spine text-3xl wrap-anywhere">
+        <h2 className="min-w-0 text-xl heading wrap-anywhere">
           {online ? (
-            <Link href={path} className="wide hover:text-label">
+            <Link href={path} className="hover:text-label">
               {label}
             </Link>
           ) : (
             label
           )}
         </h2>
-        <span className="text-dust figures">
+        <span className="text-dust">
           {missing.length
             ? `${here.length} of ${count(set.tracks.length, 'track')}`
             : count(here.length, 'track')}
           {here.length > 0 && `, ${fileSize(sizeOf(here))}`}
         </span>
-        <div className="flex items-center gap-4 sm:ml-auto">
+        <div className="flex items-center gap-2 sm:ml-auto">
           {idle.length > 0 && online && (
             <Button
               variant="outline"
@@ -185,7 +184,7 @@ function Coming({ coming }: { coming: Going[] }) {
   const downloads = getDownloads();
   return (
     <section className="mt-10 max-w-3xl">
-      <h2 className="mb-2 spine text-2xl">On the way</h2>
+      <h2 className="mb-2 text-xl heading">On the way</h2>
       <ul>
         {coming.map((one) => {
           const { track } = one;
@@ -193,12 +192,12 @@ function Coming({ coming }: { coming: Going[] }) {
           return (
             <li key={track.ref} className="flex items-center gap-4 py-2.5">
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{track.title}</p>
+                <p className="truncate font-medium">{track.title}</p>
                 {one.is === 'failed' ? (
                   <p className="text-sm text-fault">{TROUBLE[one.why]}</p>
                 ) : (
                   <>
-                    <p className="text-sm text-dust figures">
+                    <p className="text-sm text-dust">
                       {one.is === 'waiting'
                         ? 'Waiting'
                         : one.total
@@ -211,10 +210,10 @@ function Coming({ coming }: { coming: Going[] }) {
                       aria-valuemin={0}
                       aria-valuemax={100}
                       aria-valuenow={Math.round(share * 100)}
-                      className="mt-1.5 block h-[3px] bg-crease"
+                      className="mt-1.5 block h-1 rounded-full bg-lift"
                     >
                       <span
-                        className="block h-full bg-ink transition-[width] duration-300"
+                        className="block h-full rounded-full bg-label transition-[width] duration-300"
                         style={{ width: `${(share * 100).toFixed(1)}%` }}
                       />
                     </span>
@@ -253,8 +252,8 @@ export function Clear({ downloads }: { downloads: Download[] }) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-4">
         <div>
-          <p className="text-lg font-semibold">Free the space</p>
-          <p className="mt-0.5 text-dust figures">
+          <p className="text-lg font-medium">Free the space</p>
+          <p className="mt-0.5 text-dust">
             {count(downloads.length, 'download')}, {fileSize(sizeOf(downloads))}
           </p>
         </div>

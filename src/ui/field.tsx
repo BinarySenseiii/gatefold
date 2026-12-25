@@ -10,7 +10,7 @@ export function Field({ label, error, hint, className, ...props }: Props) {
   const note = error ?? hint;
   return (
     <div className={className}>
-      <Label htmlFor={id} className="block font-semibold">
+      <Label htmlFor={id} className="mb-2 block font-medium">
         {label}
       </Label>
       <Input

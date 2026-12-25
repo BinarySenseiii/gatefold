@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Wings } from './wings/wings';
+import { Mark } from './logo';
 
 export function Empty({
   title,
@@ -11,11 +11,13 @@ export function Empty({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-start gap-6 py-12">
-      <Wings seed={title} className="h-36 w-44" />
+    <div className="flex flex-col items-start gap-5 py-10">
+      <span className="grid size-24 animate-swap place-items-center rounded-lg bg-panel text-track">
+        <Mark className="h-9 w-12" />
+      </span>
       <div className="max-w-xl">
-        <h2 className="spine text-3xl">{title}</h2>
-        {children && <p className="mt-4 text-lg text-dust">{children}</p>}
+        <h2 className="text-2xl heading">{title}</h2>
+        {children && <p className="mt-2 text-dust">{children}</p>}
       </div>
       {action}
     </div>

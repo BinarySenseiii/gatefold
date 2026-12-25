@@ -8,7 +8,7 @@ import { useListener } from '../library/library-provider';
 import { TROUBLE } from './download-button';
 import { watchForInstall } from './install';
 
-export const DOWNLOADS = '/downloads';
+const DOWNLOADS = '/downloads';
 const OFFLINE = 'offline';
 const KEPT_FOR = 'gatefold.kept-for';
 

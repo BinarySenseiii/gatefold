@@ -5,7 +5,9 @@ import path from 'node:path';
 
 const PORT = Number(process.env.STAND_IN_PORT ?? 4010);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
-const SLEEVES = path.resolve(import.meta.dirname, '../public/sleeves');
+const COVERS = process.env.STAND_IN_COVERS ?? path.resolve(import.meta.dirname, '../public/covers');
+const PICTURES = fs.readdirSync(COVERS).sort();
+const picture = (at) => fs.readFileSync(path.join(COVERS, PICTURES[at % PICTURES.length]));
 
 const ARTISTS = [
   ['ar1', 'Halden Row', 'haldenrow', 'Bergen, Norway'],
@@ -552,10 +554,10 @@ const server = http.createServer((request, response) => {
     down = q.get('audius') === 'down';
     return json({ down });
   }
-  if ((m = /^\/art\/(\d\d\.webp)$/.exec(p))) {
+  if ((m = /^\/art\/(\d\d)\.webp$/.exec(p))) {
     return response
       .writeHead(200, { 'content-type': 'image/webp', 'access-control-allow-origin': '*' })
-      .end(fs.readFileSync(path.join(SLEEVES, m[1])));
+      .end(picture(Number(m[1])));
   }
 
   if (p.startsWith('/podcasts/'))
@@ -715,11 +717,7 @@ const server = http.createServer((request, response) => {
     });
   if ((m = /^\/archive\/services\/img\/(.+)$/.exec(p))) {
     const at = ARCHIVE.findIndex(([id]) => id === decodeURIComponent(m[1]));
-    return response
-      .writeHead(200, { 'content-type': 'image/webp' })
-      .end(
-        fs.readFileSync(path.join(SLEEVES, `${String(((at + 3) % 12) + 1).padStart(2, '0')}.webp`)),
-      );
+    return response.writeHead(200, { 'content-type': 'image/webp' }).end(picture(at + 13));
   }
   return json({ error: 'unknown route' }, 404);
 });

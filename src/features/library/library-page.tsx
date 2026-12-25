@@ -1,31 +1,26 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { Flower2, LayoutGrid, LibraryBig, Rows3, Search } from 'lucide-react';
+import { ArrowDownToLine, ChartNoAxesColumn, Search } from 'lucide-react';
 import Link from 'next/link';
-import { debounce, useQueryState, useQueryStates } from 'nuqs';
+import { debounce, useQueryStates } from 'nuqs';
 import type { ReactNode } from 'react';
 import { libraryAddress, type LibraryAddress } from '@/lib/address';
 import { isPodcast, type Ref } from '@/modules/catalog';
 import { useAlbums, useArtists, useTracks } from '@/modules/catalog/react';
 import { seenBy, type Playlist, type SavedKind, type SmartRules } from '@/modules/library';
-import { BlankRows, BlankSleeves } from '@/ui/blank';
+import { BlankRows, BlankTiles } from '@/ui/blank';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Choices } from '@/ui/choices';
 import { Empty } from '@/ui/empty';
 import { count } from '@/ui/format';
 import { Pick } from '@/ui/pick';
-import { TwoFold } from '@/ui/two-fold';
-import { Folded } from '@/ui/folded';
 import { ArtistRow } from '../music/artists';
 import { Missing, OutOfReach, allOutOfReach } from '../music/missing';
-import { PlayAll, ShuffleAll } from '../music/play-buttons';
-import { SleeveGrid } from '../music/sleeve';
-import { Spines } from '../music/spines';
-import { SongField } from '../music/song-field';
+import { PlayAll, ShuffleAll, useSourcePlaying } from '../music/play-buttons';
+import { AlbumTiles, TileFace, Tiles } from '../music/tile';
 import { TrackList } from '../music/track-list';
 import { Mosaic } from '../playlist/mosaic';
 import { useSmartTracks } from '../playlist/smart';
@@ -54,13 +49,13 @@ export function LibraryPage() {
   const { listener } = useListener();
   if (listener) return <Shelves />;
   return (
-    <div className="gutter pt-4 md:pt-6">
-      <Folded text="Library" />
+    <div className="gutter pt-3">
+      <h1 className="sr-only">Library</h1>
       <SignInPanel title="Sign in to keep music here" reason="library">
         Liked songs, albums, artists, playlists and your listening history live in your account.
         Listening is open to everyone.
       </SignInPanel>
-      <p className="max-w-xl text-lg text-dust">
+      <p className="max-w-xl text-dust">
         Music you download is kept on this device, with or without an account.{' '}
         <Link href="/downloads" className="text-ink underline underline-offset-4">
           See your downloads
@@ -77,38 +72,37 @@ function Shelves() {
   const { onAccount } = useListener();
 
   return (
-    <Tabs
-      value={tab}
-      onValueChange={(next) => void setAddress({ tab: next as Tab, filter: null })}
-      className="gutter pt-4 md:pt-6"
-    >
-      <Folded text="Library" />
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
-        <p className="max-w-xl text-dust">
-          {onAccount
-            ? 'Kept in your account, on every device you sign in to.'
-            : 'Kept in this browser for your account. This copy of Gatefold has no database connected yet.'}
-        </p>
-        <div className="flex flex-wrap gap-x-6">
-          <Link href="/downloads" className={buttonVariants({ variant: 'outline' })}>
-            Downloads
-          </Link>
-          <Link href="/listening" className={buttonVariants({ variant: 'outline' })}>
-            See your listening
-          </Link>
-        </div>
-      </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
-        <TabsList aria-label="Library" className="no-scrollbar overflow-x-auto">
+    <Tabs value={tab} onValueChange={(next) => void setAddress({ tab: next as Tab, filter: null })}>
+      <h1 className="sr-only">Library</h1>
+      <div className="fade-below sticky top-(--bar) z-30 bg-room">
+        <TabsList
+          aria-label="Library"
+          className="relative no-scrollbar overflow-x-auto gutter pt-1 pb-2"
+        >
           {Object.entries(TABS).map(([id, label]) => (
             <TabsTrigger key={id} value={id}>
               {label}
             </TabsTrigger>
           ))}
         </TabsList>
-        <div className="flex items-center gap-5">
-          <Label className="flex items-center gap-2">
-            <Search aria-hidden className="size-4" />
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 gutter">
+        <div className="flex gap-2">
+          <Link href="/downloads" className={buttonVariants({ variant: 'outline' })}>
+            <ArrowDownToLine />
+            Downloads
+          </Link>
+          <Link href="/listening" className={buttonVariants({ variant: 'outline' })}>
+            <ChartNoAxesColumn />
+            Your listening
+          </Link>
+        </div>
+        <div className="flex items-center gap-2">
+          <Label className="relative">
+            <Search
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-dust"
+            />
             <span className="sr-only">Filter this list</span>
             <Input
               value={filter}
@@ -116,7 +110,7 @@ function Shelves() {
                 void setAddress({ filter: target.value }, { limitUrlUpdates: TYPING })
               }
               placeholder="Filter"
-              className="h-10 w-28 text-base"
+              className="h-11 w-36 rounded-full bg-panel pl-10.5 text-base"
             />
           </Label>
           {tab !== 'history' && tab !== 'playlists' && tab !== 'podcasts' && (
@@ -132,18 +126,20 @@ function Shelves() {
         </div>
       </div>
       {status === 'failed' ? (
-        <Empty
-          title="Your library did not load"
-          action={<Button onClick={() => location.reload()}>Try again</Button>}
-        >
-          Nothing is lost. The account library could not be reached.
-        </Empty>
+        <div className="gutter">
+          <Empty
+            title="Your library did not load"
+            action={<Button onClick={() => location.reload()}>Try again</Button>}
+          >
+            Nothing is lost. The account library could not be reached.
+          </Empty>
+        </div>
       ) : status === 'loading' ? (
-        <div className="mt-8">
+        <div className="mt-6 gutter">
           <BlankRows />
         </div>
       ) : (
-        <div className="mt-8">
+        <div className="mt-6 gutter">
           <TabsContent value="songs">
             <Songs filter={filter} order={order} />
           </TabsContent>
@@ -162,6 +158,12 @@ function Shelves() {
           <TabsContent value="history">
             <History filter={filter} />
           </TabsContent>
+          {!onAccount && (
+            <p className="mt-10 max-w-xl text-sm text-dust">
+              Kept in this browser for your account. This copy of Gatefold has no database connected
+              yet.
+            </p>
+          )}
         </div>
       )}
     </Tabs>
@@ -199,7 +201,6 @@ const FindMusic = ({ children = 'Find some music' }: { children?: ReactNode }) =
 
 function Songs({ filter, order }: { filter: string; order: Order }) {
   const refs = useSavedRefs('track');
-  const [songs, setSongs] = useQueryState('songs', libraryAddress.songs);
   const found = useTracks(refs);
   if (!refs.length)
     return (
@@ -218,28 +219,12 @@ function Songs({ filter, order }: { filter: string; order: Order }) {
   const source = { label: 'Liked songs', key: 'liked' };
   return (
     <>
-      <div className="mb-7 flex flex-wrap items-center gap-x-6 gap-y-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <PlayAll tracks={tracks} source={source} />
         <ShuffleAll tracks={tracks} source={source} />
-        <span className="text-dust figures">{count(tracks.length, 'song')}</span>
-        <div className="ml-auto">
-          <Choices
-            icons
-            label="Show as"
-            value={songs}
-            onChange={(songs) => void setSongs(songs)}
-            options={[
-              { value: 'wings', name: 'Show wings', label: <Flower2 className="size-5" /> },
-              { value: 'list', name: 'Show a list', label: <Rows3 className="size-5" /> },
-            ]}
-          />
-        </div>
+        <span className="ml-2 text-dust">{count(tracks.length, 'song')}</span>
       </div>
-      {songs === 'wings' ? (
-        <SongField tracks={tracks} source={source} />
-      ) : (
-        <TrackList tracks={tracks} source={source} plays />
-      )}
+      <TrackList tracks={tracks} source={source} plays columns />
       <Missing found={found} />
     </>
   );
@@ -247,7 +232,6 @@ function Songs({ filter, order }: { filter: string; order: Order }) {
 
 function Albums({ filter, order }: { filter: string; order: Order }) {
   const refs = useSavedRefs('album');
-  const [view, setView] = useQueryState('view', libraryAddress.view);
   const found = useAlbums(refs);
   if (!refs.length)
     return (
@@ -256,7 +240,7 @@ function Albums({ filter, order }: { filter: string; order: Order }) {
       </Empty>
     );
   if (allOutOfReach(found)) return <OutOfReach found={found} />;
-  if (!found.here.length && found.coming) return <BlankSleeves />;
+  if (!found.here.length && found.coming) return <BlankTiles />;
   const albums = arrange(
     found.here.filter((album) => has(filter, album.title, album.artist.name)),
     order,
@@ -265,20 +249,8 @@ function Albums({ filter, order }: { filter: string; order: Order }) {
   );
   return (
     <>
-      <div className="mb-6 flex items-center justify-between">
-        <span className="text-dust figures">{count(albums.length, 'album')}</span>
-        <Choices
-          icons
-          label="Show as"
-          value={view}
-          onChange={(view) => void setView(view)}
-          options={[
-            { value: 'sleeves', name: 'Show sleeves', label: <LayoutGrid className="size-4.5" /> },
-            { value: 'spines', name: 'Show spines', label: <LibraryBig className="size-4.5" /> },
-          ]}
-        />
-      </div>
-      {view === 'sleeves' ? <SleeveGrid albums={albums} /> : <Spines albums={albums} />}
+      <p className="mb-4 text-dust">{count(albums.length, 'album')}</p>
+      <AlbumTiles albums={albums} />
       <Missing found={found} what="album" />
     </>
   );
@@ -294,7 +266,7 @@ function Artists({ filter, order }: { filter: string; order: Order }) {
       </Empty>
     );
   if (allOutOfReach(found)) return <OutOfReach found={found} />;
-  if (!found.here.length && found.coming) return <BlankSleeves />;
+  if (!found.here.length && found.coming) return <BlankTiles />;
   return (
     <>
       <ArtistRow
@@ -316,7 +288,7 @@ function Playlists({ filter }: { filter: string }) {
   );
   const { newPlaylist, newSmartPlaylist } = useNewPlaylist();
   const make = (
-    <div className="flex flex-wrap items-center gap-6">
+    <div className="flex flex-wrap items-center gap-2">
       <Button onClick={() => newPlaylist()}>New playlist</Button>
       <Button variant="outline" onClick={newSmartPlaylist}>
         New smart playlist
@@ -335,27 +307,37 @@ function Playlists({ filter }: { filter: string }) {
     );
   return (
     <>
-      <div className="mb-7">{make}</div>
-      <ul className="grid grid-cols-2 gap-x-7 gap-y-10 @2xl:grid-cols-3 @4xl:grid-cols-4 @6xl:grid-cols-5">
+      <div className="mb-5">{make}</div>
+      <Tiles>
         {playlists.map((playlist) => (
           <li key={playlist.id} className="min-w-0">
-            <Link href={`/playlist/${playlist.id}`} className="group block">
-              {playlist.rules ? (
-                <SmartCover playlist={playlist} rules={playlist.rules} />
-              ) : (
-                <TwoFold>
-                  <Mosaic refs={playlist.items.map((item) => item.ref)} title={playlist.title} />
-                </TwoFold>
-              )}
-              <span className="wide mt-5 block truncate pb-[0.08em] spine text-xl">
-                {playlist.title}
-              </span>
-              <span className="block truncate text-sm text-dust figures">{below(playlist)}</span>
+            <Link href={`/playlist/${playlist.id}`} className="group block rounded-lg">
+              <PlaylistFace playlist={playlist} />
             </Link>
           </li>
         ))}
-      </ul>
+      </Tiles>
     </>
+  );
+}
+
+function PlaylistFace({ playlist }: { playlist: Playlist }) {
+  const { playing } = useSourcePlaying(`playlist:${playlist.id}`);
+  const { id, title, rules, items } = playlist;
+  return (
+    <TileFace
+      key={id}
+      cover={
+        rules ? (
+          <SmartCover title={title} rules={rules} />
+        ) : (
+          <Mosaic refs={items.map((item) => item.ref)} title={title} />
+        )
+      }
+      title={title}
+      by={below(playlist)}
+      playing={playing}
+    />
   );
 }
 
@@ -365,13 +347,9 @@ function below(playlist: Playlist): string {
   return [count(playlist.items.length, 'track'), company].filter(Boolean).join(', ');
 }
 
-function SmartCover({ playlist, rules }: { playlist: Playlist; rules: SmartRules }) {
+function SmartCover({ title, rules }: { title: string; rules: SmartRules }) {
   const { tracks } = useSmartTracks(rules);
-  return (
-    <TwoFold>
-      <Mosaic refs={tracks.map((track) => track.ref)} title={playlist.title} />
-    </TwoFold>
-  );
+  return <Mosaic refs={tracks.map((track) => track.ref)} title={title} />;
 }
 
 function Podcasts({ filter }: { filter: string }) {
@@ -397,16 +375,16 @@ function Podcasts({ filter }: { filter: string }) {
   const found = shows.here.filter((show) => has(filter, show.title, show.artist.name));
   const saved = episodes.here.filter((one) => has(filter, one.title, one.artist.name));
   return (
-    <div className="space-y-14">
+    <div className="space-y-10">
       {showRefs.length > 0 && (
         <section>
-          {!shows.here.length && shows.coming ? <BlankSleeves /> : <SleeveGrid albums={found} />}
+          {!shows.here.length && shows.coming ? <BlankTiles /> : <AlbumTiles albums={found} />}
           <Missing found={shows} what="show" />
         </section>
       )}
       {episodeRefs.length > 0 && (
         <section>
-          <h2 className="mb-2 spine text-2xl">Saved episodes</h2>
+          <h2 className="mb-2 text-xl heading">Saved episodes</h2>
           <EpisodeList
             episodes={saved}
             source={{ label: 'Saved episodes', key: 'saved-episodes' }}
@@ -438,7 +416,7 @@ function History({ filter }: { filter: string }) {
   return (
     <div className={cn(!tracks.length && 'text-dust')}>
       {tracks.length ? (
-        <TrackList tracks={tracks} source={{ label: 'Played recently', key: 'recent' }} />
+        <TrackList tracks={tracks} source={{ label: 'Played recently', key: 'recent' }} columns />
       ) : (
         'No match in your history.'
       )}

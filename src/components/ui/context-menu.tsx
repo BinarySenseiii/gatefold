@@ -4,7 +4,7 @@ import { ContextMenu as ContextMenuPrimitive } from 'radix-ui';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 import { keepMovedFocus } from './keep-focus';
-import { menuItem, menuLabel, menuSeparator, menuSurface } from './surface';
+import { menuItem, menuSeparator, menuSurface } from './surface';
 
 const surface = cn(menuSurface, 'origin-(--radix-context-menu-content-transform-origin)');
 
@@ -41,19 +41,6 @@ function ContextMenuItem({
     <ContextMenuPrimitive.Item
       data-slot="context-menu-item"
       className={cn(menuItem, className)}
-      {...props}
-    />
-  );
-}
-
-function ContextMenuLabel({
-  className,
-  ...props
-}: ComponentProps<typeof ContextMenuPrimitive.Label>) {
-  return (
-    <ContextMenuPrimitive.Label
-      data-slot="context-menu-label"
-      className={cn(menuLabel, className)}
       {...props}
     />
   );
@@ -110,7 +97,6 @@ export {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
-  ContextMenuLabel,
   ContextMenuSeparator,
   ContextMenuSub,
   ContextMenuSubContent,

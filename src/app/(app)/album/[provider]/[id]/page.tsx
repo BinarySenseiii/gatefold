@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { AlbumGatefold } from '@/features/music/gatefold';
+import { AlbumTiles } from '@/features/music/tile';
 import { TrackList } from '@/features/music/track-list';
-import { SleeveShelf } from '@/features/music/sleeve';
 import { shareCard } from '@/lib/share-card';
 import { sourceOf } from '@/modules/catalog';
 import { catalog, CatalogError } from '@/modules/catalog/server';
@@ -47,7 +47,7 @@ export default async function AlbumPage({ params }: Props) {
   return (
     <article className="gutter">
       <AlbumGatefold album={album} />
-      <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-12 @6xl:grid-cols-[minmax(0,1fr)_16rem]">
+      <div className="mt-9 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-10 @4xl:grid-cols-[minmax(0,1fr)_14rem]">
         <div>
           {album.tracks.length > 0 ? (
             <TrackList
@@ -70,7 +70,7 @@ export default async function AlbumPage({ params }: Props) {
             </p>
           )}
         </div>
-        <aside aria-label="Liner notes" className="max-w-2xl space-y-7 @6xl:pt-4">
+        <aside aria-label="Liner notes" className="max-w-2xl space-y-6 @4xl:pt-3">
           {album.notes && <p className="whitespace-pre-line text-dust">{album.notes}</p>}
           <dl className="space-y-4">
             <Note term="Licence">
@@ -104,7 +104,7 @@ export default async function AlbumPage({ params }: Props) {
       {more.length > 0 && (
         <div className="bleed">
           <Section title={`More from ${album.artist.name}`}>
-            <SleeveShelf albums={more} />
+            <AlbumTiles albums={more} row />
           </Section>
         </div>
       )}

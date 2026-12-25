@@ -25,7 +25,7 @@ test('a queue survives a visit while its source is down', async ({ page }) => {
   await outage(page);
   await page.goto('/home');
   await expect(page.getByRole('heading', { name: 'Trending this week' })).toBeVisible();
-  await expect(player(page)).toHaveCount(0);
+  await expect(player(page)).toContainText('Nothing playing');
   await page.unroute(TRACKS);
   await page.goto('/explore');
   await expect(player(page)).toContainText('Ridge');

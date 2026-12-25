@@ -3,6 +3,7 @@
 import { cn } from '@/lib/utils';
 import { useEffect, useRef, useState } from 'react';
 import type { Artwork } from '@/modules/catalog';
+import { Mark } from './logo';
 
 type Props = {
   artwork: Artwork | null;
@@ -62,12 +63,16 @@ export function Cover({ artwork, title, sizes = '200px', eager, className, alt =
           className,
         )}
       >
-        <span
-          aria-hidden
-          className="line-clamp-4 w-full p-[7cqw] spine text-[15cqw] leading-[0.92] text-dust"
-        >
-          {title}
-        </span>
+        {title ? (
+          <span
+            aria-hidden
+            className="line-clamp-4 w-full p-[9cqw] text-[max(0.6rem,12cqw)] leading-[1.05] heading text-dust"
+          >
+            {title}
+          </span>
+        ) : (
+          <Mark className="m-auto h-[32%] w-2/5 text-track" />
+        )}
       </span>
     );
   }
@@ -89,7 +94,7 @@ export function Cover({ artwork, title, sizes = '200px', eager, className, alt =
       decoding="async"
       draggable={false}
       onError={() => setFailed({ of: key, tries: tries + 1 })}
-      className={cn('aspect-square w-full bg-sleeve object-cover', className)}
+      className={cn('aspect-square w-full bg-lift object-cover', className)}
     />
   );
 }

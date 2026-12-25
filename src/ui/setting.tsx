@@ -27,11 +27,11 @@ export function SettingRow({
     >
       <div className="max-w-md min-w-0">
         {htmlFor ? (
-          <Label htmlFor={htmlFor} className="text-lg font-semibold">
+          <Label htmlFor={htmlFor} className="text-lg font-medium">
             {title}
           </Label>
         ) : (
-          <p className="text-lg font-semibold">{title}</p>
+          <p className="text-lg font-medium">{title}</p>
         )}
         {note && <p className="mt-0.5 text-dust">{note}</p>}
       </div>

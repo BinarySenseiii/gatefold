@@ -23,7 +23,7 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        'group/select inline-flex h-11 w-fit items-center gap-2 text-base font-semibold whitespace-nowrap text-ink underline decoration-[1.5px] underline-offset-6 transition hover:decoration-[3px]',
+        'group/select inline-flex h-11 w-fit items-center gap-2 rounded-full bg-lift px-4.5 text-base font-medium whitespace-nowrap text-ink transition-colors hover:bg-track',
         className,
       )}
       {...props}

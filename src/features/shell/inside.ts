@@ -1,6 +1,6 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { isInside } from '@/ui/turn/turn';
+import { isInside } from './places';
 
 export const useInside = () => isInside(usePathname());

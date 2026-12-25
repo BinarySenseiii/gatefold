@@ -8,9 +8,6 @@ import { dayName, spent } from './words';
 const monthOf = (day: string) =>
   new Date(day).toLocaleDateString('en', { month: 'short', timeZone: 'UTC' });
 
-const lozenge = (x: number, y: number, r: number) =>
-  `M${x} ${(y - r).toFixed(3)}L${(x + r).toFixed(3)} ${y}L${x} ${(y + r).toFixed(3)}L${(x - r).toFixed(3)} ${y}Z`;
-
 export function HalfYear({ days, today }: Pick<Statistics, 'days' | 'today'>) {
   const [shown, setShown] = useState<Day | null>(null);
   const weeks = useMemo(() => weeksUpTo(today, days), [today, days]);
@@ -56,17 +53,19 @@ export function HalfYear({ days, today }: Pick<Statistics, 'days' | 'today'>) {
       >
         {weeks.map((week, x) =>
           week.map((day, y) => (
-            <path
+            <circle
               key={day.day}
-              d={lozenge(x + 0.5, y + 0.5, size(day))}
+              cx={x + 0.5}
+              cy={y + 0.5}
+              r={size(day)}
               className={
-                shown?.day === day.day ? 'fill-label' : day.seconds ? 'fill-ink' : 'fill-track'
+                shown?.day === day.day ? 'fill-ink' : day.seconds ? 'fill-label' : 'fill-track'
               }
             />
           )),
         )}
       </svg>
-      <figcaption className="mt-4 text-dust figures">
+      <figcaption className="mt-4 text-dust">
         {told
           ? `${shown ? '' : 'Your biggest day was '}${dayName(told.day)}: ${spent(told.seconds).replace('Nothing', 'nothing')}.`
           : 'Nothing yet.'}

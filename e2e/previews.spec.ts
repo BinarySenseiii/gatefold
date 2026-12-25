@@ -10,7 +10,7 @@ test.use({
 
 test('a shared link carries a title, a description and the cover', async ({ page, request }) => {
   await page.goto('/');
-  expect(await says(page, 'title')).toBe('Gatefold: flip until something stops you');
+  expect(await says(page, 'title')).toBe('Gatefold: every record has its own light');
   expect(await says(page, 'description')).toContain('open-source player');
   expect(await says(page, 'site_name')).toBe('Gatefold');
   const picture = (await says(page, 'image'))!;

@@ -10,7 +10,7 @@ function Tabs(props: ComponentProps<typeof TabsPrimitive.Root>) {
 
 function TabsList({ className, ...props }: ComponentProps<typeof TabsPrimitive.List>) {
   return (
-    <TabsPrimitive.List data-slot="tabs-list" className={cn('flex gap-7', className)} {...props} />
+    <TabsPrimitive.List data-slot="tabs-list" className={cn('flex gap-2', className)} {...props} />
   );
 }
 
@@ -19,7 +19,7 @@ function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsPrimitiv
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        'h-11 text-lg font-semibold decoration-2 underline-offset-8 -outline-offset-2 transition-colors hover:text-label data-[state=active]:underline',
+        'h-11 shrink-0 rounded-full bg-panel px-4.5 text-dust transition-colors duration-300 hover:text-ink data-[state=active]:bg-ink data-[state=active]:text-room',
         className,
       )}
       {...props}

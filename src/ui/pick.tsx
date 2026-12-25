@@ -36,9 +36,9 @@ export function Pick<Value extends string>({
       <SelectTrigger
         aria-label={label}
         className={cn(
-          plain !== undefined && value !== plain && 'text-label',
+          plain !== undefined && value !== plain && 'bg-ink text-room hover:bg-ink/88',
           says &&
-            'inline h-auto text-left text-[length:inherit] leading-[inherit] whitespace-normal decoration-2 underline-offset-[7px] hover:decoration-4',
+            'inline h-auto rounded-sm bg-transparent px-0 text-left text-[length:inherit] leading-[inherit] whitespace-normal text-label underline underline-offset-4 hover:bg-transparent hover:decoration-2',
         )}
       >
         <SelectValue>{says?.(value)}</SelectValue>

@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { RoomPage } from '@/features/room/room-page';
-import { PhoneTop } from '@/features/shell/nav';
 import { supabaseEnv } from '@/modules/auth/env';
 
 export const metadata: Metadata = {
@@ -10,10 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default async function Page({ params }: PageProps<'/room/[id]'>) {
-  return (
-    <>
-      <PhoneTop />
-      <RoomPage id={(await params).id} live={supabaseEnv} />
-    </>
-  );
+  return <RoomPage id={(await params).id} live={supabaseEnv} />;
 }

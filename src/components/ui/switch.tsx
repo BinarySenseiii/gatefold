@@ -9,14 +9,14 @@ function Switch({ className, ...props }: ComponentProps<typeof SwitchPrimitive.R
     <SwitchPrimitive.Root
       data-slot="switch"
       className={cn(
-        'group/switch relative h-7 w-14 shrink-0 p-1 transition-colors before:absolute before:inset-x-3 before:top-1/2 before:h-[3px] before:-translate-y-1/2 before:bg-track before:transition-colors disabled:pointer-events-none disabled:opacity-50 data-[state=checked]:before:bg-label',
+        'group/switch h-8 w-14 shrink-0 rounded-full bg-track p-1 transition-colors disabled:pointer-events-none disabled:opacity-50 data-[state=checked]:bg-glow',
         className,
       )}
       {...props}
     >
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
-        className="block size-5 rotate-45 bg-dust transition-[translate,background-color,scale] duration-300 ease-out-soft group-active/switch:scale-110 data-[state=checked]:translate-x-7 data-[state=checked]:bg-label"
+        className="block size-6 rounded-full bg-white transition-[translate,background-color,scale] duration-300 ease-out-soft group-active/switch:scale-90 data-[state=checked]:translate-x-6 data-[state=checked]:bg-night"
       />
     </SwitchPrimitive.Root>
   );

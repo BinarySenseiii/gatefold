@@ -24,7 +24,7 @@ function DialogOverlay({ className, ...props }: ComponentProps<typeof DialogPrim
 }
 
 export const dialogPanel =
-  'pointer-events-auto max-h-[90dvh] w-full max-w-md overflow-y-auto dogear p-7 text-popover-foreground shadow-pop outline-none data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-2 data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:ease-out-soft data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4 sm:m-4';
+  'pointer-events-auto max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-xl bg-panel p-7 text-popover-foreground max-sm:rounded-b-none shadow-pop outline-none data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-2 data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:ease-out-soft data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4 sm:m-4';
 export const dialogFrame =
   'pointer-events-none fixed inset-0 z-60 grid place-items-end sm:place-items-center';
 
@@ -52,21 +52,11 @@ function DialogContent({
   );
 }
 
-function DialogFooter({ className, ...props }: ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="dialog-footer"
-      className={cn('mt-7 flex flex-wrap items-center justify-end gap-3', className)}
-      {...props}
-    />
-  );
-}
-
 function DialogTitle({ className, ...props }: ComponentProps<typeof DialogPrimitive.Title>) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('pr-6 spine text-2xl', className)}
+      className={cn('pr-6 text-2xl heading', className)}
       {...props}
     />
   );
@@ -79,10 +69,10 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn('mt-3 text-dust', className)}
+      className={cn('mt-2 text-dust', className)}
       {...props}
     />
   );
 }
 
-export { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle };
+export { Dialog, DialogContent, DialogDescription, DialogTitle };

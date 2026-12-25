@@ -67,7 +67,7 @@ test('every way to make a playlist asks a guest to sign in', async ({ page }) =>
       await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 1000 });
     }).toPass();
   };
-  await (await openPlaylists(page)).getByRole('button', { name: 'New playlist' }).click();
+  await choose(page, 'Ridge', 'Add to playlist', 'New playlist');
   await asked();
   await page.keyboard.press('Control+k');
   await page.getByPlaceholder('Search music, or type a command').fill('new playlist');

@@ -18,6 +18,11 @@ const shellKept = (page: Page, says = '') =>
     )
     .toBe(2);
 
+async function openDownloads(page: Page) {
+  await page.getByRole('button', { name: /^You/ }).click();
+  await page.getByRole('menuitem', { name: 'Downloads' }).click();
+}
+
 const downloaded = (page: Page) => page.getByRole('img', { name: 'Downloaded', exact: true });
 
 test('an album is downloaded, and plays after a reload with no internet', async ({
@@ -64,16 +69,16 @@ test('losing the internet keeps the music and the page', async ({ page, context 
   await player(page).getByRole('button', { name: 'Next', exact: true }).first().click();
   await expectPlaying(page, 'Motel Pool');
 
-  await page.getByRole('link', { name: 'Explore', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Home', exact: true }).first().click();
   await expect(page).toHaveURL(/tape-lanterns-1994/);
-  await page.getByRole('link', { name: 'Downloads', exact: true }).click();
+  await openDownloads(page);
   await expect(page).toHaveURL('/downloads');
   await expectPlaying(page, 'Motel Pool');
 
   await context.setOffline(false);
   await expect(page.getByText('You are back online.')).toBeVisible();
-  await page.getByRole('link', { name: 'Explore', exact: true }).first().click();
-  await expect(page).toHaveURL('/explore');
+  await page.getByRole('link', { name: 'Home', exact: true }).first().click();
+  await expect(page).toHaveURL('/home');
   await expectPlaying(page, 'Motel Pool');
 });
 
@@ -101,7 +106,7 @@ test('a download shows how far it is, and can be stopped and removed', async ({ 
   await page.goto('/album/archive/nl-024-cellar');
   await page.getByRole('button', { name: 'Download', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Stop, 2 of 3 saved' })).toBeVisible();
-  await page.getByRole('link', { name: 'Downloads', exact: true }).click();
+  await openDownloads(page);
   const bar = page.getByRole('progressbar', { name: 'Downloading Single Bulb' });
   await expect(bar).toHaveAttribute('aria-valuenow', '50');
   await page.getByRole('button', { name: 'Stop downloading Single Bulb' }).click();

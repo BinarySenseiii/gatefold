@@ -7,7 +7,7 @@ function Input({ className, type, ...props }: ComponentProps<'input'>) {
       type={type}
       data-slot="input"
       className={cn(
-        'w-full min-w-0 border-0 border-b-2 border-input bg-transparent py-2.5 text-xl text-ink transition-colors outline-none placeholder:text-dust hover:border-dust focus:border-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive',
+        'h-12 w-full min-w-0 rounded-md bg-lift px-4 text-[1rem] text-ink outline-offset-2 transition-colors placeholder:text-dust disabled:pointer-events-none disabled:opacity-50 aria-invalid:ring-2 aria-invalid:ring-fault',
         className,
       )}
       {...props}

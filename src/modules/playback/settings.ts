@@ -18,7 +18,7 @@ export type PlaybackSettings = {
   autoplay: boolean;
 };
 
-export const FLAT = EQ_BANDS.map(() => 0);
+const FLAT = EQ_BANDS.map(() => 0);
 
 export const DEFAULT_SETTINGS: PlaybackSettings = {
   volume: 0.8,

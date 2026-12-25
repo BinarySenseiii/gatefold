@@ -8,7 +8,6 @@ import { listeningStatistics } from './statistics.server';
 import { yearOfListening } from './year.server';
 import {
   busiestHour,
-  hoursHeard,
   runs,
   statisticsAsked,
   statisticsSchema,
@@ -46,7 +45,6 @@ describe('the busiest hour', () => {
       }),
     ).toBe(21);
     expect(busiestHour({ week: none, weekend: none })).toBeNull();
-    expect(hoursHeard({ week: none.with(9, 50).with(21, 40), weekend: none.with(21, 30) })).toBe(2);
   });
 });
 

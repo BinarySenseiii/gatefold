@@ -17,7 +17,7 @@ export function Chart({ tracks }: { tracks: Track[] }) {
         columns
       />
       {tracks.length > 10 && (
-        <Button variant="outline" className="mt-5" aria-expanded={all} onClick={() => setAll(!all)}>
+        <Button variant="outline" className="mt-4" aria-expanded={all} onClick={() => setAll(!all)}>
           {all ? 'Show the first ten' : `Show all ${tracks.length}`}
         </Button>
       )}

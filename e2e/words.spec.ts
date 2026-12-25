@@ -5,7 +5,7 @@ test('a transcript follows the voice, and a line takes you there', async ({ page
   await page.goto('/podcast/501');
   await page.getByRole('button', { name: /^Play 26\./ }).click();
   await expectPlaying(page, '26. Listening to concrete');
-  await page.getByRole('button', { name: 'Words' }).first().click();
+  await player(page).getByRole('button', { name: 'Transcript' }).click();
   const words = page.getByRole('list', { name: 'Words' });
   const lines = words.getByRole('button');
   await expect(lines.first()).toBeVisible();
@@ -21,7 +21,9 @@ test('a listener can bring the words to a song', async ({ page }) => {
   const first = page.getByRole('button', { name: /^Play .+ by / }).first();
   await first.click();
   await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible();
-  await page.getByRole('button', { name: 'Words' }).first().click();
+  await expect(player(page).getByRole('button', { name: 'Lyrics' })).toHaveCount(0);
+  await player(page).getByRole('button', { name: 'Credits' }).click();
+  await player(page).getByRole('button', { name: 'Add the lyrics' }).click();
   await expect(page.getByText('Independent artists rarely publish')).toBeVisible();
   const file = page.getByLabel('A file with the words');
   await file.setInputFiles({ name: 'empty.lrc', mimeType: 'text/plain', buffer: Buffer.from('') });
@@ -50,7 +52,7 @@ test('radio carries on from a song', async ({ page }) => {
     'aria-pressed',
     'true',
   );
-  await page.getByRole('button', { name: 'Up next' }).first().click();
+  await player(page).getByRole('button', { name: 'Songs' }).click();
   await expect(page.getByRole('button', { name: /^Play .+ now$/ }).nth(3)).toBeVisible();
 });
 
@@ -58,7 +60,7 @@ test('DJ mode puts the queue in order of key and tempo, and back', async ({ page
   await page.goto('/album/audius/al1');
   await row(page, '.+').first().getByRole('button').first().click();
   await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible();
-  await page.getByRole('button', { name: 'Up next' }).first().click();
+  await player(page).getByRole('button', { name: 'Songs' }).click();
   const queue = page.getByRole('button', { name: /^Play .+ now$/ });
   await expect(queue.nth(2)).toBeVisible();
   const names = () => queue.evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));

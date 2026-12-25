@@ -7,7 +7,6 @@ import type { Track } from '@/modules/catalog';
 import type { QueueItem } from '@/modules/playback';
 import { getPlayback, usePlayback } from '@/modules/playback/react';
 import { Button } from '@/components/ui/button';
-import { Cover } from '@/ui/cover';
 import { count } from '@/ui/format';
 import { IconButton } from '@/ui/icon-button';
 import { Levels } from '../music/levels';
@@ -25,7 +24,7 @@ export function QueueView() {
 
   if (!current) {
     return (
-      <p className="px-5 py-3 text-dust">
+      <p className="p-6 text-dust">
         Nothing is queued. Play something and the rest of the list will wait here.
       </p>
     );
@@ -38,25 +37,13 @@ export function QueueView() {
   }
 
   return (
-    <div className="px-3 pb-8">
-      <div className="flex items-center gap-3 bg-ink/6 p-2">
-        <Cover
-          artwork={current.track.artwork}
-          title={current.track.title}
-          sizes="48px"
-          className="w-12!"
-        />
-        <div className="min-w-0 flex-1">
-          <p className="truncate pb-[0.08em] spine text-lg leading-tight text-label">
-            {current.track.title}
-          </p>
-          <p className="truncate text-sm text-dust">{current.track.artist.name}</p>
-        </div>
-        <Levels paused={paused} className="mr-2" />
-      </div>
-
-      <div className="mt-6 mb-2 flex items-baseline justify-between px-2">
-        <h3 className="text-sm text-dust">
+    <div className="p-3 @md:p-5">
+      <p className="flex h-11 items-center gap-3 px-3 font-medium text-label">
+        <span className="min-w-0 flex-1 truncate">{current.track.title}</span>
+        <Levels paused={paused} />
+      </p>
+      <div className="mt-1 flex min-h-9 items-center justify-between gap-3 pl-3">
+        <h3 className="min-w-0 truncate text-sm text-dust">
           {upcoming.length
             ? `${count(upcoming.length, 'track')} to come${source ? ` from ${source.label}` : ''}`
             : 'Nothing after this'}
@@ -82,7 +69,7 @@ export function QueueView() {
         </AnimatePresence>
       </Reorder.Group>
       {upcoming.length > SHOWN && (
-        <p className="px-2 pt-3 text-sm text-dust">
+        <p className="px-3 pt-3 text-sm text-dust">
           And {upcoming.length - SHOWN} more after these.
         </p>
       )}
@@ -115,28 +102,18 @@ function QueueRow({
       exit={{ opacity: 0, height: 0 }}
       transition={{ duration: 0.2 }}
       whileDrag={{ backgroundColor: 'var(--lift)', zIndex: 2 }}
-      className="group relative flex h-14 items-center gap-3 px-2 hover:bg-ink/6"
+      className="group relative flex h-13 items-center rounded-md pr-1 pl-3 hover:bg-ink/6"
     >
       <Button
         variant="plain"
         size="none"
         onClick={() => getPlayback().jumpTo(uid)}
         aria-label={`Play ${track.title} by ${track.artist.name} now`}
-        className="min-w-0 flex-1 gap-3"
+        className="block! min-w-0 flex-1"
       >
-        <Cover
-          artwork={track.artwork}
-          title={track.title}
-          sizes="40px"
-          className="w-10! shrink-0"
-        />
-        <span className="min-w-0">
-          <span className="block truncate pb-[0.08em] spine text-lg leading-tight">
-            {track.title}
-          </span>
-          <span className="block truncate text-sm text-dust figures">
-            {(dj && musical(track)) || track.artist.name}
-          </span>
+        <span className="block truncate leading-tight">{track.title}</span>
+        <span className="block truncate text-sm text-dust">
+          {(dj && musical(track)) || track.artist.name}
         </span>
       </Button>
       <IconButton
@@ -144,7 +121,7 @@ function QueueRow({
         tip={false}
         size="sm"
         onClick={() => getPlayback().removeFromQueue(uid)}
-        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+        className="hidden group-focus-within:inline-flex group-hover:inline-flex [@media(hover:none)]:inline-flex"
       >
         <X className="size-4" />
       </IconButton>
@@ -160,7 +137,7 @@ function QueueRow({
           const to = index + (event.key === 'ArrowUp' ? -1 : 1);
           if (to >= playingAt() + 1 && to <= last) move(to);
         }}
-        className="cursor-grab touch-none active:cursor-grabbing"
+        className="cursor-grab touch-none group-focus-within:opacity-100 group-hover:opacity-100 active:cursor-grabbing sm:opacity-0 [@media(hover:none)]:opacity-100"
       >
         <GripVertical className="size-4" />
       </Button>

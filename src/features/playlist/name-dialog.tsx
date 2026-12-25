@@ -52,7 +52,7 @@ function NewPlaylistForm({ refs, onDone }: { refs: Ref[]; onDone: () => void }) 
         {!refs.length && (
           <Button
             variant="ghost"
-            className="mr-auto pl-0!"
+            className="mr-auto -ml-3"
             onClick={() => {
               onDone();
               newSmartPlaylist();

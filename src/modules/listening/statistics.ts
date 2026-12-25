@@ -102,10 +102,6 @@ export function weeksUpTo(today: string, days: readonly Day[], weeks = WEEKS_SHO
   );
 }
 
-export const HOURS_FOR_WINGS = 4;
-export const hoursHeard = ({ week, weekend }: Statistics['hours']) =>
-  week.filter((seconds, hour) => seconds + weekend[hour]! > 0).length;
-
 export function busiestHour({ week, weekend }: Statistics['hours']): number | null {
   const both = week.map((seconds, hour) => seconds + weekend[hour]!);
   const most = Math.max(...both);

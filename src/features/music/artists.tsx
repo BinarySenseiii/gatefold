@@ -32,17 +32,17 @@ export function FollowButton({
 
 export function ArtistRow({ artists }: { artists: ArtistSummary[] }) {
   return (
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-x-8 gap-y-3">
+    <ul className="grid staggered grid-cols-3 gap-x-3.5 gap-y-5 md:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] md:gap-x-5">
       {artists.map((artist) => (
         <li key={artist.ref} className="min-w-0">
-          <Link href={refPath('artist', artist.ref)} className="group flex items-center gap-4">
-            <span className="block size-24 shrink-0 transition-[scale] duration-500 ease-out-soft lozenge group-hover:scale-110">
-              <Cover artwork={artist.image} title={artist.name} sizes="96px" />
+          <Link href={refPath('artist', artist.ref)} className="group block rounded-lg text-center">
+            <span className="block overflow-hidden rounded-full transition-transform duration-500 ease-out-soft group-hover:-translate-y-1.5">
+              <Cover artwork={artist.image} title={artist.name} sizes="160px" />
             </span>
-            <span className="min-w-0">
-              <span className="wide block truncate pb-[0.08em] spine text-2xl">{artist.name}</span>
+            <span className="mt-2.5 block">
+              <span className="block truncate font-medium">{artist.name}</span>
               {artist.followers !== null && (
-                <span className="block text-sm text-dust figures">
+                <span className="block text-sm text-dust">
                   {shortNumber(artist.followers)} followers
                 </span>
               )}

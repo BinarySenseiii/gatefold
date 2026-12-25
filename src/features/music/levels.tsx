@@ -5,7 +5,7 @@ export function Levels({ paused, className }: { paused: boolean; className?: str
     <span
       aria-hidden
       data-paused={paused}
-      className={cn('levels inline-flex h-3.5 items-end gap-[2px] text-label', className)}
+      className={cn('levels inline-flex h-3.5 items-end gap-[3px] text-current', className)}
     >
       <i />
       <i />

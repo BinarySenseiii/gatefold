@@ -14,15 +14,14 @@ import { toSignIn, toSignUp } from '@/lib/address';
 import { googleEnabled } from '@/modules/auth/env';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/ui/field';
-import { Folded } from '@/ui/folded';
 import { stopAsking } from './ask';
 
 const START: FormState = { status: 'idle' };
-const link = 'font-semibold text-ink underline underline-offset-4 hover:decoration-2';
+const link = 'font-medium text-ink underline underline-offset-4 hover:text-label';
 
 function Problem({ children }: { children?: ReactNode }) {
   return children ? (
-    <p role="alert" className="font-semibold text-fault">
+    <p role="alert" className="text-fault">
       {children}
     </p>
   ) : null;
@@ -53,11 +52,11 @@ function Sent({
 }) {
   return (
     <div role="status">
-      <Folded as={Heading} text={title} max={Heading === 'h1' ? 7 : 3} />
-      <p className="mt-5 text-lg text-dust">
+      <Heading className="text-2xl heading">{title}</Heading>
+      <p className="mt-2 text-dust">
         {children} <span className="text-ink">{address}</span>
       </p>
-      <p className="mt-5 text-lg">
+      <p className="mt-2 text-dust">
         It can take a few minutes. Check your spam folder if it does not turn up.
       </p>
     </div>
@@ -97,7 +96,7 @@ export function SignInFields({ next, problem, onDone, onSwap }: AccountFormProps
   useDone(state, onDone);
   return (
     <>
-      <form action={action} className="space-y-7" noValidate>
+      <form action={action} className="space-y-5" noValidate>
         <Problem>{state.message ?? problem}</Problem>
         <input type="hidden" name="next" value={next ?? ''} />
         {onDone && <input type="hidden" name="stay" value="1" />}
@@ -122,7 +121,7 @@ export function SignInFields({ next, problem, onDone, onSwap }: AccountFormProps
         </Button>
       </form>
       <Google next={next} />
-      <p className="mt-8 flex flex-wrap justify-between gap-3 text-base">
+      <p className="mt-6 flex flex-wrap justify-between gap-x-6 gap-y-2">
         <Link href="/forgot-password" onClick={stopAsking} className={link}>
           Forgot your password?
         </Link>
@@ -140,9 +139,9 @@ export function SignInFields({ next, problem, onDone, onSwap }: AccountFormProps
 export function SignInForm({ note, ...props }: AccountFormProps & { note?: string }) {
   return (
     <>
-      <Folded text="Sign in" max={7} />
-      {note && <p className="mt-5 text-lg">{note}</p>}
-      <div className="mt-9">
+      <h1 className="text-2xl heading">Sign in</h1>
+      {note && <p className="mt-2 text-dust">{note}</p>}
+      <div className="mt-6">
         <SignInFields {...props} />
       </div>
     </>
@@ -162,7 +161,7 @@ export function SignUpFields({ next, problem, onDone, onSwap }: AccountFormProps
   }
   return (
     <>
-      <form action={action} className="space-y-7" noValidate>
+      <form action={action} className="space-y-5" noValidate>
         <Problem>{state.message ?? problem}</Problem>
         <input type="hidden" name="next" value={next ?? ''} />
         {onDone && <input type="hidden" name="stay" value="1" />}
@@ -195,7 +194,7 @@ export function SignUpFields({ next, problem, onDone, onSwap }: AccountFormProps
         </Button>
       </form>
       <Google next={next} />
-      <p className="mt-8 text-base">
+      <p className="mt-6">
         Already have one?{' '}
         <Swap href={toSignIn({ next })} onSwap={onSwap}>
           Sign in
@@ -208,9 +207,9 @@ export function SignUpFields({ next, problem, onDone, onSwap }: AccountFormProps
 export function SignUpForm(props: AccountFormProps) {
   return (
     <>
-      <Folded text="Make an account" max={7} />
-      <p className="mt-5 text-lg">Free. Like songs, make playlists and keep your history.</p>
-      <div className="mt-8">
+      <h1 className="text-2xl heading">Make an account</h1>
+      <p className="mt-2 text-dust">Free. Like songs, make playlists and keep your history.</p>
+      <div className="mt-6">
         <SignUpFields {...props} />
       </div>
     </>
@@ -228,9 +227,9 @@ export function ForgotForm() {
   }
   return (
     <>
-      <Folded text="Reset your password" max={7} />
-      <p className="mt-5 text-lg">We will email you a link to choose a new one.</p>
-      <form action={action} className="mt-8 space-y-7" noValidate>
+      <h1 className="text-2xl heading">Reset your password</h1>
+      <p className="mt-2 text-dust">We will email you a link to choose a new one.</p>
+      <form action={action} className="mt-6 space-y-5" noValidate>
         <Problem>{state.message}</Problem>
         <Field
           label="Email"
@@ -245,7 +244,7 @@ export function ForgotForm() {
           {pending ? 'Sending' : 'Send reset link'}
         </Button>
       </form>
-      <p className="mt-8 text-base">
+      <p className="mt-6">
         <Link href="/sign-in" className={link}>
           Back to sign in
         </Link>
@@ -258,8 +257,8 @@ export function ResetForm() {
   const [state, action, pending] = useActionState(resetPassword, START);
   return (
     <>
-      <Folded text="Choose a new password" max={7} />
-      <form action={action} className="mt-9 space-y-7" noValidate>
+      <h1 className="text-2xl heading">Choose a new password</h1>
+      <form action={action} className="mt-6 space-y-5" noValidate>
         <Problem>{state.message}</Problem>
         <Field
           label="New password"

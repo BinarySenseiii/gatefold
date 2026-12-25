@@ -87,33 +87,31 @@ test('a guest who wants a smart playlist signs in first', async ({ page }) => {
 test('the daily mix says why, stays put and can be saved', async ({ page }) => {
   await page.goto('/home');
   await expect(page.getByRole('heading', { name: 'Trending this week' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: "Today's mix" })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Today’s mix' })).toHaveCount(0);
 
   await openAs(page, '/home');
-  await expect(page.getByRole('heading', { name: "Today's mix" })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Today’s mix' })).toHaveCount(0);
   await like(page, 'al1', ['Ridge', 'Tarn']);
   await like(page, 'al5', ['Steam']);
   await page.goto('/home');
-  const mix = page.locator('section', { has: page.getByRole('heading', { name: "Today's mix" }) });
-  await expect(mix.locator('ol').getByRole('listitem').first()).toContainText(
-    /close to (Ridge|Tarn|Steam)/,
+  const mix = page.locator('section', { has: page.getByRole('heading', { name: 'Today’s mix' }) });
+  await expect(mix.locator('ul').getByRole('listitem').first()).toContainText(
+    /Close to (Ridge|Tarn|Steam)/,
   );
-  const order = () => mix.locator('ol').getByRole('listitem').allInnerTexts();
+  const order = () => mix.locator('ul').getByRole('listitem').allInnerTexts();
   const before = await order();
   for (const liked of ['Ridge', 'Tarn', 'Steam'])
     await expect(
-      mix.locator('ol').getByRole('button', { name: new RegExp(`^Play ${liked} by`) }),
+      mix.locator('ul').getByRole('button', { name: new RegExp(`^Play ${liked} by`) }),
     ).toHaveCount(0);
 
   await page.reload();
-  await expect(mix.locator('ol').getByRole('listitem')).toHaveCount(before.length);
+  await expect(mix.locator('ul').getByRole('listitem')).toHaveCount(before.length);
   expect(await order()).toEqual(before);
 
-  const spine = mix.locator('ul').getByRole('button').nth(5);
-  const title = (await spine.getAttribute('aria-label'))!.match(
-    /^Play (.+) from today's mix$/,
-  )![1]!;
-  await spine.click();
+  const cover = mix.locator('ul').getByRole('button').nth(3);
+  const title = (await cover.getAttribute('aria-label'))!.match(/^Play (.+) by /)![1]!;
+  await cover.click();
   await expectPlaying(page, title);
 
   await mix.getByRole('button', { name: 'Save mix' }).click();

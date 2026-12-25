@@ -65,12 +65,12 @@ export function SmartPage({ playlist, rules }: { playlist: Playlist; rules: Smar
             </Button>
           }
         >
-          <p className="max-w-xl text-xl font-medium">{describe(rules)}</p>
+          <p className="max-w-xl">{describe(rules)}</p>
         </PlaylistFrame>
 
-        <div className="mt-10">
+        <div className="mt-7">
           {tracks.length ? (
-            <TrackList tracks={tracks} source={source} art={false} />
+            <TrackList tracks={tracks} source={source} />
           ) : allOutOfReach(found) ? (
             <OutOfReach found={found}>
               Your rules are safe. The tracks could not be read just now.
@@ -86,7 +86,7 @@ export function SmartPage({ playlist, rules }: { playlist: Playlist; rules: Smar
             </Empty>
           )}
           {tracks.length > 0 && (
-            <p className="mt-8 max-w-xl text-dust">
+            <p className="mt-6 max-w-xl text-sm text-dust">
               Only you can open a smart playlist, because it shows what you listen to. To share one,
               save it as a normal playlist first.
             </p>

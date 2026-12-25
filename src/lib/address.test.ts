@@ -31,10 +31,9 @@ describe('the address', () => {
       length: 'any',
       keep: 'any',
     });
-    expect(loadLibrary(query(toLibrary({ tab: 'albums', view: 'spines' })))).toMatchObject({
+    expect(loadLibrary(query(toLibrary({ tab: 'albums', order: 'title' })))).toMatchObject({
       tab: 'albums',
-      view: 'spines',
-      order: 'added',
+      order: 'title',
     });
   });
 
