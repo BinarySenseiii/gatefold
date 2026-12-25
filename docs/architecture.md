@@ -71,7 +71,7 @@ The engine knows nothing about downloads. It is given `urlOf`, which answers wit
 
 What counts as a play, what is kept about one, and the list everything else reads. A play carries its own id, so sending it twice counts once, and the artist's reference, because that cannot be looked up after a track is withdrawn. The browser and Postgres build the same list, and a test holds them together. The daily mix notices for itself when history is cleared.
 
-`statistics.server.ts` adds plays up in Postgres, on the listener's own clock: the browser sends its time zone, and hours, days and weekends are read in it. Carried over plays are left out, because they have no true time. `statistics.ts` holds the shape of the answer and the sums that need no database. `features/listening/draw-day.ts` turns the hours into wings: the fold is a day from 6 am to 6 am, weekdays open to the left and the weekend to the right.
+`statistics.server.ts` adds plays up in Postgres, on the listener's own clock: the browser sends its time zone, and hours, days and weekends are read in it. Carried over plays are left out, because they have no true time. `statistics.ts` holds the shape of the answer and the sums that need no database. `features/listening/day-hours.tsx` draws the hours as one day from 6 am to 6 am, weekdays above the line and the weekend below it.
 
 `year.server.ts` gathers one calendar year the same way, and `features/listening/draw-year.ts` draws the picture to share on a canvas in the browser, so it is sent nowhere until the listener shares it.
 
@@ -187,53 +187,47 @@ One list says what each command is called, its key, when it applies and what it 
 
 **Two layers.** `src/components/ui` holds shadcn/ui components, drawn in our colours and corners. `components.json` points there, so `npx shadcn add` puts new ones beside them. `src/ui` holds what we build from those: a `Dialog` with a title, one set of menu items for both kinds of menu, a `Pick` that can sit inside a sentence. Screens use either, and do not style a bare `<button>` or `<select>`.
 
-**One folded sheet.** The whole app is a sheet of paper with one fold. The page you are reading lies on the left leaf, the song lies on the right one, and the song runs down the fold between them. Opening the player turns the page over that fold. On a phone the fold runs across, above the player.
+**Covers on one side, the song on the other.** There is no sidebar. A header holds the name, Home, Library, search, news and the listener's own menu. Everything there is to browse sits in one row of chips below it. The player stands on the right and never moves. On a phone the header shrinks, three tabs sit at the bottom, and the player is a small bar above them that opens to the full screen.
 
-| Part                                       | Where                                            |
-| ------------------------------------------ | ------------------------------------------------ |
-| The two leaves, and where the fold is      | `src/features/shell/fold.tsx` and `stage.tsx`    |
-| The four corners, the name and `Playlists` | `src/features/shell/nav.tsx`                     |
-| Seek bar and controls on the fold          | `src/features/player/dock.tsx`, `scrubber.tsx`   |
-| The listening view                         | `src/features/player/full-player.tsx`            |
-| The sheet for pages outside the app        | `src/features/shell/open-sheet.tsx`, `landing/*` |
+| Part                                  | Where                                             |
+| ------------------------------------- | ------------------------------------------------- |
+| The frame around every page           | `src/features/shell/app-shell.tsx`                |
+| Header, chips, tabs and your own menu | `src/features/shell/header.tsx`, `places.ts`      |
+| The player on the right               | `src/features/player/dock.tsx`, `now-playing.tsx` |
+| The full player                       | `src/features/player/full-player.tsx`             |
+| The front page                        | `src/features/landing`                            |
 
-**Every song has its own wings.** `src/ui/wings/shape.ts` turns a reference such as `audius:123` into the same pair of wings every time, with no image and nothing stored. `drawWings` draws them open as far as the song has played, so the drawing is the progress bar. `Wings` is a still one for lists, drawn once when it comes into view. `LiveWings` is the moving one: it listens to the sound, runs at 31 frames a second, draws more simply where that is too much, and stops when nothing changes.
+**Every record has its own light.** `src/ui/glow` finds the colour of a cover. `useGlow(track)` reads the picture on a small canvas, takes its strongest colour and brings it to a lightness that can be read on the page, once for each theme. A picture that cannot be read across origins gets a colour made from its reference, so the same song always glows the same. The player puts that colour on `<html>` as `--glow`, and the buttons, the wave and the shadow under the cover read it. A test holds every colour to a contrast of at least 4.5.
 
-**Every song brings its own colours.** `src/ui/wings/worlds.ts` holds ten pairs of colours, and a song always gets the same pair. `World` puts them on `<html>` as `--deep`, `--back`, `--page`, `--night` and `--mark`, and every other colour is mixed from those five in `globals.css`: `room`, `sleeve`, `ink`, `dust`, `label` and the shadcn names. `on-page` and `on-deep` say which leaf an element is printed on. A test holds every pair to a contrast of at least 4.5. When nothing plays, the page can lend its own colours with `LightFrom`.
+**A cover has a back.** What used to need another screen is printed there: the songs to come, the words, and the credits. `now-playing.tsx` turns it, and what is on offer depends on what is playing: a song without words has no button for them.
 
-**Light and dark.** Light prints the page in the pair's pale colour, dark in its night colour. Light is the default. The theme and the last colours are kept in the browser and set before the first paint.
+**Light and dark.** The tokens are in `globals.css`: `room` behind everything, `panel` for what lies on it, `lift` for what can be pressed, `ink` and `dust` for text. Dark is the default. The theme and the last colour are kept in the browser and set before the first paint.
 
-**Type that folds.** Anybody can be anything from half to one and a half times its normal width. `Folded` narrows a heading letter by letter toward the fold, `songType` sets the titles of an album or playlist as wide as the songs are long, and names widen under the pointer. A heading keeps its plain text as its label, so a screen reader reads it as words.
+**One typeface.** Mona Sans, set in `globals.css`.
 
 ### Movement
 
-| What                           | Where                        | What it tells you                             |
-| ------------------------------ | ---------------------------- | --------------------------------------------- |
-| The page turning between pages | `src/ui/turn`                | Which way you went: on, or back               |
-| The page turning over the fold | `PageLeaf` in `shell/fold`   | The player was underneath all along           |
-| The wings opening              | `src/ui/wings/live`          | How far the song is, and how it sounds        |
-| A sleeve flying to its page    | `ViewTransition` in `sleeve` | It is the same record                         |
-| A record coming off the shelf  | `src/features/music/shelf`   | Which one you are pointing at                 |
-| The card out of a button       | `src/ui/fluid`               | Where it came from, and where it will go back |
+| What                              | Where                          | What it tells you                         |
+| --------------------------------- | ------------------------------ | ----------------------------------------- |
+| The played part of the line       | `src/features/player/seek.tsx` | How far the song is, and that it is alive |
+| The cover turning over            | `now-playing.tsx`              | It is the same record, seen from behind   |
+| The light changing colour         | `--glow` on `<html>`           | Another song has started                  |
+| A cover flying to its page        | `ViewTransition` in `music`    | It is the same record                     |
+| The theme opening from its button | `src/features/theme/iris.ts`   | What you pressed changed everything       |
 
-- **Turning a page costs no time.** It is a view transition, so the next page is already rendered when it starts. `turn.ts` works out the frames and is tested without a browser. The controls on the fold have their own `viewTransitionName` and stand still. Any press or key finishes it at once, and Back and Forward skip it.
-- `<html>` carries `view-transition-name: root` in its own style. Without that, React leaves the page itself out of the transition.
-- While a page turns, React asks Chrome for every animation under `<html>`, and Chrome 159 sometimes crashes the whole tab while it answers. `PageTurn` answers that one question itself with an empty list. React only uses the list to save a little work, so nothing looks different. Try taking this out when Chrome or React changes.
-- People who ask for less motion get none of it: the wings hold still and pages change at once.
+People who ask for less motion get none of it: the line is still and covers change at once.
 
-## The 3D crate
+## The front page
 
-Three.js loads on its own, after the page is usable, and only where WebGL works, motion is welcome and data saving is off. A CSS crate is already on screen and stays if anything fails. The record at the front lends its colours to the whole page. The scene draws on demand, so a still crate costs nothing.
-
-Archive artwork cannot be read across origins, so only Audius sleeves go in the crate.
+`src/features/landing/scene.ts` draws a sleeve that opens and lights the room, in one WebGL shader with no library. The records in it are playing on Audius now, and pressing the sleeve plays the one in front. The scene lowers its own resolution when frames come slowly, holds still for people who ask for less motion, and stops when it is out of sight. Without WebGL, or with data saving on, the cover is a picture with its glow behind it. When Audius does not answer, or a picture cannot be read, a drawing from `public/covers` takes its place.
 
 ## Choices that differ from the first brief
 
-| Asked for                      | Done instead          | Why                                                        |
-| ------------------------------ | --------------------- | ---------------------------------------------------------- |
-| One audio instance             | One engine, two decks | Crossfade needs two                                        |
-| Artist, album and track tables | References only       | Provider caching rules, and the free database holds 500 MB |
-| Fifteen sidebar links          | Four, plus playlists  | The rest are one step inside those four                    |
-| Framer Motion                  | `motion`              | Same library under its current name                        |
-| GSAP, drei, React Hook Form    | Left out              | Nothing here needed them                                   |
-| Prisma 8                       | Prisma 7              | Its client package is not on the stable channel yet        |
+| Asked for                       | Done instead          | Why                                                        |
+| ------------------------------- | --------------------- | ---------------------------------------------------------- |
+| One audio instance              | One engine, two decks | Crossfade needs two                                        |
+| Artist, album and track tables  | References only       | Provider caching rules, and the free database holds 500 MB |
+| Fifteen sidebar links           | No sidebar            | One row of chips, and a menu for what is yours             |
+| Framer Motion                   | `motion`              | Same library under its current name                        |
+| GSAP, Three.js, React Hook Form | Left out              | One shader and CSS do what was needed of them              |
+| Prisma 8                        | Prisma 7              | Its client package is not on the stable channel yet        |

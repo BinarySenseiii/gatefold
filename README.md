@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/cover.jpg" alt="Gatefold: Discover. Listen. Feel. The name runs across a folded sheet, with the home and album screens beside it." width="100%">
+  <img src="docs/cover.jpg" alt="Gatefold: every record has its own light. The home screen and the phone player, each lit in the colour of its cover." width="100%">
 </p>
 
 # Gatefold
 
-An open-source player for independent artists, openly licensed records, live concert tapes and podcasts. The whole app is one folded sheet: the page on one side, the song on the other, and every song opens its own wings as it plays.
+An open-source player for independent artists, openly licensed records, live concert tapes and podcasts. Covers on one side, the song on the other, and the player glows in the colour of whatever is playing.
 
 Gatefold hosts no audio. Songs stream from [Audius](https://audius.co), concerts and netlabel releases from the [Internet Archive](https://archive.org/details/audio), and podcasts from their makers, found through the [Podcast Index](https://podcastindex.org).
 
@@ -51,7 +51,7 @@ In Supabase, under **Authentication**, then **URL Configuration**, add `http://l
 - **Together:** share a playlist by link, or invite people to build one with you. Each track shows who added it. Open a room and everyone in it hears the same second
 - **News:** new episodes, new songs by artists you follow, and what friends add to playlists you share
 - **On other websites:** a player for any album, show or open playlist, from one line of code
-- **Your listening:** hours, artists, songs, days in a row, a day of your own drawn as wings, and a year that unfolds with a picture to share
+- **Your listening:** hours, artists, songs, days in a row, your day hour by hour, and your year with a picture to share
 - **For you:** smart playlists that fill themselves from rules you write as a sentence, and a daily mix that says why each track is in it
 - **Accounts:** listening is open to everyone, and saving asks you to sign in without leaving the page or stopping the music. Email sign-up, reset, deletion
 - **Everywhere:** keyboard shortcuts, Ctrl or ⌘ + K, phone layout, reduced motion, and a front page that works without WebGL
@@ -86,9 +86,9 @@ src/modules/room       listening in step with friends
 src/modules/news       what is new since the listener last looked
 src/modules/auth       Supabase sign-in
 src/features           screens and the parts they share
-src/ui                 wings, folding type, dialogs, covers
+src/ui                 colour from covers, dialogs, menus, covers
 ```
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The music is not ours to license: every track shows its own terms, and [the credits page](src/app/credits/page.tsx) links to each provider's. Read those before using Gatefold for anything that earns money. Most Archive recordings here are for non-commercial use.
+The code is under the [MIT licence](LICENSE). The music is not ours to license: every track shows its own terms, and [the credits page](<src/app/(app)/credits/page.tsx>) links to each provider's. Read those before using Gatefold for anything that earns money. Most Archive recordings here are for non-commercial use.
