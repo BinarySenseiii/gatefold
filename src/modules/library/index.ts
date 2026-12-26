@@ -5,7 +5,6 @@ export { seenBy } from './viewer';
 export { SMART_START, smartRefs, smartTracks } from './smart';
 export {
   EMPTY_LIBRARY,
-  type LibraryChange,
   type Playlist,
   type SavedKind,
   type SmartRules,

@@ -3,11 +3,14 @@
 import { useState } from 'react';
 import { Slider } from '@/components/ui/slider';
 import { cn } from '@/lib/utils';
-import { getPlayback, useClock, usePlayback } from '@/modules/playback/react';
+import { trackIn, useClock, usePlayback, usePlayer } from '@/modules/playback/react';
 import { clockTime } from '@/ui/format';
 
-function useSeek() {
-  const { position, duration } = useClock((clock) => clock);
+function useSeek(length: number) {
+  const player = usePlayer();
+  const clock = useClock((clock) => clock);
+  const { position } = clock;
+  const duration = clock.duration || length;
   const [held, setHeld] = useState<number | null>(null);
   const shown = held ?? position;
   return {
@@ -21,14 +24,14 @@ function useSeek() {
       valueText: `${clockTime(shown)} of ${clockTime(duration)}`,
       onValueChange: ([next]: number[]) => next !== undefined && setHeld(next),
       onValueCommit: ([next]: number[]) => {
-        if (next !== undefined) getPlayback().seek(next);
+        if (next !== undefined) player.seek(next);
         setHeld(null);
       },
     },
   };
 }
 
-export function Wave({ share, running }: { share: number; running: boolean }) {
+function Wave({ share, running }: { share: number; running: boolean }) {
   return (
     <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center">
       <span
@@ -48,14 +51,15 @@ export function Wave({ share, running }: { share: number; running: boolean }) {
   );
 }
 
-export function Seek({ className }: { className?: string }) {
-  const { shown, duration, slider } = useSeek();
+export function Seek({ className, length = 0 }: { className?: string; length?: number }) {
+  const { shown, duration, slider } = useSeek(length);
+  const ready = usePlayback((state) => trackIn(state) !== null);
   const running = usePlayback((state) => state.status === 'playing');
   return (
     <div className={className}>
       <div className="relative flex h-11 items-center rounded-md outline-offset-2 has-focus-visible:outline-2">
         <Wave share={duration ? Math.min(1, shown / duration) : 0} running={running} />
-        <Slider {...slider} className="h-full! cursor-pointer opacity-0" />
+        <Slider {...slider} disabled={!ready} className="h-full! cursor-pointer opacity-0" />
       </div>
       <div className="-mt-1.5 flex justify-between text-xs text-dust">
         <span>{clockTime(shown)}</span>

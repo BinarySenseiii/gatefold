@@ -18,17 +18,27 @@ import {
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { cn } from '@/lib/utils';
-import { getPlayback, usePlayback } from '@/modules/playback/react';
+import { usePlayer } from '@/modules/playback/react';
 import { IconButton } from '@/ui/icon-button';
 import { Swap } from '@/ui/swap';
 import { isEpisode, speedWritten } from './commands';
-import { useCommands } from './use-commands';
+import { useNow, useTransport } from './use-transport';
 
 const BIG = 'size-13 press bg-lift text-ink hover:bg-lift';
 
-export function PlayToggle({ small, className }: { small?: boolean; className?: string }) {
-  const status = usePlayback((state) => state.status);
-  const { label, onClick } = useCommands().button('toggle');
+export function PlayToggle({
+  small,
+  className,
+  onStart,
+}: {
+  small?: boolean;
+  className?: string;
+  onStart?: () => void;
+}) {
+  const { now, button } = useTransport('toggle');
+  const { label } = button;
+  const { status, track } = now;
+  const onClick = track ? button.onClick : (onStart ?? button.onClick);
   const active = label === 'Pause';
   const Icon = status === 'loading' ? LoaderCircle : active ? Pause : Play;
   return (
@@ -57,55 +67,69 @@ export function PlayToggle({ small, className }: { small?: boolean; className?: 
 }
 
 function ShuffleButton() {
-  const { now, button } = useCommands();
+  const { now, button } = useTransport('shuffle');
   const { shuffle } = now.settings;
   return (
-    <IconButton {...button('shuffle')} on={shuffle} aria-pressed={shuffle}>
+    <IconButton {...button} on={shuffle} aria-pressed={shuffle}>
       <Shuffle className="size-4.5" />
     </IconButton>
   );
 }
 
-function PreviousButton() {
-  return (
-    <IconButton {...useCommands().button('previous')} className={BIG}>
-      <SkipBack className="size-5 fill-current" />
-    </IconButton>
-  );
-}
-
-function NextButton({ quiet }: { quiet?: boolean }) {
-  return (
-    <IconButton {...useCommands().button('next')} className={quiet ? undefined : BIG}>
-      <SkipForward className={cn('fill-current', quiet ? 'size-4.5' : 'size-5')} />
-    </IconButton>
-  );
-}
-
 function RepeatButton() {
-  const { now, button } = useCommands();
+  const { now, button } = useTransport('repeat');
   const { repeat } = now.settings;
   const Icon = repeat === 'one' ? Repeat1 : Repeat;
   return (
-    <IconButton {...button('repeat')} on={repeat !== 'off'}>
+    <IconButton {...button} on={repeat !== 'off'}>
       <Icon className="size-4.5" />
     </IconButton>
   );
 }
 
-function SpeedButton() {
-  const { now, button } = useCommands();
+function SpeedButton({ disabled }: Look) {
+  const { now, button } = useTransport('speed');
   return (
-    <IconButton {...button('speed')} on={now.settings.speech !== 1}>
+    <IconButton {...button} disabled={disabled} on={now.settings.speech !== 1}>
       <span className="text-sm font-semibold">{speedWritten(now.settings.speech)}</span>
     </IconButton>
   );
 }
 
-function SkipButton({ to }: { to: 'back' | 'forward' }) {
+type Look = { quiet?: boolean; disabled?: boolean };
+
+function PreviousButton({ quiet, disabled }: Look) {
+  return (
+    <IconButton
+      {...useTransport('previous').button}
+      disabled={disabled}
+      className={quiet ? undefined : BIG}
+    >
+      <SkipBack className="size-5 fill-current" />
+    </IconButton>
+  );
+}
+
+function NextButton({ quiet, disabled }: Look) {
+  return (
+    <IconButton
+      {...useTransport('next').button}
+      disabled={disabled}
+      className={quiet ? undefined : BIG}
+    >
+      <SkipForward className={cn('fill-current', quiet ? 'size-4.5' : 'size-5')} />
+    </IconButton>
+  );
+}
+
+function SkipButton({ to, quiet, disabled }: Look & { to: 'back' | 'forward' }) {
   const Icon = to === 'back' ? RotateCcw : RotateCw;
   return (
-    <IconButton {...useCommands().button(to)} className={BIG}>
+    <IconButton
+      {...useTransport(to).button}
+      disabled={disabled}
+      className={quiet ? undefined : BIG}
+    >
       <Icon className="size-6.5 stroke-[1.6]" />
       <span aria-hidden className="absolute text-[0.625rem] font-bold">
         {to === 'back' ? 15 : 30}
@@ -114,15 +138,24 @@ function SkipButton({ to }: { to: 'back' | 'forward' }) {
   );
 }
 
-const useSpeech = () => isEpisode(useCommands().now);
+type Beside = Look & { speech?: boolean };
+const useSpeech = (told?: boolean) => {
+  const now = useNow();
+  return told ?? isEpisode(now);
+};
 
-export const FarBefore = () => (useSpeech() ? <SpeedButton /> : <ShuffleButton />);
-export const JustBefore = () => (useSpeech() ? <SkipButton to="back" /> : <PreviousButton />);
-export const JustAfter = () => (useSpeech() ? <SkipButton to="forward" /> : <NextButton />);
-export const FarAfter = () => (useSpeech() ? <NextButton quiet /> : <RepeatButton />);
+export const FarBefore = ({ speech, ...look }: Beside) =>
+  useSpeech(speech) ? <SpeedButton {...look} /> : <ShuffleButton />;
+export const JustBefore = ({ speech, ...look }: Beside) =>
+  useSpeech(speech) ? <SkipButton to="back" {...look} /> : <PreviousButton {...look} />;
+export const JustAfter = ({ speech, ...look }: Beside) =>
+  useSpeech(speech) ? <SkipButton to="forward" {...look} /> : <NextButton {...look} />;
+export const FarAfter = ({ speech, ...look }: Beside) =>
+  useSpeech(speech) ? <NextButton quiet {...look} /> : <RepeatButton />;
 
 export function Volume({ className }: { className?: string }) {
-  const { now, button } = useCommands();
+  const player = usePlayer();
+  const { now, button } = useTransport('mute');
   const { volume, muted } = now.settings;
   const shown = muted ? 0 : volume;
   const Icon = shown === 0 ? VolumeX : shown < 0.5 ? Volume1 : Volume2;
@@ -136,11 +169,11 @@ export function Volume({ className }: { className?: string }) {
           valueText={`${Math.round(shown * 100)}%`}
           value={[Math.round(shown * 100)]}
           max={100}
-          onValueChange={([value = 0]) => getPlayback().set({ volume: value / 100, muted: false })}
+          onValueChange={([value = 0]) => player.set({ volume: value / 100, muted: false })}
           className="data-[orientation=vertical]:h-28 data-[orientation=vertical]:w-11"
         />
       </div>
-      <IconButton {...button('mute')} tip={false}>
+      <IconButton {...button} tip={false}>
         <Icon className="size-4.5" />
       </IconButton>
     </div>

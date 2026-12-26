@@ -23,6 +23,11 @@ test('a show plays inside another page and leaves this one alone', async ({ page
   await expect
     .poll(async () => Number(await place.getAttribute('aria-valuenow')))
     .toBeGreaterThan(0);
+  const at = async () => Number(await place.getAttribute('aria-valuenow'));
+  await inside.getByRole('button', { name: 'Speed 1×' }).click();
+  await expect(inside.getByRole('button', { name: 'Speed 1.2×' })).toBeVisible();
+  await inside.getByRole('button', { name: 'Forward thirty seconds' }).click();
+  await expect.poll(at).toBeGreaterThan(29);
   await inside.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(inside.getByRole('button', { name: /^Pause 24\./ })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('gatefold.session') ?? '')).not.toContain(

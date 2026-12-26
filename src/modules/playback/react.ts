@@ -1,5 +1,6 @@
 'use client';
 
+import { createContext, useContext } from 'react';
 import { useStore } from 'zustand';
 import type { Track } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
@@ -127,8 +128,13 @@ export function onListened(handler: ListenHandler): () => void {
   return () => void listenHandlers.delete(handler);
 }
 
+const OtherPlayer = createContext<Playback | null>(null);
+export const PlayerProvider = OtherPlayer.Provider;
+export const useOtherPlayer = () => useContext(OtherPlayer) !== null;
+export const usePlayer = (): Playback => useContext(OtherPlayer) ?? getPlayback();
+
 export const usePlayback = <T>(select: (state: PlaybackState) => T): T =>
-  useStore(engine().state, select);
-export const useClock = <T>(select: (clock: Clock) => T): T => useStore(engine().clock, select);
+  useStore(usePlayer().state, select);
+export const useClock = <T>(select: (clock: Clock) => T): T => useStore(usePlayer().clock, select);
 export const useCurrentTrack = (): Track | null => usePlayback(trackIn);
 export { connectMediaSession } from './media-session';

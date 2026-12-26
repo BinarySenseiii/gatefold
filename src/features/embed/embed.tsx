@@ -1,20 +1,17 @@
 'use client';
 
-import { ArrowUpRight, LoaderCircle, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
-import { useState, type CSSProperties } from 'react';
-import { useStore } from 'zustand';
-import { Button } from '@/components/ui/button';
-import { Slider } from '@/components/ui/slider';
+import { ArrowUpRight } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import { isPodcast, sourceOf, type Artwork, type Track } from '@/modules/catalog';
 import { isGoing, pressLine, pressTrack } from '@/modules/playback';
-import { trackIn } from '@/modules/playback/react';
+import { PlayerProvider, useCurrentTrack, usePlayback, usePlayer } from '@/modules/playback/react';
 import { Cover } from '@/ui/cover';
 import { clockTime } from '@/ui/format';
 import { useGlow } from '@/ui/glow';
-import { IconButton } from '@/ui/icon-button';
 import { Mark } from '@/ui/logo';
 import { Levels } from '../music/levels';
-import { Wave } from '../player/seek';
+import { Seek } from '../player/seek';
+import { FarAfter, FarBefore, JustAfter, JustBefore, PlayToggle } from '../player/transport';
 import { useOwnPlayer } from './player';
 
 type Props = {
@@ -26,14 +23,25 @@ type Props = {
   tracks: Track[];
 };
 
-export function Embed({ title, by, seed, path, artwork, tracks }: Props) {
+export function Embed(props: Props) {
   const player = useOwnPlayer();
-  const status = useStore(player.state, (state) => state.status);
-  const current = useStore(player.state, trackIn);
+  return (
+    <PlayerProvider value={player}>
+      <Player {...props} />
+    </PlayerProvider>
+  );
+}
+
+function Player({ title, by, seed, path, artwork, tracks }: Props) {
+  const player = usePlayer();
+  const status = usePlayback((state) => state.status);
+  const current = useCurrentTrack();
   const shown = current ?? tracks[0] ?? null;
   const running = isGoing(status);
   const glow = useGlow(shown ?? { ref: seed as Track['ref'], artwork });
 
+  const speech = shown !== null && isPodcast(shown.ref);
+  const look = { speech, quiet: true, disabled: !current };
   const line = { tracks, source: { label: title, key: seed } };
 
   return (
@@ -132,51 +140,32 @@ export function Embed({ title, by, seed, path, artwork, tracks }: Props) {
                     rel="noopener noreferrer"
                     className="underline underline-offset-3 hover:text-ink"
                   >
-                    {isPodcast(shown.ref) ? 'Show website' : `Kept at ${sourceOf(shown.ref).name}`}
+                    {speech ? 'Show website' : `Kept at ${sourceOf(shown.ref).name}`}
                   </a>
                 </p>
               )}
             </div>
-          </div>
-          <Place player={player} length={shown?.duration ?? 0} ready={current !== null} />
-          <div className="mt-2 flex items-center gap-1.5">
-            <IconButton
-              label="Previous"
-              tip={false}
-              disabled={!current}
-              onClick={() => player.previous()}
-            >
-              <SkipBack className="size-5 fill-current" />
-            </IconButton>
-            <Button
-              variant="plain"
-              size="none"
-              disabled={!tracks.length}
-              aria-label={running ? 'Pause' : 'Play'}
-              onClick={() => pressLine(player, line)}
-              className="h-12 w-18 shrink-0! press justify-center! rounded-[1.125rem] bg-glow text-night"
-            >
-              {status === 'loading' ? (
-                <LoaderCircle className="size-5 animate-spin" />
-              ) : running ? (
-                <Pause className="size-5 fill-current" />
-              ) : (
-                <Play className="size-5 translate-x-px fill-current" />
-              )}
-            </Button>
-            <IconButton label="Next" tip={false} disabled={!current} onClick={() => player.next()}>
-              <SkipForward className="size-5 fill-current" />
-            </IconButton>
             <a
               href={path}
               target="_blank"
               rel="noopener"
               aria-label="Open on Gatefold"
-              className="ml-auto flex h-11 items-center gap-2 rounded-md font-medium hover:text-label"
+              className="flex h-11 shrink-0 items-center gap-1.5 rounded-md font-medium hover:text-label"
             >
               <Mark />
               <ArrowUpRight aria-hidden className="size-4 text-dust" />
             </a>
+          </div>
+          <Seek length={shown?.duration} className="mt-0.5" />
+          <div className="mt-1.5 flex items-center justify-center gap-1">
+            {speech && <FarBefore {...look} />}
+            <JustBefore {...look} />
+            <PlayToggle
+              onStart={() => pressLine(player, line)}
+              className="mx-1 h-12 w-18 rounded-[1.125rem]"
+            />
+            <JustAfter {...look} />
+            {speech && <FarAfter {...look} />}
           </div>
           {status === 'failed' && (
             <p role="alert" className="text-sm">
@@ -198,48 +187,6 @@ function Name({ title, by, path }: Pick<Props, 'title' | 'by' | 'path'>) {
         </a>
       </h1>
       <p className="truncate text-sm text-dust">{by}</p>
-    </div>
-  );
-}
-
-function Place({
-  player,
-  length,
-  ready,
-}: {
-  player: ReturnType<typeof useOwnPlayer>;
-  length: number;
-  ready: boolean;
-}) {
-  const clock = useStore(player.clock);
-  const [held, setHeld] = useState<number | null>(null);
-  const duration = Math.max(1, clock.duration || length);
-  const position = held ?? clock.position;
-  const running = useStore(player.state, (state) => state.status === 'playing');
-  return (
-    <div className="mt-1.5">
-      <div className="relative flex h-9 items-center rounded-md has-focus-visible:outline-2">
-        <Wave share={Math.min(1, position / duration)} running={running} />
-        <Slider
-          label="Position"
-          valueText={`${clockTime(position)} of ${clockTime(duration)}`}
-          min={0}
-          max={duration}
-          step={1}
-          disabled={!ready}
-          value={[Math.min(position, duration)]}
-          onValueChange={([to]) => setHeld(to ?? null)}
-          onValueCommit={([to]) => {
-            player.seek(to ?? 0);
-            setHeld(null);
-          }}
-          className="h-full! cursor-pointer opacity-0"
-        />
-      </div>
-      <div className="flex justify-between text-xs text-dust">
-        <span>{clockTime(position)}</span>
-        <span>{clockTime(duration)}</span>
-      </div>
     </div>
   );
 }

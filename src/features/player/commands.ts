@@ -42,17 +42,25 @@ export type Means = {
   togglePalette(): void;
 };
 
-export type Command = {
+export type PlayerNow = Pick<Now, 'track' | 'status' | 'settings'>;
+export type PlayerMeans = Pick<Means, 'playback'>;
+
+type CommandFor<Needs, Knows> = {
   id: string;
   what: string;
   key: { code: string; shift?: true; mod?: true; written: string[][] };
   needs?: 'track' | 'episode' | 'full player';
-  name: (now: Now) => string;
-  palette?: { says?: (now: Now) => string; words: string; icon: (now: Now) => LucideIcon };
-  run: (means: Means, now: Now) => void;
+  name: (now: Knows) => string;
+  palette?: {
+    says?: (now: Knows) => string;
+    words: string;
+    icon: (now: Knows) => LucideIcon;
+  };
+  run: (means: Needs, now: Knows) => void;
 };
+export type Command = CommandFor<Means, Now>;
 
-const going = ({ status }: Now) => isGoing(status);
+const going = ({ status }: PlayerNow) => isGoing(status);
 
 const NEXT_REPEAT: Record<RepeatMode, RepeatMode> = { off: 'all', all: 'one', one: 'off' };
 const REPEATING: Record<RepeatMode, string> = {
@@ -65,7 +73,7 @@ export const isEpisode = ({ track }: Pick<Now, 'track'>) => track !== null && is
 
 const skip =
   (to: 'back' | 'forward') =>
-  ({ playback }: Means, { track }: Now) =>
+  ({ playback }: PlayerMeans, { track }: PlayerNow) =>
     playback.seek(
       playback.clock.getState().position + (to === 'back' ? -1 : 1) * skipOf(track)[to],
     );
@@ -76,11 +84,11 @@ const nextSpeed = (rate: number) =>
   SPEEDS[(SPEEDS.findIndex((one) => one === rate) + 1) % SPEEDS.length]!;
 const louder =
   (by: number) =>
-  ({ playback }: Means, { settings }: Now) =>
+  ({ playback }: PlayerMeans, { settings }: PlayerNow) =>
     playback.set({ volume: Math.min(1, Math.max(0, settings.volume + by)), muted: false });
 
-export const COMMANDS = [
-  {
+export const TRANSPORT = {
+  toggle: {
     id: 'toggle',
     what: 'Play or pause',
     key: { code: 'Space', written: [['Space']] },
@@ -89,7 +97,7 @@ export const COMMANDS = [
     palette: { words: 'resume stop', icon: (now) => (going(now) ? Pause : Play) },
     run: ({ playback }) => playback.toggle(),
   },
-  {
+  next: {
     id: 'next',
     what: 'Next track',
     key: { code: 'ArrowRight', shift: true, written: [['Shift', '→']] },
@@ -98,7 +106,7 @@ export const COMMANDS = [
     palette: { says: () => 'Next track', words: 'skip', icon: () => SkipForward },
     run: ({ playback }) => playback.next(),
   },
-  {
+  previous: {
     id: 'previous',
     what: 'Previous track',
     key: { code: 'ArrowLeft', shift: true, written: [['Shift', '←']] },
@@ -107,7 +115,7 @@ export const COMMANDS = [
     palette: { says: () => 'Previous track', words: 'back', icon: () => SkipBack },
     run: ({ playback }) => playback.previous(),
   },
-  {
+  forward: {
     id: 'forward',
     what: 'Skip a little',
     key: { code: 'ArrowRight', written: [['→']] },
@@ -115,7 +123,7 @@ export const COMMANDS = [
     name: (now) => (isEpisode(now) ? 'Forward thirty seconds' : 'Forward ten seconds'),
     run: skip('forward'),
   },
-  {
+  back: {
     id: 'back',
     what: 'Skip a little',
     key: { code: 'ArrowLeft', written: [['←']] },
@@ -123,7 +131,7 @@ export const COMMANDS = [
     name: (now) => (isEpisode(now) ? 'Back fifteen seconds' : 'Back ten seconds'),
     run: skip('back'),
   },
-  {
+  speed: {
     id: 'speed',
     what: 'Change speed, in podcasts',
     key: { code: 'KeyP', written: [['P']] },
@@ -136,6 +144,54 @@ export const COMMANDS = [
     },
     run: ({ playback }, { settings }) => playback.set({ speech: nextSpeed(settings.speech) }),
   },
+  mute: {
+    id: 'mute',
+    what: 'Mute',
+    key: { code: 'KeyM', written: [['M']] },
+    name: ({ settings }) => (settings.muted ? 'Unmute' : 'Mute'),
+    palette: {
+      words: 'volume sound',
+      icon: ({ settings }) => (settings.muted ? Volume2 : VolumeX),
+    },
+    run: ({ playback }, { settings }) => playback.set({ muted: !settings.muted }),
+  },
+  shuffle: {
+    id: 'shuffle',
+    what: 'Shuffle',
+    key: { code: 'KeyS', written: [['S']] },
+    name: () => 'Shuffle',
+    palette: {
+      says: ({ settings }) => (settings.shuffle ? 'Turn shuffle off' : 'Turn shuffle on'),
+      words: 'random',
+      icon: () => Shuffle,
+    },
+    run: ({ playback }, { settings }) => playback.set({ shuffle: !settings.shuffle }),
+  },
+  repeat: {
+    id: 'repeat',
+    what: 'Change repeat',
+    key: { code: 'KeyR', written: [['R']] },
+    name: ({ settings }) => REPEATING[settings.repeat],
+    palette: {
+      says: ({ settings }) =>
+        ({ off: 'Turn repeat off', all: 'Repeat the queue', one: 'Repeat this track' })[
+          NEXT_REPEAT[settings.repeat]
+        ],
+      words: 'loop again',
+      icon: () => Repeat,
+    },
+    run: ({ playback }, { settings }) => playback.set({ repeat: NEXT_REPEAT[settings.repeat] }),
+  },
+} as const satisfies Record<string, CommandFor<PlayerMeans, PlayerNow>>;
+export type TransportId = keyof typeof TRANSPORT;
+
+export const COMMANDS = [
+  TRANSPORT.toggle,
+  TRANSPORT.next,
+  TRANSPORT.previous,
+  TRANSPORT.forward,
+  TRANSPORT.back,
+  TRANSPORT.speed,
   {
     id: 'louder',
     what: 'Volume, in the full player',
@@ -152,44 +208,9 @@ export const COMMANDS = [
     name: () => 'Quieter',
     run: louder(-0.05),
   },
-  {
-    id: 'mute',
-    what: 'Mute',
-    key: { code: 'KeyM', written: [['M']] },
-    name: ({ settings }) => (settings.muted ? 'Unmute' : 'Mute'),
-    palette: {
-      words: 'volume sound',
-      icon: ({ settings }) => (settings.muted ? Volume2 : VolumeX),
-    },
-    run: ({ playback }, { settings }) => playback.set({ muted: !settings.muted }),
-  },
-  {
-    id: 'shuffle',
-    what: 'Shuffle',
-    key: { code: 'KeyS', written: [['S']] },
-    name: () => 'Shuffle',
-    palette: {
-      says: ({ settings }) => (settings.shuffle ? 'Turn shuffle off' : 'Turn shuffle on'),
-      words: 'random',
-      icon: () => Shuffle,
-    },
-    run: ({ playback }, { settings }) => playback.set({ shuffle: !settings.shuffle }),
-  },
-  {
-    id: 'repeat',
-    what: 'Change repeat',
-    key: { code: 'KeyR', written: [['R']] },
-    name: ({ settings }) => REPEATING[settings.repeat],
-    palette: {
-      says: ({ settings }) =>
-        ({ off: 'Turn repeat off', all: 'Repeat the queue', one: 'Repeat this track' })[
-          NEXT_REPEAT[settings.repeat]
-        ],
-      words: 'loop again',
-      icon: () => Repeat,
-    },
-    run: ({ playback }, { settings }) => playback.set({ repeat: NEXT_REPEAT[settings.repeat] }),
-  },
+  TRANSPORT.mute,
+  TRANSPORT.shuffle,
+  TRANSPORT.repeat,
   {
     id: 'dj',
     what: 'DJ mode',
