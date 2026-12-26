@@ -26,10 +26,10 @@ To add a source, write one adapter in `providers/`, add its id to `PROVIDERS` in
 
 ```ts
 useTracks(refs)  useAlbums(refs)  useArtists(refs)   // in catalog/react.ts
-{ here, of(ref), coming, withdrawn, outOfReach, silent, retry }
+{ state, here, of(ref), coming, withdrawn, outOfReach, silent, retry }
 ```
 
-Every list of saved music starts here. `lookup.ts` keeps one answer for each reference and shares it across the page, so adding a track to a playlist looks up one track. **Withdrawn is not the same as out of reach.** A source that did not answer never makes a screen say that music is gone, and a queue is never saved over with less than was stored.
+Every list of saved music starts here. `lookup.ts` keeps one answer for each reference and shares it across the page, so adding a track to a playlist looks up one track. **Withdrawn is not the same as out of reach.** `state` puts a whole list in one word, and `FoundMusic` shows the right thing for it, so a page only says how to draw what is here. A source that did not answer never makes a screen say that music is gone, and a queue is never saved over with less than was stored.
 
 ## Playback
 

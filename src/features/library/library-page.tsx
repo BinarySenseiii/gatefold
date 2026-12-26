@@ -1,16 +1,15 @@
 'use client';
 
-import { cn } from '@/lib/utils';
 import { ArrowDownToLine, ChartNoAxesColumn, Search } from 'lucide-react';
 import Link from 'next/link';
 import { debounce, useQueryStates } from 'nuqs';
 import type { ReactNode } from 'react';
 import { libraryAddress, type LibraryAddress } from '@/lib/address';
-import { isPodcast, type Ref } from '@/modules/catalog';
+import { isPodcast, type AlbumSummary, type Ref, type Track } from '@/modules/catalog';
 import { useAlbums, useArtists, useTracks } from '@/modules/catalog/react';
 import { seenBy, type Playlist, type SavedKind, type SmartRules } from '@/modules/library';
 import { playlistKey } from '@/modules/playback';
-import { BlankRows, BlankTiles } from '@/ui/blank';
+import { BlankTiles } from '@/ui/blank';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,7 +18,7 @@ import { Empty } from '@/ui/empty';
 import { count } from '@/ui/format';
 import { Pick } from '@/ui/pick';
 import { ArtistRow } from '../music/artists';
-import { Missing, OutOfReach, allOutOfReach } from '../music/missing';
+import { FoundMusic } from '../music/found';
 import { PlayAll, ShuffleAll } from '../music/play-buttons';
 import { useLinePress } from '../music/press';
 import { AlbumTiles, TileFace, Tiles } from '../music/tile';
@@ -189,85 +188,98 @@ const FindMusic = ({ children = 'Find some music' }: { children?: ReactNode }) =
 );
 
 function Songs({ filter, order }: { filter: string; order: Order }) {
-  const refs = useSavedRefs('track');
-  const found = useTracks(refs);
-  if (!refs.length)
-    return (
-      <Empty title="No liked songs yet" action={<FindMusic />}>
-        Press the heart beside any track and it will be kept here.
-      </Empty>
-    );
-  if (allOutOfReach(found)) return <OutOfReach found={found} />;
-  if (!found.here.length && found.coming) return <BlankRows />;
-  const tracks = arrange(
-    found.here.filter((track) => has(filter, track.title, track.artist.name)),
-    order,
-    (t) => t.title,
-    (t) => t.artist.name,
-  );
+  const found = useTracks(useSavedRefs('track'));
   const source = { label: 'Liked songs', key: 'liked' };
+  const wanted = (here: Track[]) =>
+    arrange(
+      here.filter((track) => has(filter, track.title, track.artist.name)),
+      order,
+      (t) => t.title,
+      (t) => t.artist.name,
+    );
   return (
-    <>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <PlayAll tracks={tracks} source={source} />
-        <ShuffleAll tracks={tracks} source={source} />
-        <span className="ml-2 text-dust">{count(tracks.length, 'song')}</span>
-      </div>
-      <TrackList tracks={tracks} source={source} plays columns />
-      <Missing found={found} />
-    </>
+    <FoundMusic
+      found={found}
+      none={
+        <Empty title="No liked songs yet" action={<FindMusic />}>
+          Press the heart beside any track and it will be kept here.
+        </Empty>
+      }
+    >
+      {(here) => {
+        const tracks = wanted(here);
+        return (
+          <>
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <PlayAll tracks={tracks} source={source} />
+              <ShuffleAll tracks={tracks} source={source} />
+              <span className="ml-2 text-dust">{count(tracks.length, 'song')}</span>
+            </div>
+            <TrackList tracks={tracks} source={source} plays columns />
+          </>
+        );
+      }}
+    </FoundMusic>
   );
 }
 
 function Albums({ filter, order }: { filter: string; order: Order }) {
-  const refs = useSavedRefs('album');
-  const found = useAlbums(refs);
-  if (!refs.length)
-    return (
-      <Empty title="Your shelf is empty" action={<FindMusic>Find an album</FindMusic>}>
-        Open any album and press Add to shelf.
-      </Empty>
+  const found = useAlbums(useSavedRefs('album'));
+  const wanted = (here: AlbumSummary[]) =>
+    arrange(
+      here.filter((album) => has(filter, album.title, album.artist.name)),
+      order,
+      (a) => a.title,
+      (a) => a.artist.name,
     );
-  if (allOutOfReach(found)) return <OutOfReach found={found} />;
-  if (!found.here.length && found.coming) return <BlankTiles />;
-  const albums = arrange(
-    found.here.filter((album) => has(filter, album.title, album.artist.name)),
-    order,
-    (a) => a.title,
-    (a) => a.artist.name,
-  );
   return (
-    <>
-      <p className="mb-4 text-dust">{count(albums.length, 'album')}</p>
-      <AlbumTiles albums={albums} />
-      <Missing found={found} what="album" />
-    </>
+    <FoundMusic
+      found={found}
+      what="album"
+      coming={<BlankTiles />}
+      none={
+        <Empty title="Your shelf is empty" action={<FindMusic>Find an album</FindMusic>}>
+          Open any album and press Add to shelf.
+        </Empty>
+      }
+    >
+      {(here) => {
+        const albums = wanted(here);
+        return (
+          <>
+            <p className="mb-4 text-dust">{count(albums.length, 'album')}</p>
+            <AlbumTiles albums={albums} />
+          </>
+        );
+      }}
+    </FoundMusic>
   );
 }
 
 function Artists({ filter, order }: { filter: string; order: Order }) {
-  const refs = useSavedRefs('artist');
-  const found = useArtists(refs);
-  if (!refs.length)
-    return (
-      <Empty title="You are not following anyone" action={<FindMusic>Find an artist</FindMusic>}>
-        Follow artists to keep their pages close.
-      </Empty>
-    );
-  if (allOutOfReach(found)) return <OutOfReach found={found} />;
-  if (!found.here.length && found.coming) return <BlankTiles />;
+  const found = useArtists(useSavedRefs('artist'));
   return (
-    <>
-      <ArtistRow
-        artists={arrange(
-          found.here.filter((artist) => has(filter, artist.name)),
-          order,
-          (a) => a.name,
-          (a) => a.name,
-        )}
-      />
-      <Missing found={found} what="artist" />
-    </>
+    <FoundMusic
+      found={found}
+      what="artist"
+      coming={<BlankTiles />}
+      none={
+        <Empty title="You are not following anyone" action={<FindMusic>Find an artist</FindMusic>}>
+          Follow artists to keep their pages close.
+        </Empty>
+      }
+    >
+      {(here) => (
+        <ArtistRow
+          artists={arrange(
+            here.filter((artist) => has(filter, artist.name)),
+            order,
+            (a) => a.name,
+            (a) => a.name,
+          )}
+        />
+      )}
+    </FoundMusic>
   );
 }
 
@@ -342,11 +354,9 @@ function SmartCover({ title, rules }: { title: string; rules: SmartRules }) {
 }
 
 function Podcasts({ filter }: { filter: string }) {
-  const showRefs = useSavedRefs('album', true);
-  const episodeRefs = useSavedRefs('track', true);
-  const shows = useAlbums(showRefs);
-  const episodes = useTracks(episodeRefs);
-  if (!showRefs.length && !episodeRefs.length)
+  const shows = useAlbums(useSavedRefs('album', true));
+  const episodes = useTracks(useSavedRefs('track', true));
+  if (shows.state === 'none' && episodes.state === 'none')
     return (
       <Empty
         title="No podcasts yet"
@@ -359,27 +369,33 @@ function Podcasts({ filter }: { filter: string }) {
         Follow a show, or save one episode, and it will be kept here.
       </Empty>
     );
-  if (allOutOfReach(shows) || (!showRefs.length && allOutOfReach(episodes)))
-    return <OutOfReach found={showRefs.length ? shows : episodes} />;
-  const found = shows.here.filter((show) => has(filter, show.title, show.artist.name));
-  const saved = episodes.here.filter((one) => has(filter, one.title, one.artist.name));
+  if (shows.state === 'out-of-reach' && episodes.state === 'out-of-reach')
+    return <FoundMusic found={shows}>{() => null}</FoundMusic>;
   return (
     <div className="space-y-10">
-      {showRefs.length > 0 && (
+      {shows.state !== 'none' && (
         <section>
-          {!shows.here.length && shows.coming ? <BlankTiles /> : <AlbumTiles albums={found} />}
-          <Missing found={shows} what="show" />
+          <FoundMusic found={shows} what="show" coming={<BlankTiles />}>
+            {(here) => (
+              <AlbumTiles
+                albums={here.filter((show) => has(filter, show.title, show.artist.name))}
+              />
+            )}
+          </FoundMusic>
         </section>
       )}
-      {episodeRefs.length > 0 && (
+      {episodes.state !== 'none' && (
         <section>
           <h2 className="mb-2 text-xl heading">Saved episodes</h2>
-          <EpisodeList
-            episodes={saved}
-            source={{ label: 'Saved episodes', key: 'saved-episodes' }}
-            named
-          />
-          <Missing found={episodes} what="episode" />
+          <FoundMusic found={episodes} what="episode">
+            {(here) => (
+              <EpisodeList
+                episodes={here.filter((one) => has(filter, one.title, one.artist.name))}
+                source={{ label: 'Saved episodes', key: 'saved-episodes' }}
+                named
+              />
+            )}
+          </FoundMusic>
         </section>
       )}
     </div>
@@ -392,24 +408,21 @@ function History({ filter }: { filter: string }) {
   const refs = useLibrary((state) => state.snapshot.recent)
     .slice(0, HISTORY_SHOWN)
     .map((item) => item.ref);
-  const found = useTracks(refs);
-  if (!refs.length)
-    return (
-      <Empty title="Nothing played yet" action={<FindMusic />}>
-        A track is listed here once you have heard half of it, or thirty seconds.
-      </Empty>
-    );
-  if (allOutOfReach(found)) return <OutOfReach found={found} />;
-  if (!found.here.length && found.coming) return <BlankRows />;
-  const tracks = found.here.filter((track) => has(filter, track.title, track.artist.name));
+  const source = { label: 'Played recently', key: 'recent' };
   return (
-    <div className={cn(!tracks.length && 'text-dust')}>
-      {tracks.length ? (
-        <TrackList tracks={tracks} source={{ label: 'Played recently', key: 'recent' }} columns />
-      ) : (
-        'No match in your history.'
-      )}
-      <Missing found={found} />
-    </div>
+    <FoundMusic
+      found={useTracks(refs)}
+      none={
+        <Empty title="Nothing played yet" action={<FindMusic />}>
+          A track is listed here once you have heard half of it, or thirty seconds.
+        </Empty>
+      }
+    >
+      {(here) => {
+        const tracks = here.filter((track) => has(filter, track.title, track.artist.name));
+        if (tracks.length) return <TrackList tracks={tracks} source={source} columns />;
+        return filter && <p className="text-dust">No match in your history.</p>;
+      }}
+    </FoundMusic>
   );
 }

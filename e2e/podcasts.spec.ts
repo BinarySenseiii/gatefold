@@ -28,7 +28,14 @@ test('a show can be found, followed and heard, and keeps its place', async ({ pa
   await kept;
   await controls.getByRole('button', { name: 'Pause' }).click();
   await expect(page.getByRole('button', { name: /^Carry on with 25\./ })).toBeVisible();
-  await page.waitForLoadState('networkidle');
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const library = await (await fetch('/api/library')).json();
+        return library.places[0]?.seconds ?? 0;
+      }),
+    )
+    .toBeGreaterThanOrEqual(15);
 
   await page.evaluate(() => localStorage.removeItem('gatefold.session'));
   await page.goto('/podcasts');

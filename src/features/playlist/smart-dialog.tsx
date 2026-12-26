@@ -10,7 +10,6 @@ import { count } from '@/ui/format';
 import { Pick } from '@/ui/pick';
 import { useLibrary, useEdits } from '../library/library-provider';
 import { setUi, useUi } from '../shell/ui-store';
-import { allOutOfReach } from '../music/missing';
 import { PRESETS, WORDS, useSmartTracks } from './smart';
 
 export function SmartPlaylistDialog() {
@@ -135,7 +134,7 @@ function SmartForm({ playlist, onDone }: { playlist: Playlist | undefined; onDon
         .
       </p>
       <p role="status" className="mt-4 min-h-6 text-sm text-dust">
-        {allOutOfReach(found)
+        {found.state === 'out-of-reach'
           ? 'The catalogue did not answer, so matches cannot be counted just now.'
           : found.coming
             ? 'Counting'

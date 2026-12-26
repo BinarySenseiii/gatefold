@@ -60,3 +60,36 @@ test('a room is private to those with its link, and empty when all have left', a
   await page.getByRole('button', { name: 'Join in' }).click();
   await expect(page.getByRole('heading', { name: 'Everyone has gone home' })).toBeVisible();
 });
+
+test('one press adds one song, and a silent source is not music withdrawn', async ({
+  page,
+  browser,
+}) => {
+  await openAs(page, '/rooms');
+  await page.getByRole('button', { name: 'Open a room' }).click();
+  await expect(page.getByText('Nothing is playing yet')).toBeVisible();
+  const room = page.url();
+  await page.getByRole('link', { name: 'Home', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Explore' }).first().click();
+  await page.getByRole('main').getByRole('link', { name: 'Jazz' }).first().click();
+  await expect(page).toHaveURL(/explore\/jazz/);
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: /^Play .+ by / })
+    .first()
+    .click();
+  await expect(page.getByText('Playing for everyone')).toBeVisible();
+  await player(page).getByRole('link', { name: 'In your room' }).click();
+  await expect(page.getByRole('main').locator('ol > li')).toHaveCount(1);
+
+  const elsewhere = await browser.newContext();
+  const guest = await elsewhere.newPage();
+  await guest.route('**/api/catalog/tracks', (route) =>
+    route.fulfill({ json: { tracks: [], unavailable: ['audius'] } }),
+  );
+  await guest.goto(room);
+  await guest.getByRole('button', { name: 'Join in' }).click();
+  await expect(guest.getByText('Out of reach just now')).toBeVisible();
+  await expect(guest.getByText('No longer available')).toHaveCount(0);
+  await elsewhere.close();
+});

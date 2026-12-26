@@ -37,6 +37,24 @@ describe('music by reference', () => {
     expect(fetchPage).toHaveBeenCalledTimes(1);
   });
 
+  it('says in one word how a list stands', async () => {
+    const { lookup, withdrawn, down } = setUp();
+    const state = (...refs: string[]) => read(refs, lookup.state.getState()).state;
+    const [a, b] = [audius('a'), archive('b')];
+    expect(state()).toBe('none');
+    expect(state(a, b)).toBe('coming');
+    down.add('audius');
+    await lookup.ask([a]);
+    expect(state(a, b)).toBe('coming');
+    expect(state(a)).toBe('out-of-reach');
+    await lookup.ask([b]);
+    expect(state(a, b)).toBe('here');
+    withdrawn.add(archive('c'));
+    await lookup.ask([archive('c')]);
+    expect(state(archive('c'))).toBe('here');
+    expect(state(a, archive('c'))).toBe('out-of-reach');
+  });
+
   it('looks up one track when one is added to a list', async () => {
     const { titles, fetchPage } = setUp();
     await titles(audius('a'), audius('b'));

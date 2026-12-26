@@ -23,7 +23,7 @@ import { Pick } from '@/ui/pick';
 import { Section } from '@/ui/section';
 import { SignInPanel } from '../auth/sign-in-panel';
 import { useListener } from '../library/library-provider';
-import { Missing, OutOfReach, allOutOfReach } from '../music/missing';
+import { FoundMusic } from '../music/found';
 import { PlayAll, ShuffleAll } from '../music/play-buttons';
 import { TrackList } from '../music/track-list';
 import { DayHours } from './day-hours';
@@ -167,45 +167,42 @@ function TopArtists({ top }: { top: Statistics['topArtists'] }) {
   const time = new Map<string, number>(top.map(({ ref, seconds }) => [ref, seconds]));
   return (
     <Section title="Artists you stayed with">
-      {allOutOfReach(found) ? (
-        <OutOfReach found={found} />
-      ) : !found.here.length && found.coming ? (
-        <BlankRows />
-      ) : (
-        <ol className="grid grid-cols-1 gap-x-9 gap-y-1 @3xl:grid-cols-2">
-          {found.here.map((artist) => {
-            const seconds = time.get(artist.ref) ?? 0;
-            return (
-              <li key={artist.ref} className="min-w-0">
-                <Link
-                  href={refPath('artist', artist.ref)}
-                  className="-mx-2 flex items-center gap-3.5 rounded-lg p-2 transition-colors hover:bg-panel"
-                >
-                  <Cover
-                    artwork={artist.image}
-                    title={artist.name}
-                    sizes="52px"
-                    className="w-13! shrink-0 rounded-full"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-baseline justify-between gap-4">
-                      <span className="truncate font-medium">{artist.name}</span>
-                      <span className="shrink-0 text-sm text-dust">{runningTime(seconds)}</span>
+      <FoundMusic found={found} what="artist">
+        {(here) => (
+          <ol className="grid grid-cols-1 gap-x-9 gap-y-1 @3xl:grid-cols-2">
+            {here.map((artist) => {
+              const seconds = time.get(artist.ref) ?? 0;
+              return (
+                <li key={artist.ref} className="min-w-0">
+                  <Link
+                    href={refPath('artist', artist.ref)}
+                    className="-mx-2 flex items-center gap-3.5 rounded-lg p-2 transition-colors hover:bg-panel"
+                  >
+                    <Cover
+                      artwork={artist.image}
+                      title={artist.name}
+                      sizes="52px"
+                      className="w-13! shrink-0 rounded-full"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-4">
+                        <span className="truncate font-medium">{artist.name}</span>
+                        <span className="shrink-0 text-sm text-dust">{runningTime(seconds)}</span>
+                      </span>
+                      <span aria-hidden className="mt-1.5 block h-1 rounded-full bg-lift">
+                        <span
+                          className="block h-full rounded-full bg-label transition-colors duration-1200"
+                          style={{ width: `${((seconds / most) * 100).toFixed(1)}%` }}
+                        />
+                      </span>
                     </span>
-                    <span aria-hidden className="mt-1.5 block h-1 rounded-full bg-lift">
-                      <span
-                        className="block h-full rounded-full bg-label transition-colors duration-1200"
-                        style={{ width: `${((seconds / most) * 100).toFixed(1)}%` }}
-                      />
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-      <Missing found={found} what="artist" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </FoundMusic>
     </Section>
   );
 }
@@ -227,19 +224,16 @@ function TopSongs({ top, period }: { top: Statistics['topSongs']; period: Period
         )
       }
     >
-      {allOutOfReach(found) ? (
-        <OutOfReach found={found} />
-      ) : !found.here.length && found.coming ? (
-        <BlankRows />
-      ) : (
-        <TrackList
-          tracks={found.here}
-          source={source}
-          numbered
-          note={(track) => count(plays.get(track.ref) ?? 0, 'play')}
-        />
-      )}
-      <Missing found={found} />
+      <FoundMusic found={found}>
+        {(here) => (
+          <TrackList
+            tracks={here}
+            source={source}
+            numbered
+            note={(track) => count(plays.get(track.ref) ?? 0, 'play')}
+          />
+        )}
+      </FoundMusic>
     </Section>
   );
 }

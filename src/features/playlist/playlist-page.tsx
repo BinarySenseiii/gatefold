@@ -16,7 +16,7 @@ import { Dropdown, MenuItem, MenuLine } from '@/ui/menu';
 import { WhenLibraryIsHere } from '../library/when-here';
 import { SignInPanel } from '../auth/sign-in-panel';
 import { useEdits, useLibrary, useListener } from '../library/library-provider';
-import { Missing, OutOfReach, allOutOfReach } from '../music/missing';
+import { FoundMusic } from '../music/found';
 import { TrackRow } from '../music/track-list';
 import { copyLink } from '../music/track-menu';
 import { DeleteDialog, EditDialog, LeaveDialog } from './dialogs';
@@ -211,63 +211,66 @@ function Open({ playlist }: { playlist: Playlist }) {
                 Use the menu beside any track, then Add to playlist.
               </Empty>
             )
-          ) : allOutOfReach(found) ? (
-            <OutOfReach found={found}>
-              The playlist is safe. Its titles could not be read just now.
-            </OutOfReach>
-          ) : !tracks.length && found.coming ? (
-            <BlankRows rows={Math.min(8, playlist.items.length)} />
-          ) : !may.editTracks ? (
-            <ol>
-              {rows.map(
-                ({ item, standing, at }, index) =>
-                  standing.is === 'here' && (
-                    <li key={item.id}>
-                      <TrackRow track={standing.item} index={index} line={line} at={at} />
-                    </li>
-                  ),
-              )}
-            </ol>
           ) : (
-            <Reorder.Group as="ol" axis="y" values={items} onReorder={setDragged}>
-              {rows.map(({ item, standing, at }, index) => (
-                <Row
-                  key={item.id}
-                  item={item}
-                  label={standing.is === 'here' ? standing.item.title : 'Unavailable track'}
-                  onDrop={() => {
-                    if (dragged) place(dragged, item.id);
-                    setDragged(null);
-                  }}
-                  onShift={(by) => shift(item.id, by)}
-                >
-                  {standing.is === 'here' ? (
-                    <TrackRow
-                      track={standing.item}
-                      index={index}
-                      note={seen.credit(item)}
-                      line={line}
-                      at={at}
-                      edits={{
-                        up: index > 0 ? () => shift(item.id, -1) : undefined,
-                        down: index < items.length - 1 ? () => shift(item.id, 1) : undefined,
-                        remove: () => remove(item.id),
-                      }}
-                    />
-                  ) : standing.is === 'coming' ? (
-                    <BlankRows rows={1} />
-                  ) : standing.is === 'withdrawn' ? (
-                    <Gone onRemove={() => remove(item.id)} />
-                  ) : (
-                    <p className="flex h-17 items-center text-dust">
-                      {sourceOf(item.ref).name} did not answer for this track.
-                    </p>
-                  )}
-                </Row>
-              ))}
-            </Reorder.Group>
+            <FoundMusic
+              found={found}
+              coming={<BlankRows rows={Math.min(8, playlist.items.length)} />}
+              safe="The playlist is safe. Its titles could not be read just now."
+            >
+              {() =>
+                !may.editTracks ? (
+                  <ol>
+                    {rows.map(
+                      ({ item, standing, at }, index) =>
+                        standing.is === 'here' && (
+                          <li key={item.id}>
+                            <TrackRow track={standing.item} index={index} line={line} at={at} />
+                          </li>
+                        ),
+                    )}
+                  </ol>
+                ) : (
+                  <Reorder.Group as="ol" axis="y" values={items} onReorder={setDragged}>
+                    {rows.map(({ item, standing, at }, index) => (
+                      <Row
+                        key={item.id}
+                        item={item}
+                        label={standing.is === 'here' ? standing.item.title : 'Unavailable track'}
+                        onDrop={() => {
+                          if (dragged) place(dragged, item.id);
+                          setDragged(null);
+                        }}
+                        onShift={(by) => shift(item.id, by)}
+                      >
+                        {standing.is === 'here' ? (
+                          <TrackRow
+                            track={standing.item}
+                            index={index}
+                            note={seen.credit(item)}
+                            line={line}
+                            at={at}
+                            edits={{
+                              up: index > 0 ? () => shift(item.id, -1) : undefined,
+                              down: index < items.length - 1 ? () => shift(item.id, 1) : undefined,
+                              remove: () => remove(item.id),
+                            }}
+                          />
+                        ) : standing.is === 'coming' ? (
+                          <BlankRows rows={1} />
+                        ) : standing.is === 'withdrawn' ? (
+                          <Gone onRemove={() => remove(item.id)} />
+                        ) : (
+                          <p className="flex h-17 items-center text-dust">
+                            {sourceOf(item.ref).name} did not answer for this track.
+                          </p>
+                        )}
+                      </Row>
+                    ))}
+                  </Reorder.Group>
+                )
+              }
+            </FoundMusic>
           )}
-          {!allOutOfReach(found) && <Missing found={found} />}
         </div>
       </div>
 

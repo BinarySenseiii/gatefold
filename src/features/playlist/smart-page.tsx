@@ -10,7 +10,7 @@ import { count } from '@/ui/format';
 import { IconButton } from '@/ui/icon-button';
 import { Dropdown, MenuItem, MenuLine } from '@/ui/menu';
 import { useEdits } from '../library/library-provider';
-import { OutOfReach, allOutOfReach } from '../music/missing';
+import { FoundMusic } from '../music/found';
 import { TrackList } from '../music/track-list';
 import { setUi } from '../shell/ui-store';
 import { DeleteDialog } from './dialogs';
@@ -24,6 +24,12 @@ export function SmartPage({ playlist, rules }: { playlist: Playlist; rules: Smar
   const { id, title } = playlist;
   const source = sourceFor(playlist);
   const change = () => setUi({ smart: { id } });
+
+  const nothing = (
+    <Empty title="Nothing matches yet" action={<Button onClick={change}>Change rules</Button>}>
+      Tracks appear here by themselves as you like and play music.
+    </Empty>
+  );
 
   const keepAsIs = () =>
     createPlaylist({
@@ -69,22 +75,21 @@ export function SmartPage({ playlist, rules }: { playlist: Playlist; rules: Smar
         </PlaylistFrame>
 
         <div className="mt-7">
-          {tracks.length ? (
-            <TrackList tracks={tracks} source={source} />
-          ) : allOutOfReach(found) ? (
-            <OutOfReach found={found}>
-              Your rules are safe. The tracks could not be read just now.
-            </OutOfReach>
-          ) : found.coming ? (
-            <BlankRows />
-          ) : (
-            <Empty
-              title="Nothing matches yet"
-              action={<Button onClick={change}>Change rules</Button>}
-            >
-              Tracks appear here by themselves as you like and play music.
-            </Empty>
-          )}
+          <FoundMusic
+            found={found}
+            none={nothing}
+            safe="Your rules are safe. The tracks could not be read just now."
+          >
+            {() =>
+              tracks.length ? (
+                <TrackList tracks={tracks} source={source} />
+              ) : found.coming ? (
+                <BlankRows />
+              ) : (
+                nothing
+              )
+            }
+          </FoundMusic>
           {tracks.length > 0 && (
             <p className="mt-6 max-w-xl text-sm text-dust">
               Only you can open a smart playlist, because it shows what you listen to. To share one,

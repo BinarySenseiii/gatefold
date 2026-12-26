@@ -8,7 +8,6 @@ import { useStore } from 'zustand';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
-import type { Track } from '@/modules/catalog';
 import { useTracks } from '@/modules/catalog/react';
 import type { Live } from '@/modules/room/live';
 import type { Room } from '@/modules/room/room';
@@ -72,10 +71,7 @@ function AtTheDoor({ id, live, joining }: { id: string; live: Live; joining: boo
     } catch {}
     setFailed(false);
     const who = listener ?? { id: `guest-${crypto.randomUUID()}`, name: said };
-    enterRoom({ live, id, who, opening: false }).catch(() => {
-      leaveRoom();
-      setFailed(true);
-    });
+    void enterRoom({ live, id, who, opening: false }).then((inside) => setFailed(!inside));
   }
 
   return (
@@ -216,9 +212,14 @@ function Person({ person, me }: { person: RoomPerson; me: boolean }) {
   );
 }
 
+const NOT_HERE = {
+  coming: 'Finding this one',
+  withdrawn: 'No longer available',
+  'out-of-reach': 'Out of reach just now',
+};
+
 function Playing({ room, items, cursor }: { room: Room; items: RoomItem[]; cursor: number }) {
-  const { here } = useTracks(items.map((item) => item.ref));
-  const found = new Map<string, Track>(here.map((track) => [track.ref, track]));
+  const { of } = useTracks(items.map((item) => item.ref));
   if (!items.length)
     return (
       <Empty
@@ -238,7 +239,8 @@ function Playing({ room, items, cursor }: { room: Room; items: RoomItem[]; curso
       <h2 className="mb-2 text-xl heading">On now, and next</h2>
       <ol className="max-w-3xl">
         {shown.map((item, at) => {
-          const track = found.get(item.ref);
+          const standing = of(item.ref);
+          const track = standing.is === 'here' ? standing.item : null;
           const now = at === 0 && cursor >= 0;
           return (
             <li
@@ -261,7 +263,7 @@ function Playing({ room, items, cursor }: { room: Room; items: RoomItem[]; curso
               />
               <div className="pointer-events-none min-w-0 flex-1">
                 <p className={cn('truncate font-medium', now && 'text-label')}>
-                  {track?.title ?? 'No longer available'}
+                  {track?.title ?? NOT_HERE[standing.is as keyof typeof NOT_HERE]}
                 </p>
                 <p className="truncate text-sm text-dust">
                   {track && (

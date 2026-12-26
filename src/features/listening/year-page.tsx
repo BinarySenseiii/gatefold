@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { refPath } from '@/modules/catalog';
+import { refPath, type ArtistSummary } from '@/modules/catalog';
 import { useArtists, useTracks } from '@/modules/catalog/react';
 import { FIRST_YEAR, askForYear, type Year } from '@/modules/listening/statistics';
 import { Blank } from '@/ui/blank';
@@ -16,7 +16,7 @@ import { count, runningTime } from '@/ui/format';
 import { glowOf } from '@/ui/glow';
 import { SignInPanel } from '../auth/sign-in-panel';
 import { useListener } from '../library/library-provider';
-import { Missing, OutOfReach, allOutOfReach } from '../music/missing';
+import { FoundMusic } from '../music/found';
 import { PlayAll } from '../music/play-buttons';
 import { TrackList } from '../music/track-list';
 import { dayName, spent } from './words';
@@ -165,19 +165,18 @@ function Parts({ data, seed }: { data: Year; seed: string }) {
             <PlayAll tracks={songs.here} source={source} />
           </div>
         )}
-        {allOutOfReach(songs) ? (
-          <OutOfReach found={songs} />
-        ) : (
-          <TrackList
-            tracks={songs.here}
-            source={source}
-            numbered
-            note={(track) =>
-              count(data.topSongs.find(({ ref }) => ref === track.ref)?.plays ?? 0, 'play')
-            }
-          />
-        )}
-        <Missing found={songs} />
+        <FoundMusic found={songs} none={<p className="text-dust">Nothing on repeat.</p>}>
+          {(here) => (
+            <TrackList
+              tracks={here}
+              source={source}
+              numbered
+              note={(track) =>
+                count(data.topSongs.find(({ ref }) => ref === track.ref)?.plays ?? 0, 'play')
+              }
+            />
+          )}
+        </FoundMusic>
       </Part>
 
       <Part
@@ -216,15 +215,24 @@ function Parts({ data, seed }: { data: Year; seed: string }) {
 }
 
 function Artists({ data, found }: { data: Year; found: ReturnType<typeof useArtists> }) {
-  const [most, ...others] = found.here;
+  const nobody = <p className="text-dust">No one stood out.</p>;
+  return (
+    <FoundMusic found={found} what="artist" none={nobody} coming={<Blank className="h-64" />}>
+      {([most, ...others]) => (most ? <Stayed data={data} most={most} others={others} /> : nobody)}
+    </FoundMusic>
+  );
+}
+
+function Stayed({
+  data,
+  most,
+  others,
+}: {
+  data: Year;
+  most: ArtistSummary;
+  others: ArtistSummary[];
+}) {
   const time = (ref: string) => data.topArtists.find((one) => one.ref === ref)?.seconds ?? 0;
-  if (allOutOfReach(found)) return <OutOfReach found={found} />;
-  if (!most)
-    return found.coming ? (
-      <Blank className="h-64" />
-    ) : (
-      <p className="text-dust">No one stood out.</p>
-    );
   return (
     <>
       <Link

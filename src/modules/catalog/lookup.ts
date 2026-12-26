@@ -11,6 +11,7 @@ export type Standing<T> =
   { is: 'here'; item: T } | { is: 'coming' } | { is: 'withdrawn' } | { is: 'out-of-reach' };
 
 export type Found<T> = {
+  state: 'none' | 'coming' | 'out-of-reach' | 'here';
   here: T[];
   of(ref: string): Standing<T>;
   coming: number;
@@ -50,7 +51,16 @@ export function read<T>(refs: readonly string[], entries: Entries<T>): Found<T> 
     const source = standing.is === 'out-of-reach' && parseRef(ref);
     if (source) silent.add(source.provider);
   }
+  const none = !here.length;
+  const state = !refs.length
+    ? 'none'
+    : none && tally.coming
+      ? 'coming'
+      : none && tally['out-of-reach']
+        ? 'out-of-reach'
+        : 'here';
   return {
+    state,
     here,
     of,
     coming: tally.coming,
