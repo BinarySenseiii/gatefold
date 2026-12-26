@@ -7,7 +7,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { toSearch } from '@/lib/address';
 import { isPodcast, type Track } from '@/modules/catalog';
 import type { Download, DownloadSet, Going } from '@/modules/downloads';
-import { download, getDownloads, useDownloads } from '@/modules/downloads/react';
+import { download, getDownloads, useDownloads, useListOnDevice } from '@/modules/downloads/react';
 import { BlankRows } from '@/ui/blank';
 import { Confirm } from '@/ui/dialog';
 import { Empty } from '@/ui/empty';
@@ -65,7 +65,7 @@ export function DownloadsPage() {
           {!downloads.length && !coming.length && !sets.length && <Nothing online={online} />}
           <div className="mt-9 space-y-10">
             {sets.map((set) => (
-              <OneSet key={set.key} set={set} known={known} going={going} online={online} />
+              <OneSet key={set.key} set={set} known={known} />
             ))}
             {single.length > 0 && (
               <section>
@@ -122,21 +122,9 @@ function Tracks({ tracks, source }: { tracks: Track[]; source: { label: string; 
   );
 }
 
-function OneSet({
-  set,
-  known,
-  going,
-  online,
-}: {
-  set: DownloadSet;
-  known: Map<string, Download>;
-  going: Record<string, Going>;
-  online: boolean;
-}) {
-  const here = set.tracks.flatMap(({ ref }) => known.get(ref) ?? []);
-  const tracks = here.map(({ track }) => track);
-  const missing = set.tracks.filter(({ ref }) => !known.has(ref));
-  const idle = missing.filter(({ ref }) => !going[ref] || going[ref].is === 'failed');
+function OneSet({ set, known }: { set: DownloadSet; known: Map<string, Download> }) {
+  const { kept: tracks, others, now: online } = useListOnDevice(set.tracks);
+  const here = tracks.flatMap(({ ref }) => known.get(ref) ?? []);
   const source = { label: set.label, key: set.key };
   const { key, label, path } = set;
   return (
@@ -152,18 +140,18 @@ function OneSet({
           )}
         </h2>
         <span className="text-dust">
-          {missing.length
+          {tracks.length < set.tracks.length
             ? `${here.length} of ${count(set.tracks.length, 'track')}`
             : count(here.length, 'track')}
           {here.length > 0 && `, ${fileSize(sizeOf(here))}`}
         </span>
         <div className="flex items-center gap-2 sm:ml-auto">
-          {idle.length > 0 && online && (
+          {others.length > 0 && online && (
             <Button
               variant="outline"
               onClick={() => void download(set.tracks, { key, label, path })}
             >
-              Download the other {idle.length}
+              Download the other {others.length}
             </Button>
           )}
           {tracks.length > 0 && <PlayAll tracks={tracks} source={source} />}

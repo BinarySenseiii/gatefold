@@ -5,30 +5,18 @@ import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { sourceOf, type Track } from '@/modules/catalog';
-import type { Going, NewSet, Trouble } from '@/modules/downloads';
-import {
-  download,
-  getDownloads,
-  useDownloaded,
-  useDownloads,
-  useGoing,
-} from '@/modules/downloads/react';
+import type { NewSet, OnDevice, Trouble } from '@/modules/downloads';
+import { download, getDownloads, useListOnDevice, useOnDevice } from '@/modules/downloads/react';
 import { cn } from '@/lib/utils';
 import { capital } from '@/ui/format';
 import { IconButton } from '@/ui/icon-button';
 import { MenuItem, type MenuKit } from '@/ui/menu';
-import { useOnline } from '@/ui/use-online';
 
 export const TROUBLE: Record<Trouble, string> = {
   blocked: 'The host of this podcast does not let other apps save its episodes.',
   full: 'There is no room left on this device.',
   lost: 'The connection dropped before it was saved.',
 };
-
-const isOnTheWay = (one: Going | undefined) => Boolean(one && one.is !== 'failed');
-
-const shareOf = (one: Going | undefined) =>
-  one?.is === 'going' && one.total ? Math.min(1, one.done / one.total) : 0;
 
 function takeOff(tracks: Track[], set?: NewSet) {
   const downloads = getDownloads();
@@ -48,14 +36,9 @@ export function DownloadAll({
   set: NewSet;
   size?: 'default' | 'lg';
 }) {
-  const online = useOnline();
-  const downloads = useDownloads((state) => state.downloads);
-  const going = useDownloads((state) => state.going);
-  const status = useDownloads((state) => state.status);
-  if (!tracks.length || status === 'closed') return null;
-
-  const allowed = tracks.filter((track) => track.downloadable);
-  if (!allowed.length)
+  const { is, allowed, kept, coming, others, now } = useListOnDevice(tracks);
+  if (is === 'empty' || is === 'closed') return null;
+  if (is === 'streaming-only')
     return (
       <span
         title={`${capital(sourceOf(tracks[0]!.ref).spoken)} does not let other apps keep its music.`}
@@ -64,42 +47,36 @@ export function DownloadAll({
         Streaming only
       </span>
     );
-
-  const here = new Set<string>(downloads.map(({ ref }) => ref));
-  const missing = allowed.filter(({ ref }) => !here.has(ref));
-  const onTheWay = missing.filter(({ ref }) => isOnTheWay(going[ref]));
-
-  if (!missing.length)
+  if (is === 'kept')
     return (
       <Button variant="outline" size={size} aria-pressed onClick={() => takeOff(allowed, set)}>
         <CircleCheck />
         Downloaded
       </Button>
     );
-  if (onTheWay.length)
+  if (is === 'coming')
     return (
       <Button
         variant="outline"
         size={size}
-        onClick={() => getDownloads().cancel(onTheWay.map(({ ref }) => ref))}
+        onClick={() => getDownloads().cancel(coming.map(({ ref }) => ref))}
       >
-        <Ring share={(allowed.length - missing.length) / allowed.length} />
+        <Ring share={kept.length / allowed.length} />
         <span>
-          Stop, {allowed.length - missing.length} of {allowed.length} saved
+          Stop, {kept.length} of {allowed.length} saved
         </span>
       </Button>
     );
-  const begun = missing.length < allowed.length;
   return (
     <Button
       variant="outline"
       size={size}
-      disabled={!online}
+      disabled={!now}
       onClick={() => void download(allowed, set)}
     >
       <ArrowDownToLine />
-      {begun
-        ? `Download the other ${missing.length}`
+      {kept.length
+        ? `Download the other ${others.length}`
         : allowed.length < tracks.length
           ? `Download ${allowed.length} of ${tracks.length}`
           : 'Download'}
@@ -107,28 +84,37 @@ export function DownloadAll({
   );
 }
 
+const EPISODE_WORDS: Record<OnDevice['is'], string> = {
+  kept: 'Remove the download of',
+  coming: 'Stop downloading',
+  offered: 'Download',
+  closed: 'Download',
+  'streaming-only': 'Download',
+};
+
+function press(track: Track, { is }: OnDevice) {
+  if (is === 'kept') takeOff([track]);
+  else if (is === 'coming') getDownloads().cancel([track.ref]);
+  else void download([track]);
+}
+
+const canPress = (standing: OnDevice) =>
+  standing.is === 'offered' ? standing.now : standing.is === 'kept' || standing.is === 'coming';
+
 export function DownloadEpisode({ track }: { track: Track }) {
-  const online = useOnline();
-  const downloaded = useDownloaded(track.ref);
-  const going = useGoing(track.ref);
-  const onTheWay = isOnTheWay(going);
-  const word = downloaded ? 'Remove the download of' : onTheWay ? 'Stop downloading' : 'Download';
+  const standing = useOnDevice(track);
   return (
     <IconButton
-      label={`${word} ${track.title}`}
+      label={`${EPISODE_WORDS[standing.is]} ${track.title}`}
       tip={false}
-      on={downloaded}
-      disabled={!online && !downloaded && !onTheWay}
-      onClick={() => {
-        if (downloaded) takeOff([track]);
-        else if (onTheWay) getDownloads().cancel([track.ref]);
-        else void download([track]);
-      }}
+      on={standing.is === 'kept'}
+      disabled={!canPress(standing)}
+      onClick={() => press(track, standing)}
     >
-      {downloaded ? (
+      {standing.is === 'kept' ? (
         <CircleCheck className="size-5" />
-      ) : onTheWay ? (
-        <Ring share={shareOf(going)} className="size-5" />
+      ) : standing.is === 'coming' ? (
+        <Ring share={standing.share} className="size-5" />
       ) : (
         <ArrowDownToLine className="size-5" />
       )}
@@ -136,32 +122,38 @@ export function DownloadEpisode({ track }: { track: Track }) {
   );
 }
 
+const menuWords = (track: Track): Record<OnDevice['is'], string> => ({
+  kept: 'Remove download',
+  coming: 'Stop downloading',
+  offered: 'Download',
+  closed: 'Downloads are off in this window',
+  'streaming-only': `Streaming only on ${sourceOf(track.ref).spoken}`,
+});
+
+const MENU_ICONS: Partial<Record<OnDevice['is'], ReactNode>> = {
+  kept: <CircleCheck />,
+  coming: <X />,
+};
+
 export function DownloadMenuItem({ track, kit }: { track: Track; kit?: MenuKit }) {
-  const online = useOnline();
-  const downloaded = useDownloaded(track.ref);
-  const going = useGoing(track.ref);
-  const item = (icon: ReactNode, text: string, onSelect?: () => void) => (
-    <MenuItem kit={kit} icon={icon} disabled={!onSelect} onSelect={onSelect}>
-      {text}
+  const standing = useOnDevice(track);
+  return (
+    <MenuItem
+      kit={kit}
+      icon={MENU_ICONS[standing.is] ?? <ArrowDownToLine />}
+      disabled={!canPress(standing)}
+      onSelect={() => press(track, standing)}
+    >
+      {menuWords(track)[standing.is]}
     </MenuItem>
   );
-  if (downloaded) return item(<CircleCheck />, 'Remove download', () => takeOff([track]));
-  if (isOnTheWay(going))
-    return item(<X />, 'Stop downloading', () => getDownloads().cancel([track.ref]));
-  if (!track.downloadable)
-    return item(<ArrowDownToLine />, `Streaming only on ${sourceOf(track.ref).spoken}`);
-  return item(<ArrowDownToLine />, 'Download', online ? () => void download([track]) : undefined);
 }
 
 export function DownloadMark({ track }: { track: Track }) {
-  const downloaded = useDownloaded(track.ref);
-  const going = useGoing(track.ref);
-  if (!downloaded && !going) return null;
-  const said = downloaded
-    ? 'Downloaded'
-    : going?.is === 'failed'
-      ? TROUBLE[going.why]
-      : 'Downloading';
+  const standing = useOnDevice(track);
+  const failed = standing.is === 'offered' ? standing.failed : null;
+  if (standing.is !== 'kept' && standing.is !== 'coming' && !failed) return null;
+  const said = standing.is === 'kept' ? 'Downloaded' : failed ? TROUBLE[failed] : 'Downloading';
   return (
     <span
       role="img"
@@ -169,12 +161,12 @@ export function DownloadMark({ track }: { track: Track }) {
       title={said}
       className="pointer-events-none grid size-5 shrink-0 place-items-center text-label"
     >
-      {downloaded ? (
+      {standing.is === 'kept' ? (
         <CircleCheck className="size-4" />
-      ) : going?.is === 'failed' ? (
-        <CircleAlert className="size-4 text-fault" />
+      ) : standing.is === 'coming' ? (
+        <Ring share={standing.share} />
       ) : (
-        <Ring share={shareOf(going)} />
+        <CircleAlert className="size-4 text-fault" />
       )}
     </span>
   );

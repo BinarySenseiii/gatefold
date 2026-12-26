@@ -168,3 +168,18 @@ test('plays made offline reach the account later', async ({ page, context }) => 
   await page.goto('/library?tab=history');
   await expect(row(page, 'Outbound')).toBeVisible();
 });
+
+test('a window that keeps nothing says so instead of offering', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'indexedDB', {
+      get: () => {
+        throw new Error('Not in a private window');
+      },
+    });
+  });
+  await page.goto('/album/archive/tape-lanterns-1994-07-02');
+  await page.getByRole('button', { name: 'More for Tuning', exact: true }).click();
+  await expect(
+    page.getByRole('menuitem', { name: 'Downloads are off in this window' }),
+  ).toHaveAttribute('aria-disabled', 'true');
+});

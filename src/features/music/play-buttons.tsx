@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import type { Track } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
+import { keptIn } from '@/modules/downloads/react';
 import { albumKey, type Source } from '@/modules/playback';
 import { getPlayback } from '@/modules/playback/react';
 import { Swap } from '@/ui/swap';
@@ -79,11 +80,13 @@ export function PlayAlbum({
       getPlayback().toggle();
       return;
     }
+    const source = { label: title, key };
+    if (!navigator.onLine) return startLine({ tracks: keptIn(key), source });
     setLoading(true);
     try {
       const album = await catalogClient.album(albumRef);
       if (!album.tracks.length) toast.error(`Nothing on “${title}” can be streamed.`);
-      else startLine({ tracks: album.tracks, source: { label: album.title, key } });
+      else startLine({ tracks: album.tracks, source });
     } catch {
       toast.error(`“${title}” could not be opened. Try again in a moment.`);
     } finally {

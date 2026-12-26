@@ -4,7 +4,7 @@ import { useStore } from 'zustand';
 import type { Track } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
 import { tracksByRef } from '@/modules/catalog/react';
-import { getDownloads } from '@/modules/downloads/react';
+import { canPlayNow, getDownloads } from '@/modules/downloads/react';
 import { resumeAt, type Place } from '@/modules/listening';
 import {
   createPlayback,
@@ -50,7 +50,7 @@ export function engine(): Playback {
     placeOf: (track) => places.of(track),
     onReached: (track, seconds, duration) => places.reached(track, seconds, duration),
     urlOf: (track) => getDownloads().urlOf(track.ref) ?? track.streamUrl,
-    canPlay: (track) => navigator.onLine || getDownloads().urlOf(track.ref) !== null,
+    canPlay: (track) => canPlayNow(track.ref),
   });
   return instance;
 }

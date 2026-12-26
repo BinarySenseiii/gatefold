@@ -6,6 +6,7 @@ import { useOnline } from '@/ui/use-online';
 import { browserVault } from './browser-vault';
 import { createDownloads, type Downloads } from './downloads';
 import { fetchSound, troubleWith } from './fetch-sound';
+import { listOnDevice, onDevice, type ListOnDevice, type OnDevice } from './standing';
 import type { DownloadsState, NewSet } from './types';
 
 const CHANNEL = 'gatefold.downloads';
@@ -46,10 +47,33 @@ export async function download(tracks: Track[], set?: NewSet) {
 export const useDownloads = <T>(select: (state: DownloadsState) => T): T =>
   useStore(getDownloads().state, select);
 
-export const useDownloaded = (ref: string) =>
+const useDownloaded = (ref: string) =>
   useDownloads(({ downloads }) => downloads.some((one) => one.ref === ref));
-export const useCanPlay = (ref: string) => {
+
+export function useOnDevice(track: Track): OnDevice {
+  const status = useDownloads((state) => state.status);
+  const going = useDownloads((state) => state.going[track.ref]);
+  const kept = useDownloaded(track.ref);
+  return onDevice(track, { status, going, kept, online: useOnline() });
+}
+
+export function useListOnDevice(tracks: Track[]): ListOnDevice {
+  return listOnDevice(
+    tracks,
+    useDownloads((state) => state),
+    useOnline(),
+  );
+}
+
+export function useCanPlay(ref: string): boolean {
   const kept = useDownloaded(ref);
   return useOnline() || kept;
-};
-export const useGoing = (ref: string) => useDownloads(({ going }) => going[ref]);
+}
+
+export const canPlayNow = (ref: string) => navigator.onLine || getDownloads().urlOf(ref) !== null;
+
+export function keptIn(key: string): Track[] {
+  const downloads = getDownloads();
+  const set = downloads.state.getState().sets.find((one) => one.key === key);
+  return set?.tracks.filter(({ ref }) => downloads.urlOf(ref) !== null) ?? [];
+}
