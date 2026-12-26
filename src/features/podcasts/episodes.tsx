@@ -7,18 +7,15 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { refPath, type Track } from '@/modules/catalog';
 import { isUnderWay, type Place } from '@/modules/listening';
-import type { Source } from '@/modules/playback';
-import { getPlayback, useCurrentTrack, usePlayback } from '@/modules/playback/react';
+import type { Line, Source } from '@/modules/playback';
 import { Cover } from '@/ui/cover';
 import { longDate } from '@/ui/format';
 import { IconButton } from '@/ui/icon-button';
 import { Context, Dropdown, contextKit } from '@/ui/menu';
-import { useDownloaded } from '@/modules/downloads/react';
-import { useOnline } from '@/ui/use-online';
 import { DownloadEpisode } from '../downloads/download-button';
-import { sayNotHere } from '../downloads/offline';
 import { useLibrary } from '../library/library-provider';
 import { LikeButton } from '../music/like-button';
+import { useTrackPress } from '../music/press';
 import { TrackMenuItems } from '../music/track-menu';
 import { howLong, shareHeard } from './words';
 
@@ -45,7 +42,8 @@ export function EpisodeList({
               episode={episode}
               place={reached.get(episode.ref)}
               named={named}
-              onPlay={() => getPlayback().play(episodes, { at, shuffle: false, source })}
+              line={{ tracks: episodes, source }}
+              at={at}
             />
           </li>
         ))}
@@ -63,24 +61,16 @@ function Episode({
   episode,
   place,
   named,
-  onPlay,
+  line,
+  at,
 }: {
   episode: Track;
   place?: Place;
   named?: boolean;
-  onPlay: () => void;
+  line: Line;
+  at: number;
 }) {
-  const current = useCurrentTrack()?.ref === episode.ref;
-  const playing = usePlayback(
-    (state) => current && (state.status === 'playing' || state.status === 'loading'),
-  );
-  const downloaded = useDownloaded(episode.ref);
-  const asleep = !useOnline() && !downloaded;
-  const press = () => {
-    if (asleep) sayNotHere();
-    else if (current) getPlayback().toggle();
-    else onPlay();
-  };
+  const { on: current, going: playing, asleep, press } = useTrackPress(episode, line, at);
   const Icon = playing ? Pause : Play;
   const word = playing ? 'Pause' : place && isUnderWay(place) ? 'Carry on with' : 'Play';
   const row = (

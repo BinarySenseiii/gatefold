@@ -6,19 +6,16 @@ import { MoreHorizontal, Pause, Play } from 'lucide-react';
 import Link from 'next/link';
 import { memo } from 'react';
 import { refPath, type Track } from '@/modules/catalog';
-import type { Source } from '@/modules/playback';
-import { getPlayback, useCurrentTrack, usePlayback } from '@/modules/playback/react';
+import type { Line, Source } from '@/modules/playback';
 import { Cover } from '@/ui/cover';
 import { clockTime, shortNumber } from '@/ui/format';
 import { IconButton } from '@/ui/icon-button';
 import { Context, Dropdown, contextKit } from '@/ui/menu';
-import { useDownloaded } from '@/modules/downloads/react';
-import { useOnline } from '@/ui/use-online';
 import { DownloadMark } from '../downloads/download-button';
-import { sayNotHere } from '../downloads/offline';
 import { useSaved } from '../library/library-provider';
 import { Levels } from './levels';
 import { LikeButton } from './like-button';
+import { useTrackPress } from './press';
 import { TrackMenuItems, type ListEdits } from './track-menu';
 
 type ListProps = {
@@ -43,7 +40,8 @@ export function TrackList({ tracks, source, columns, className, note, ...row }: 
             track={track}
             index={index}
             note={note?.(track)}
-            onPlay={() => getPlayback().play(tracks, { at: index, source })}
+            line={{ tracks, source }}
+            at={index}
             {...row}
             plays={row.plays && !columns}
           />
@@ -57,7 +55,8 @@ type RowProps = Omit<ListProps, 'tracks' | 'source' | 'columns' | 'className' | 
   note?: string;
   track: Track;
   index: number;
-  onPlay: () => void;
+  line: Line;
+  at: number;
   edits?: ListEdits;
 };
 
@@ -67,7 +66,8 @@ const shy =
 export const TrackRow = memo(function TrackRow({
   track,
   index,
-  onPlay,
+  line,
+  at,
   numbered,
   art = true,
   plays,
@@ -76,18 +76,8 @@ export const TrackRow = memo(function TrackRow({
   edits,
   unmarked,
 }: RowProps) {
-  const current = useCurrentTrack()?.ref === track.ref;
-  const playing = usePlayback(
-    (state) => current && (state.status === 'playing' || state.status === 'loading'),
-  );
+  const { on: current, going: playing, asleep, press } = useTrackPress(track, line, at);
   const liked = useSaved('track', track.ref);
-  const downloaded = useDownloaded(track.ref);
-  const asleep = !useOnline() && !downloaded;
-  const press = () => {
-    if (asleep) sayNotHere();
-    else if (current) getPlayback().toggle();
-    else onPlay();
-  };
   const showArtist = track.artist.name !== hideArtist;
   const Icon = playing ? Pause : Play;
 

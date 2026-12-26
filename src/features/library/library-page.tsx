@@ -9,6 +9,7 @@ import { libraryAddress, type LibraryAddress } from '@/lib/address';
 import { isPodcast, type Ref } from '@/modules/catalog';
 import { useAlbums, useArtists, useTracks } from '@/modules/catalog/react';
 import { seenBy, type Playlist, type SavedKind, type SmartRules } from '@/modules/library';
+import { playlistKey } from '@/modules/playback';
 import { BlankRows, BlankTiles } from '@/ui/blank';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,7 +20,8 @@ import { count } from '@/ui/format';
 import { Pick } from '@/ui/pick';
 import { ArtistRow } from '../music/artists';
 import { Missing, OutOfReach, allOutOfReach } from '../music/missing';
-import { PlayAll, ShuffleAll, useSourcePlaying } from '../music/play-buttons';
+import { PlayAll, ShuffleAll } from '../music/play-buttons';
+import { useLinePress } from '../music/press';
 import { AlbumTiles, TileFace, Tiles } from '../music/tile';
 import { TrackList } from '../music/track-list';
 import { Mosaic } from '../playlist/mosaic';
@@ -309,7 +311,7 @@ function Playlists({ filter }: { filter: string }) {
 }
 
 function PlaylistFace({ playlist }: { playlist: Playlist }) {
-  const { playing } = useSourcePlaying(`playlist:${playlist.id}`);
+  const { going: playing } = useLinePress(playlistKey(playlist.id));
   const { id, title, rules, items } = playlist;
   return (
     <TileFace

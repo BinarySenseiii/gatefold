@@ -6,18 +6,11 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import type { Track } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
-import type { Source } from '@/modules/playback';
-import { getPlayback, usePlayback } from '@/modules/playback/react';
+import { albumKey, type Source } from '@/modules/playback';
+import { getPlayback } from '@/modules/playback/react';
 import { Swap } from '@/ui/swap';
 import { Button } from '@/components/ui/button';
-
-export function useSourcePlaying(key: string) {
-  const active = usePlayback((state) => state.source?.key === key);
-  const playing = usePlayback(
-    (state) => active && (state.status === 'playing' || state.status === 'loading'),
-  );
-  return { active, playing };
-}
+import { startLine, useLinePress } from './press';
 
 export function PlayAll({
   tracks,
@@ -30,14 +23,12 @@ export function PlayAll({
   label?: string;
   size?: 'default' | 'lg';
 }) {
-  const { active, playing } = useSourcePlaying(source.key);
+  const { going: playing, press } = useLinePress(source.key);
   return (
     <Button
       size={size}
       disabled={!tracks.length}
-      onClick={() =>
-        active ? getPlayback().toggle() : getPlayback().play(tracks, { shuffle: false, source })
-      }
+      onClick={() => press({ tracks, source }, { shuffle: false })}
     >
       {playing ? (
         <Pause className="size-4 fill-current" />
@@ -63,7 +54,7 @@ export function ShuffleAll({
       variant="outline"
       size={size}
       disabled={tracks.length < 2}
-      onClick={() => getPlayback().play(tracks, { shuffle: true, source })}
+      onClick={() => startLine({ tracks, source }, { shuffle: true })}
     >
       Shuffle
     </Button>
@@ -80,10 +71,11 @@ export function PlayAlbum({
   className?: string;
 }) {
   const [loading, setLoading] = useState(false);
-  const { active, playing } = useSourcePlaying(`album:${albumRef}`);
+  const key = albumKey(albumRef);
+  const { on, going: playing } = useLinePress(key);
 
   async function press() {
-    if (active) {
+    if (on) {
       getPlayback().toggle();
       return;
     }
@@ -91,11 +83,7 @@ export function PlayAlbum({
     try {
       const album = await catalogClient.album(albumRef);
       if (!album.tracks.length) toast.error(`Nothing on “${title}” can be streamed.`);
-      else
-        getPlayback().play(album.tracks, {
-          shuffle: false,
-          source: { label: album.title, key: `album:${albumRef}` },
-        });
+      else startLine({ tracks: album.tracks, source: { label: album.title, key } });
     } catch {
       toast.error(`“${title}” could not be opened. Try again in a moment.`);
     } finally {

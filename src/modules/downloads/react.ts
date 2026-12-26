@@ -2,6 +2,7 @@
 
 import { useStore } from 'zustand';
 import type { Track } from '@/modules/catalog';
+import { useOnline } from '@/ui/use-online';
 import { browserVault } from './browser-vault';
 import { createDownloads, type Downloads } from './downloads';
 import { fetchSound, troubleWith } from './fetch-sound';
@@ -47,4 +48,8 @@ export const useDownloads = <T>(select: (state: DownloadsState) => T): T =>
 
 export const useDownloaded = (ref: string) =>
   useDownloads(({ downloads }) => downloads.some((one) => one.ref === ref));
+export const useCanPlay = (ref: string) => {
+  const kept = useDownloaded(ref);
+  return useOnline() || kept;
+};
 export const useGoing = (ref: string) => useDownloads(({ going }) => going[ref]);

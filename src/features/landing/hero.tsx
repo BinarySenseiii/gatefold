@@ -11,9 +11,11 @@ import {
 } from 'react';
 import { cn } from '@/lib/utils';
 import type { Track } from '@/modules/catalog';
-import { getPlayback, useCurrentTrack, usePlayback } from '@/modules/playback/react';
+import { isGoing } from '@/modules/playback';
+import { useCurrentTrack, usePlayback } from '@/modules/playback/react';
 import { glowIn, glowOf, loadPicture, type Glow } from '@/ui/glow';
 import { useMedia } from '@/ui/use-media';
+import { pressHere, startTrack } from '../music/press';
 import { lightTheScene, type Scene } from './scene';
 
 const HOUSE = ['night', 'trails', 'circles', 'pink', 'hills'].map((name) => ({
@@ -40,8 +42,9 @@ export function Hero({ tracks, children }: { tracks: Track[]; children: ReactNod
   const calm = useMedia('(prefers-reduced-motion: reduce)');
   const light = useSyncExternalStore(never, wantsLittle, () => false);
 
+  const line = { tracks, source: SOURCE };
   const current = useCurrentTrack()?.ref;
-  const going = usePlayback((state) => state.status === 'playing' || state.status === 'loading');
+  const going = usePlayback(({ status }) => isGoing(status));
   const heard = going ? tracks.findIndex(({ ref }) => ref === current) : -1;
   const at = heard >= 0 ? heard : chosen;
   const open = tracks.length ? heard >= 0 : ajar;
@@ -87,14 +90,13 @@ export function Hero({ tracks, children }: { tracks: Track[]; children: ReactNod
 
   function press() {
     if (!track) setAjar(!ajar);
-    else if (track.ref === current) getPlayback().toggle();
-    else getPlayback().play(tracks, { at, shuffle: false, source: SOURCE });
+    else pressHere(line, at);
   }
 
   function go(by: number) {
     const next = (at + by + count) % count;
     setChosen(next);
-    if (open && track) getPlayback().play(tracks, { at: next, shuffle: false, source: SOURCE });
+    if (open && track) startTrack(line, next);
   }
 
   return (

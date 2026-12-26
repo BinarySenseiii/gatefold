@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { choose, expectPlaying, openAs, openPlaylists, position, row, saving } from './helpers';
+import {
+  choose,
+  expectPlaying,
+  openAs,
+  openPlaylists,
+  player,
+  position,
+  row,
+  saving,
+} from './helpers';
 
 test('chooses tastes, and the home page follows them', async ({ page }) => {
   await openAs(page, '/home');
@@ -122,4 +131,48 @@ test('writes history only after real listening', async ({ page }) => {
     await page.goto('/library?tab=history');
     await expect(row(page, 'Blue Oblong')).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: 20_000 });
+});
+
+test('pressing a tile leaves shuffle on, and a reload knows which album is playing', async ({
+  page,
+}) => {
+  await openAs(page, '/album/audius/al1');
+  await page.getByRole('button', { name: 'Play', exact: true }).first().click();
+  await expectPlaying(page, 'Ridge');
+  const shuffle = player(page).getByRole('button', { name: 'Shuffle' });
+  await shuffle.click();
+  await expect(shuffle).toHaveAttribute('aria-pressed', 'true');
+  await player(page).getByRole('slider', { name: 'Position' }).focus();
+  await page.keyboard.press('PageUp');
+  await player(page).getByRole('button', { name: 'Pause' }).click();
+  const left = await position(page);
+  await page.reload();
+  await expect.poll(() => position(page)).toBeGreaterThan(left - 1);
+  await page.getByRole('main').getByRole('button', { name: 'Play', exact: true }).first().click();
+  await expectPlaying(page, 'Ridge');
+  expect(await position(page)).toBeGreaterThan(left - 1);
+
+  test.skip(!process.env.TEST_DATABASE_URL, 'needs a database');
+  await page.evaluate(() => {
+    const play = {
+      id: crypto.randomUUID(),
+      ref: 'audius:t9',
+      artist: null,
+      seconds: 60,
+      at: new Date().toISOString(),
+    };
+    return fetch('/api/library', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'listened', play }),
+    });
+  });
+  await page.goto('/home');
+  await page
+    .locator('section', { has: page.getByRole('heading', { name: 'Played recently' }) })
+    .getByRole('button', { name: /^Play / })
+    .first()
+    .click();
+  await expect(player(page)).not.toContainText('Ridge');
+  await expect(shuffle).toHaveAttribute('aria-pressed', 'true');
 });

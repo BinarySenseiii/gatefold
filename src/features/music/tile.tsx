@@ -5,13 +5,13 @@ import { ViewTransition, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { refPath, type AlbumSummary, type Track } from '@/modules/catalog';
-import type { Source } from '@/modules/playback';
-import { getPlayback, useCurrentTrack, usePlayback } from '@/modules/playback/react';
+import { albumKey, type Line, type Source } from '@/modules/playback';
 import { Cover } from '@/ui/cover';
 import { year } from '@/ui/format';
 import { setUi } from '../shell/ui-store';
 import { Levels } from './levels';
-import { PlayAlbum, useSourcePlaying } from './play-buttons';
+import { PlayAlbum } from './play-buttons';
+import { useLinePress, useTrackPress } from './press';
 
 export const OPENING = 'opening-sleeve';
 const SIZES = '(min-width: 56rem) 15rem, 45vw';
@@ -64,7 +64,7 @@ export function TileFace({
 function AlbumTile({ album }: { album: AlbumSummary }) {
   const [opening, setOpening] = useState(false);
   const { ref, title, artist, artwork, releasedAt } = album;
-  const { playing } = useSourcePlaying(`album:${ref}`);
+  const { going: playing } = useLinePress(albumKey(ref));
   const date = year(releasedAt);
   return (
     <article className="group relative">
@@ -116,7 +116,7 @@ export function TrackTiles({
   source,
   row,
   note,
-  verb = 'Play',
+  verb,
 }: {
   tracks: Track[];
   source: Source;
@@ -124,36 +124,53 @@ export function TrackTiles({
   note?: (track: Track) => string | undefined;
   verb?: string;
 }) {
-  const current = useCurrentTrack()?.ref;
-  const going = usePlayback((state) => state.status === 'playing' || state.status === 'loading');
   return (
     <Tiles row={row}>
-      {tracks.map((track, at) => {
-        const here = track.ref === current;
-        return (
-          <li key={track.ref} className="min-w-0">
-            <Button
-              variant="plain"
-              size="none"
-              aria-label={`${here && going ? 'Pause' : verb} ${track.title} by ${track.artist.name}`}
-              onClick={() =>
-                here
-                  ? getPlayback().toggle()
-                  : getPlayback().play(tracks, { at, shuffle: false, source })
-              }
-              className="group block! w-full rounded-lg"
-            >
-              <TileFace
-                cover={<Cover artwork={track.artwork} title={track.title} sizes={SIZES} />}
-                title={track.title}
-                by={track.artist.name}
-                note={note?.(track)}
-                playing={here && going}
-              />
-            </Button>
-          </li>
-        );
-      })}
+      {tracks.map((track, at) => (
+        <li key={track.ref} className="min-w-0">
+          <TrackTile
+            track={track}
+            line={{ tracks, source }}
+            at={at}
+            note={note?.(track)}
+            verb={verb}
+          />
+        </li>
+      ))}
     </Tiles>
+  );
+}
+
+function TrackTile({
+  track,
+  line,
+  at,
+  note,
+  verb = 'Play',
+}: {
+  track: Track;
+  line: Line;
+  at: number;
+  note?: string;
+  verb?: string;
+}) {
+  const { going, asleep, press } = useTrackPress(track, line, at);
+  return (
+    <Button
+      variant="plain"
+      size="none"
+      aria-disabled={asleep || undefined}
+      aria-label={`${going ? 'Pause' : verb} ${track.title} by ${track.artist.name}`}
+      onClick={press}
+      className={cn('group block! w-full rounded-lg', asleep && 'opacity-45')}
+    >
+      <TileFace
+        cover={<Cover artwork={track.artwork} title={track.title} sizes={SIZES} />}
+        title={track.title}
+        by={track.artist.name}
+        note={note}
+        playing={going}
+      />
+    </Button>
   );
 }

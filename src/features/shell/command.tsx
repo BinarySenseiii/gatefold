@@ -33,10 +33,10 @@ import {
 import { toSearch } from '@/lib/address';
 import { CATEGORIES, refPath } from '@/modules/catalog';
 import { catalogClient } from '@/modules/catalog/client';
-import { getPlayback } from '@/modules/playback/react';
 import { Cover } from '@/ui/cover';
 import { useSettled } from '@/ui/use-settled';
 import { useLibrary, useNewPlaylist } from '../library/library-provider';
+import { startTrack } from '../music/press';
 import { paletteCommands } from '../player/commands';
 import { useCommands } from '../player/use-commands';
 import { THEMES, useThemeSwitch } from '../theme/theme';
@@ -206,10 +206,13 @@ function Palette() {
                 key={song.ref}
                 value={song.ref}
                 onSelect={done(() =>
-                  getPlayback().play(found.tracks, {
-                    at: found.tracks.indexOf(song),
-                    source: { label: `“${query}”`, key: `search:${query}` },
-                  }),
+                  startTrack(
+                    {
+                      tracks: found.tracks,
+                      source: { label: `“${query}”`, key: `search:${query}` },
+                    },
+                    found.tracks.indexOf(song),
+                  ),
                 )}
               >
                 <Cover

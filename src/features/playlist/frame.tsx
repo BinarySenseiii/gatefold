@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import type { Track } from '@/modules/catalog';
 import type { Playlist } from '@/modules/library';
+import { playlistKey } from '@/modules/playback';
 import { count, runningTime } from '@/ui/format';
 import { GatefoldFrame } from '../music/gatefold';
 import { DownloadAll } from '../downloads/download-button';
@@ -11,7 +12,7 @@ import { Mosaic } from './mosaic';
 
 export const sourceFor = ({ id, title }: Pick<Playlist, 'id' | 'title'>) => ({
   label: title,
-  key: `playlist:${id}`,
+  key: playlistKey(id),
 });
 
 export function PlaylistFrame({

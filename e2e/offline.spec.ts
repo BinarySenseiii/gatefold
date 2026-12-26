@@ -82,6 +82,17 @@ test('losing the internet keeps the music and the page', async ({ page, context 
   await expectPlaying(page, 'Motel Pool');
 });
 
+test('a song that is not here never plays something else instead', async ({ page, context }) => {
+  await page.goto('/explore/jazz');
+  const songs = page.getByRole('main').getByRole('button', { name: /^Play .+ by / });
+  await expect(songs.first()).toBeVisible();
+  await shellKept(page);
+  await context.setOffline(true);
+  await songs.nth(1).click({ force: true });
+  await expect(page.getByText('You are offline, and this one is not downloaded.')).toBeVisible();
+  await expect(player(page)).toContainText('Nothing playing');
+});
+
 test('only music an app may keep can be downloaded', async ({ page }) => {
   await page.goto('/album/audius/al1');
   await expect(page.getByText('Streaming only', { exact: true })).toBeVisible();

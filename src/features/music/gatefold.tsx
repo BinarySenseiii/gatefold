@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ViewTransition, type ReactNode } from 'react';
 import { refPath, type Album, type AlbumSummary } from '@/modules/catalog';
+import { albumKey } from '@/modules/playback';
 import { Button } from '@/components/ui/button';
 import { Blank } from '@/ui/blank';
 import { Cover } from '@/ui/cover';
@@ -84,7 +85,7 @@ export function AlbumGatefold({ album }: { album: Album }) {
   const { ref, title, artist, tracks, kind } = album;
   const saved = useSaved('album', ref);
   const { toggleSaved } = useEdits();
-  const source = { label: title, key: `album:${ref}` };
+  const source = { label: title, key: albumKey(ref) };
   const total = tracks.reduce((sum, track) => sum + track.duration, 0);
 
   return (

@@ -5,14 +5,14 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { refPath, type Album } from '@/modules/catalog';
 import { isUnderWay } from '@/modules/listening';
-import { getPlayback } from '@/modules/playback/react';
+import { albumKey } from '@/modules/playback';
 import { Choices } from '@/ui/choices';
 import { Cover } from '@/ui/cover';
 import { Empty } from '@/ui/empty';
 import { count } from '@/ui/format';
 import { useEdits, useLibrary, useSaved } from '../library/library-provider';
 import { GatefoldFrame } from '../music/gatefold';
-import { useSourcePlaying } from '../music/play-buttons';
+import { useLinePress } from '../music/press';
 import { EmbedButton } from '../embed/embed-button';
 import { copyLink } from '../music/track-menu';
 import { EpisodeList } from './episodes';
@@ -25,7 +25,7 @@ export function ShowPage({ show }: { show: Album }) {
   const episodes = order === 'newest' ? tracks : tracks.toReversed();
   const following = useSaved('album', ref);
   const { toggleSaved } = useEdits();
-  const source = { label: title, key: `album:${ref}` };
+  const source = { label: title, key: albumKey(ref) };
   const total = Math.max(trackCount ?? 0, tracks.length);
 
   return (
@@ -132,7 +132,7 @@ function Notes({ text }: { text: string }) {
 }
 
 function PlayShow({ show: { ref, title, tracks, serial } }: { show: Album }) {
-  const { active, playing } = useSourcePlaying(`album:${ref}`);
+  const { going: playing, press } = useLinePress(albumKey(ref));
   const places = useLibrary((state) => state.snapshot.places);
   const left = places.find(
     (place) => isUnderWay(place) && tracks.some((track) => track.ref === place.ref),
@@ -145,15 +145,7 @@ function PlayShow({ show: { ref, title, tracks, serial } }: { show: Album }) {
     <Button
       size="lg"
       disabled={!tracks.length}
-      onClick={() =>
-        active
-          ? getPlayback().toggle()
-          : getPlayback().play(line, {
-              at,
-              shuffle: false,
-              source: { label: title, key: `album:${ref}` },
-            })
-      }
+      onClick={() => press({ tracks: line, source: { label: title, key: albumKey(ref) } }, { at })}
     >
       <Icon className="size-4 fill-current" />
       {playing ? 'Pause' : label}

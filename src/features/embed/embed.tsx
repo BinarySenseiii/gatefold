@@ -6,6 +6,7 @@ import { useStore } from 'zustand';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { isPodcast, sourceOf, type Artwork, type Track } from '@/modules/catalog';
+import { isGoing, pressLine, pressTrack } from '@/modules/playback';
 import { trackIn } from '@/modules/playback/react';
 import { Cover } from '@/ui/cover';
 import { clockTime } from '@/ui/format';
@@ -30,12 +31,10 @@ export function Embed({ title, by, seed, path, artwork, tracks }: Props) {
   const status = useStore(player.state, (state) => state.status);
   const current = useStore(player.state, trackIn);
   const shown = current ?? tracks[0] ?? null;
-  const running = status === 'playing' || status === 'loading';
+  const running = isGoing(status);
   const glow = useGlow(shown ?? { ref: seed as Track['ref'], artwork });
 
-  const start = (at: number) => player.play(tracks, { at, shuffle: false });
-  const press = (track: Track, at: number) =>
-    current?.ref === track.ref ? player.toggle() : start(at);
+  const line = { tracks, source: { label: title, key: seed } };
 
   return (
     <main
@@ -68,7 +67,7 @@ export function Embed({ title, by, seed, path, artwork, tracks }: Props) {
                     type="button"
                     aria-label={`${here && running ? 'Pause' : 'Play'} ${track.title} by ${track.artist.name}`}
                     aria-current={here || undefined}
-                    onClick={() => press(track, index)}
+                    onClick={() => pressTrack(player, line, index)}
                     className="flex h-11 w-full items-center gap-3 rounded-md px-3 text-left -outline-offset-2 transition-colors hover:bg-panel aria-[current]:text-label"
                   >
                     <span aria-hidden className="grid w-5 shrink-0 place-items-center">
@@ -154,7 +153,7 @@ export function Embed({ title, by, seed, path, artwork, tracks }: Props) {
               size="none"
               disabled={!tracks.length}
               aria-label={running ? 'Pause' : 'Play'}
-              onClick={() => (current ? player.toggle() : start(0))}
+              onClick={() => pressLine(player, line)}
               className="h-12 w-18 shrink-0! press justify-center! rounded-[1.125rem] bg-glow text-night"
             >
               {status === 'loading' ? (

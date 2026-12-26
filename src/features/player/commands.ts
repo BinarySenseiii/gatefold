@@ -16,7 +16,14 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { isPodcast, type Track } from '@/modules/catalog';
-import type { Playback, PlaybackSettings, Repeat as RepeatMode, Status } from '@/modules/playback';
+import {
+  isGoing,
+  skipOf,
+  type Playback,
+  type PlaybackSettings,
+  type Repeat as RepeatMode,
+  type Status,
+} from '@/modules/playback';
 
 export type Now = {
   track: Track | null;
@@ -45,7 +52,7 @@ export type Command = {
   run: (means: Means, now: Now) => void;
 };
 
-const going = ({ status }: Now) => status === 'playing' || status === 'loading';
+const going = ({ status }: Now) => isGoing(status);
 
 const NEXT_REPEAT: Record<RepeatMode, RepeatMode> = { off: 'all', all: 'one', one: 'off' };
 const REPEATING: Record<RepeatMode, string> = {
@@ -57,9 +64,11 @@ const REPEATING: Record<RepeatMode, string> = {
 export const isEpisode = ({ track }: Pick<Now, 'track'>) => track !== null && isPodcast(track.ref);
 
 const skip =
-  (music: number, speech: number) =>
-  ({ playback }: Means, now: Now) =>
-    playback.seek(playback.clock.getState().position + (isEpisode(now) ? speech : music));
+  (to: 'back' | 'forward') =>
+  ({ playback }: Means, { track }: Now) =>
+    playback.seek(
+      playback.clock.getState().position + (to === 'back' ? -1 : 1) * skipOf(track)[to],
+    );
 
 export const SPEEDS = [1, 1.2, 1.5, 1.75, 2, 0.8] as const;
 export const speedWritten = (rate: number) => `${rate}×`;
@@ -104,7 +113,7 @@ export const COMMANDS = [
     key: { code: 'ArrowRight', written: [['→']] },
     needs: 'track',
     name: (now) => (isEpisode(now) ? 'Forward thirty seconds' : 'Forward ten seconds'),
-    run: skip(10, 30),
+    run: skip('forward'),
   },
   {
     id: 'back',
@@ -112,7 +121,7 @@ export const COMMANDS = [
     key: { code: 'ArrowLeft', written: [['←']] },
     needs: 'track',
     name: (now) => (isEpisode(now) ? 'Back fifteen seconds' : 'Back ten seconds'),
-    run: skip(-10, -15),
+    run: skip('back'),
   },
   {
     id: 'speed',

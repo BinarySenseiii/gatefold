@@ -1,17 +1,20 @@
 import type { Playback } from './engine';
+import { isGoing } from './press';
 import { currentItem } from './queue';
+import { skipOf } from './skip';
 
 export function connectMediaSession(playback: Playback): () => void {
   if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return () => {};
   const session = navigator.mediaSession;
   const at = () => playback.clock.getState().position;
+  const step = () => skipOf(currentItem(playback.state.getState().queue)?.track ?? null);
   const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
-    ['play', () => playback.toggle()],
+    ['play', () => !isGoing(playback.state.getState().status) && playback.toggle()],
     ['pause', () => playback.pause()],
     ['nexttrack', () => playback.next()],
     ['previoustrack', () => playback.previous()],
-    ['seekbackward', ({ seekOffset }) => playback.seek(at() - (seekOffset ?? 15))],
-    ['seekforward', ({ seekOffset }) => playback.seek(at() + (seekOffset ?? 30))],
+    ['seekbackward', ({ seekOffset }) => playback.seek(at() - (seekOffset ?? step().back))],
+    ['seekforward', ({ seekOffset }) => playback.seek(at() + (seekOffset ?? step().forward))],
     ['seekto', ({ seekTime }) => seekTime !== undefined && playback.seek(seekTime)],
   ];
   for (const [action, handler] of handlers) session.setActionHandler(action, handler);
@@ -19,7 +22,7 @@ export function connectMediaSession(playback: Playback): () => void {
   let shown = '';
   const stop = playback.state.subscribe(({ queue, status }) => {
     const item = currentItem(queue);
-    session.playbackState = status === 'playing' ? 'playing' : item ? 'paused' : 'none';
+    session.playbackState = item && isGoing(status) ? 'playing' : item ? 'paused' : 'none';
     if (!item || item.uid === shown) return;
     shown = item.uid;
     const { title, artist, album, artwork } = item.track;

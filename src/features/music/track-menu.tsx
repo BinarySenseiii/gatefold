@@ -24,6 +24,7 @@ import { MenuItem, MenuLine, dropdownKit, type MenuKit } from '@/ui/menu';
 import { useOnline } from '@/ui/use-online';
 import { DownloadMenuItem } from '../downloads/download-button';
 import { useEdits, useLibrary, useNewPlaylist, useSaved } from '../library/library-provider';
+import { startTrack } from './press';
 
 export async function copyLink(path: string) {
   try {
@@ -40,11 +41,8 @@ export async function startRadio(track: Track, name = track.title) {
     toast.error('Nothing similar was found for this track.');
     return;
   }
-  getPlayback().play([track, ...similar], {
-    at: 0,
-    shuffle: false,
-    source: { label: `Radio from ${name}`, key: `radio:${track.ref}` },
-  });
+  const source = { label: `Radio from ${name}`, key: `radio:${track.ref}` };
+  startTrack({ tracks: [track, ...similar], source }, 0);
 }
 
 export type ListEdits = { remove?: () => void; up?: () => void; down?: () => void };

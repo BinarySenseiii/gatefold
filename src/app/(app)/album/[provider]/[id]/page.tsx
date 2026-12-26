@@ -7,6 +7,7 @@ import { TrackList } from '@/features/music/track-list';
 import { shareCard } from '@/lib/share-card';
 import { sourceOf } from '@/modules/catalog';
 import { catalog, CatalogError } from '@/modules/catalog/server';
+import { albumKey } from '@/modules/playback';
 import { Empty } from '@/ui/empty';
 import { count } from '@/ui/format';
 import { Section } from '@/ui/section';
@@ -52,7 +53,7 @@ export default async function AlbumPage({ params }: Props) {
           {album.tracks.length > 0 ? (
             <TrackList
               tracks={album.tracks}
-              source={{ label: album.title, key: `album:${album.ref}` }}
+              source={{ label: album.title, key: albumKey(album.ref) }}
               art={false}
               hideArtist={album.artist.name}
             />

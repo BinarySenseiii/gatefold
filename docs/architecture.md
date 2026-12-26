@@ -63,6 +63,8 @@ The engine knows nothing about downloads. It is given `urlOf`, which answers wit
 
 **Opening with no internet** is `public/sw.js`. It keeps one page, `/downloads`, and the files that page needs. Every visit with a connection refreshes them. Any other page opened offline leads there. It never answers for the API, sign-in or embedded players.
 
+**Pressing play is one rule.** `playback/press.ts` decides what a press does: pause or carry on if that song or list is already on, start it if not, or say that it is not on this device. It never starts something else instead, and it leaves shuffle as the listener set it. Rows, tiles, episodes, the front page, the command menu and the embed all ask it, through `useTrackPress` and `useLinePress`.
+
 **Plays made offline** are the library's to look after. A play or a place that could not be told waits in `library/later.ts`, still shows on every screen, and is sent the next time the library opens. A play carries its own id and time, so sending it late or twice is safe.
 
 ## Listening history

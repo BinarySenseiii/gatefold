@@ -8,7 +8,6 @@ import { toLibrary } from '@/lib/address';
 import { sourceOf, type Track } from '@/modules/catalog';
 import { useTracks } from '@/modules/catalog/react';
 import { seenBy, type Playlist } from '@/modules/library';
-import { getPlayback } from '@/modules/playback/react';
 import { BlankRows } from '@/ui/blank';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Empty } from '@/ui/empty';
@@ -91,11 +90,15 @@ function Open({ playlist }: { playlist: Playlist }) {
   const { may } = seen;
   useOthersEdits(playlist.id, seen.live);
   const found = useTracks(playlist.items.map((item) => item.ref));
-  const rows = items.map((item) => ({ item, standing: found.of(item.ref) }));
-  const tracks = rows.flatMap(({ standing }) => (standing.is === 'here' ? standing.item : []));
+  const tracks: Track[] = [];
+  const rows = items.map((item) => {
+    const standing = found.of(item.ref);
+    const at = standing.is === 'here' ? tracks.push(standing.item) - 1 : -1;
+    return { item, standing, at };
+  });
   const source = sourceFor(playlist);
   const path = `/playlist/${playlist.id}`;
-  const play = (track: Track) => getPlayback().play(tracks, { at: tracks.indexOf(track), source });
+  const line = { tracks, source };
 
   const remove = (itemId: string) => void removeTrack(playlist.id, itemId);
 
@@ -217,21 +220,17 @@ function Open({ playlist }: { playlist: Playlist }) {
           ) : !may.editTracks ? (
             <ol>
               {rows.map(
-                ({ item, standing }, index) =>
+                ({ item, standing, at }, index) =>
                   standing.is === 'here' && (
                     <li key={item.id}>
-                      <TrackRow
-                        track={standing.item}
-                        index={index}
-                        onPlay={() => play(standing.item)}
-                      />
+                      <TrackRow track={standing.item} index={index} line={line} at={at} />
                     </li>
                   ),
               )}
             </ol>
           ) : (
             <Reorder.Group as="ol" axis="y" values={items} onReorder={setDragged}>
-              {rows.map(({ item, standing }, index) => (
+              {rows.map(({ item, standing, at }, index) => (
                 <Row
                   key={item.id}
                   item={item}
@@ -247,7 +246,8 @@ function Open({ playlist }: { playlist: Playlist }) {
                       track={standing.item}
                       index={index}
                       note={seen.credit(item)}
-                      onPlay={() => play(standing.item)}
+                      line={line}
+                      at={at}
                       edits={{
                         up: index > 0 ? () => shift(item.id, -1) : undefined,
                         down: index < items.length - 1 ? () => shift(item.id, 1) : undefined,

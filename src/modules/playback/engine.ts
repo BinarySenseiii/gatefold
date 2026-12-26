@@ -74,6 +74,7 @@ export interface Playback {
   position(): number;
   restore(): Promise<void>;
   flush(): void;
+  canPlay(track: Track): boolean;
   readonly analyser: AnalyserNode | null;
 }
 
@@ -179,7 +180,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
     const now = Date.now();
     if (!force && now - lastSave < SAVE_EVERY_MS) return;
     lastSave = now;
-    const { queue, settings } = state.getState();
+    const { queue, settings, source } = state.getState();
     if (held) {
       deps.session.write({ ...held, settings });
       return;
@@ -194,6 +195,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
       original:
         queue.original?.map((uid) => indexes.get(uid)).filter((i) => i !== undefined) ?? null,
       position: clock.getState().position,
+      source,
       settings,
     };
     deps.session.write(session);
@@ -405,7 +407,9 @@ export function createPlayback(deps: PlaybackDeps): Playback {
       if (!tracks.length) return;
       failures = 0;
       if (shuffle !== undefined) playback.set({ shuffle });
-      const shuffling = state.getState().settings.shuffle;
+      const chosen = tracks[at];
+      const spoken = chosen !== undefined && isPodcast(chosen.ref);
+      const shuffling = state.getState().settings.shuffle && !spoken;
       const from = shuffle && at === 0 ? Math.floor(random() * tracks.length) : at;
       state.setState({ source: source ?? null });
       const started = startQueue(tracks, from, shuffling, random);
@@ -502,6 +506,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
       const { queue } = state.getState();
       const now = current();
       if (tracks) {
+        state.setState({ source: null });
         const spare = queue.items.filter((item) => item.uid !== now?.uid);
         const items = tracks.map((track, index) => {
           if (index === at && now?.track.ref === track.ref) return now;
@@ -568,6 +573,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
             ? queue.items.map((item) => item.uid)
             : null;
       const same = tracks[at]?.ref === wanted;
+      state.setState({ source: stored.source });
       load({ ...queue, original }, false, same ? stored.position : 0, true);
     },
 
@@ -576,6 +582,8 @@ export function createPlayback(deps: PlaybackDeps): Playback {
       tellPlace();
       save(true);
     },
+
+    canPlay,
 
     get analyser() {
       return rack?.analyser ?? null;

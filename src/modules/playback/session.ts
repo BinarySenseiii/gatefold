@@ -26,6 +26,7 @@ const session = z.object({
   cursor: z.number().int().min(-1),
   original: z.array(z.number().int().min(0)).nullable(),
   position: z.number().min(0),
+  source: z.object({ label: z.string(), key: z.string() }).nullable().default(null),
   settings,
 });
 
