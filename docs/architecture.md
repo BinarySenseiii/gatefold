@@ -95,6 +95,10 @@ It reads VTT, SRT, JSON, LRC, HTML and plain text into the same lines, some with
 
 `understand` turns a sentence into a `Wish`: styles, feelings, tempo, length, arc, and what to leave out. The word list in `lexicon.ts` does it with no service at all. When an AI service is set up it fills in the same `Wish`, which is checked before use, so it can only ask the catalogue for things the catalogue knows. The screen says back what was understood.
 
+## Being found, and being counted
+
+`sitemap.ts` lists the public pages, every style and topic, and the albums, artists and shows on the front page that day. `robots.ts` keeps search engines out of personal pages. Rooms and playlists stay open to them but carry `noindex`, because a page they may not read cannot say that it should be left out.
+
 ## Rooms
 
 `src/modules/room`

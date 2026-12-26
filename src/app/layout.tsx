@@ -9,6 +9,7 @@ import { FIRST_PAINT } from '@/features/theme/first-paint';
 import { CommandPalette } from '@/features/shell/command';
 import { Frame } from '@/features/shell/frame';
 import { shareCard } from '@/lib/share-card';
+import { siteAddress } from '@/lib/site';
 import { supabaseEnv } from '@/modules/auth/env';
 import { getAccount } from '@/modules/auth/server';
 import './globals.css';
@@ -20,11 +21,6 @@ const mona = localFont({
   variable: '--font-mona',
   display: 'swap',
 });
-
-function siteAddress() {
-  const live = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  return process.env.NEXT_PUBLIC_SITE_URL ?? (live ? `https://${live}` : 'http://localhost:3000');
-}
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteAddress()),
