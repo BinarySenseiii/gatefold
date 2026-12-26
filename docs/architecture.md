@@ -95,6 +95,8 @@ It reads VTT, SRT, JSON, LRC, HTML and plain text into the same lines, some with
 
 `understand` turns a sentence into a `Wish`: styles, feelings, tempo, length, arc, and what to leave out. The word list in `lexicon.ts` does it with no service at all. When an AI service is set up it fills in the same `Wish`, which is checked before use, so it can only ask the catalogue for things the catalogue knows. The screen says back what was understood.
 
+**Each listener has a share of the service.** `readings.ts` counts new wishes per account and day, in Postgres or, with no database, in memory. An answer that is already kept costs nothing. When the share is used, or the count cannot be reached, the word list reads the wish.
+
 ## Trouble
 
 `src/modules/trouble`

@@ -33,7 +33,7 @@ Copy `.env.example` to `.env.local` and fill in what you want:
 | `VISITOR_COUNTS=1`                                                 | Optional: visits counted by Vercel Web Analytics, once it is on for the project              |
 | `NEXT_PUBLIC_SENTRY_DSN`                                           | Optional: an email from Sentry when something breaks                                         |
 
-For "Describe it", [Groq](https://console.groq.com) has a free plan that fits: use `https://api.groq.com/openai/v1/chat/completions` as the address and `openai/gpt-oss-120b` as the model. When the free limit for the day runs out, the built-in word list takes over. The credits page tells listeners about the service once it is set up.
+For "Describe it", [Groq](https://console.groq.com) has a free plan that fits: use `https://api.groq.com/openai/v1/chat/completions` as the address and `openai/gpt-oss-120b` as the model. Each listener gets 15 new readings a day, so nobody uses up the rest. When a limit runs out, the built-in word list takes over. The credits page tells listeners about the service once it is set up.
 
 Keys belong in `.env.local` or your host's settings, never in the repository. Only names that start with `NEXT_PUBLIC_` reach the browser. Put a value with a `$` in single quotes and write it as `\$`.
 

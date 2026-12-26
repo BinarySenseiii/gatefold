@@ -132,6 +132,10 @@ _Avoid_: Lyrics (songs only), captions
 What someone asks for in a sentence, taken apart into styles, feelings, tempo, length and what to leave out.
 _Avoid_: Prompt, query
 
+**Reading**:
+One new wish understood by the AI service. Each listener has a share of them for the day.
+_Avoid_: Credit, token, quota
+
 **DJ mode**:
 The queue put in order of key and tempo, with each song blended into the next.
 _Avoid_: Automix

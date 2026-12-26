@@ -7,8 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { describeAddress } from '@/lib/address';
 import { cn } from '@/lib/utils';
-import type { Track } from '@/modules/catalog';
-import { LONGEST_WISH, nameFor, saidBack, type Wish } from '@/modules/describe';
+import { LONGEST_WISH, nameFor, READINGS_A_DAY, saidBack, type Told } from '@/modules/describe';
 import { BlankRows } from '@/ui/blank';
 import { Empty } from '@/ui/empty';
 import { count, runningTime } from '@/ui/format';
@@ -23,8 +22,6 @@ const IDEAS = [
   'Dark techno around 130 bpm',
   'Something calm for studying, but not classical',
 ];
-
-type Told = { wish: Wish; tracks: Track[] };
 
 async function tell(q: string, take: number, signal: AbortSignal): Promise<Told> {
   const response = await fetch(`/api/describe?${new URLSearchParams({ q, take: String(take) })}`, {
@@ -122,6 +119,13 @@ export function DescribePage() {
         <div className="mt-8">
           <BlankRows rows={8} />
         </div>
+      )}
+      {q && data?.by === 'words-for-today' && (
+        <p role="status" className="mt-6 max-w-2xl text-dust">
+          The AI reads {READINGS_A_DAY} new wishes a day for each listener, and yours are used.
+          Until tomorrow, Gatefold’s own word list reads them. Plain words work best with it, such
+          as “calm piano” or “techno around 130 bpm”.
+        </p>
       )}
       {q && data && (
         <Result

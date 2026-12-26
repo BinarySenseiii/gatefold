@@ -574,6 +574,11 @@ const server = http.createServer((request, response) => {
   if ((m = /^\/episode\/(\d+)\.wav$/.exec(p)))
     return sendAudio(request, response, m[1], { open: !m[1].startsWith('505') });
 
+  if (p === '/ai/chat') {
+    const content = JSON.stringify({ styles: ['Electronic', 'Ambient'], voices: false });
+    return json({ choices: [{ message: { content } }] });
+  }
+
   if (p.startsWith('/supabase/auth/v1/'))
     return answerAuth(request, p.slice('/supabase/auth/v1'.length), json);
 

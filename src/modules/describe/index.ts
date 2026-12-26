@@ -5,6 +5,7 @@ import { mixOrder } from '@/modules/playback/dj';
 import { LEXICON, STYLES, FEELINGS, type Meaning } from './lexicon';
 
 export const LONGEST_WISH = 200;
+export const READINGS_A_DAY = 15;
 
 const tempo = z.tuple([z.number().min(30).max(260), z.number().min(30).max(260)]);
 
@@ -27,6 +28,11 @@ export const wishSchema = z.object({
   words: z.string().max(80).catch(''),
 });
 export type Wish = z.infer<typeof wishSchema>;
+export type Told = {
+  wish: Wish;
+  tracks: Track[];
+  by: 'model' | 'words' | 'words-for-today';
+};
 
 const NOTHING: Wish = {
   styles: [],

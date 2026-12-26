@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { READINGS_A_DAY } from '@/modules/describe';
 import { aiHost } from '@/modules/describe/server';
 import { troubleIsReported } from '@/modules/trouble';
 
@@ -85,7 +86,8 @@ export default function CreditsPage() {
             </Link>{' '}
             is sent to an AI service at {aiHost}, which works out the styles and feelings you mean.
             Your name, email and library are not sent. The answer is kept for a day, without who
-            asked.
+            asked. We keep one number for you, how many wishes it read today, because everyone gets
+            up to {READINGS_A_DAY}.
           </p>
         )}
         {process.env.VISITOR_COUNTS && (

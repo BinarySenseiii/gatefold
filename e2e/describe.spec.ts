@@ -20,3 +20,22 @@ test('words that fit nothing say what was looked for', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Nothing fits all of that' })).toBeVisible();
   await expect(page.getByText(/with “zzzz qqqq” somewhere in it/)).toBeVisible();
 });
+
+test('each listener gets a share of AI readings, and the word list after that', async ({
+  page,
+}) => {
+  await openAs(page, '/describe');
+  const wish = `calm electronic ${crypto.randomUUID()}`;
+  const ask = async (number: number) => {
+    const answer = await page.request.get(
+      `/api/describe?q=${encodeURIComponent(`${wish} ${number}`)}`,
+    );
+    return (await answer.json()).by;
+  };
+  for (let number = 1; number <= 15; number++) expect(await ask(number)).toBe('model');
+  expect(await ask(16)).toBe('words-for-today');
+  expect(await ask(1)).toBe('model');
+  await page.goto('/describe?q=calm%20electronic%20for%20later');
+  await expect(page.getByRole('status').filter({ hasText: '15 new wishes a day' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Your playlist' })).toBeVisible();
+});

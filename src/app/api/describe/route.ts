@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   if (!parsed.success) return refuse('Say it in a sentence or two.');
   try {
     const { q, take } = parsed.data;
-    const told = await describe(q, take, (await getAccount()) !== null);
+    const told = await describe(q, take, await getAccount());
     return NextResponse.json(told, { headers: { 'cache-control': 'private, max-age=300' } });
   } catch (error) {
     if (!(error instanceof CatalogError)) tell(error, 'describing a playlist');

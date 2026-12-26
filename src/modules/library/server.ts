@@ -33,7 +33,7 @@ function split(ref: Ref) {
   return { provider: parsed.provider, externalId: parsed.id };
 }
 
-async function ensureProfile(db: PrismaClient, { id, name }: Person) {
+export async function ensureProfile(db: PrismaClient, { id, name }: Person) {
   await db.profile.createMany({
     data: [{ id, displayName: name.slice(0, 60) || 'Listener' }],
     skipDuplicates: true,

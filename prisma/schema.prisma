@@ -44,6 +44,7 @@ model Profile {
   edits     PlaylistEditor[]
   plays     Play[]
   places    Place[]
+  readings  Readings?
 
   @@map("profiles")
 }
@@ -154,4 +155,14 @@ model Place {
   @@id([profileId, provider, externalId])
   @@index([profileId, reachedAt(sort: Desc)])
   @@map("places")
+}
+
+model Readings {
+  profileId String   @id @map("profile_id") @db.Uuid
+  day       DateTime @db.Date
+  used      Int
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("readings")
 }
