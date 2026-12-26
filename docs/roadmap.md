@@ -12,7 +12,7 @@ Phases 0 to 4 are built, and most of phases 5 and 6.
 | 5     | Rooms, a year to unfold, DJ mode, describe it, players on other websites                    | Done  |
 |       | Profiles, activity, more visualizers                                                        |       |
 | 6     | Installable app that opens offline, downloads where the maker allows them                   | Done  |
-|       | Monitoring                                                                                  |       |
+|       | Error reports, visitor counts and a sitemap                                                 | Done  |
 
 ## Notes for later phases
 

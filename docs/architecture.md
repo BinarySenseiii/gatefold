@@ -95,9 +95,17 @@ It reads VTT, SRT, JSON, LRC, HTML and plain text into the same lines, some with
 
 `understand` turns a sentence into a `Wish`: styles, feelings, tempo, length, arc, and what to leave out. The word list in `lexicon.ts` does it with no service at all. When an AI service is set up it fills in the same `Wish`, which is checked before use, so it can only ask the catalogue for things the catalogue knows. The screen says back what was understood.
 
+## Trouble
+
+`src/modules/trouble`
+
+`report(problem, during)` tells the maker that something broke. It is off until there is a Sentry DSN, and it decides by itself what is worth telling: a source that is down, a lost connection or a browser extension is not our fault, and the same trouble is told once in ten minutes. Keys, searches and email addresses are taken out first. `sentry.ts` is loaded only when there is something to send, so a page without errors never downloads it. Next calls it for unhandled errors through `instrumentation.ts` and `instrumentation-client.ts`; routes that answer for an error themselves call `tell` from `trouble/server.ts`.
+
 ## Being found, and being counted
 
 `sitemap.ts` lists the public pages, every style and topic, and the albums, artists and shows on the front page that day. `robots.ts` keeps search engines out of personal pages. Rooms and playlists stay open to them but carry `noindex`, because a page they may not read cannot say that it should be left out.
+
+Visits are counted by Vercel Web Analytics when `VISITOR_COUNTS` is set. **An address can be a key**, so `withoutKeys` in `lib/site.ts` takes room ids, playlist ids and everything after the `?` out of whatever leaves for another service.
 
 ## Rooms
 

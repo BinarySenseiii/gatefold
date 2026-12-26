@@ -5,6 +5,7 @@ import { getAccount } from '@/modules/auth/server';
 import { CatalogError } from '@/modules/catalog/server';
 import { LONGEST_WISH } from '@/modules/describe';
 import { describe } from '@/modules/describe/server';
+import { tell } from '@/modules/trouble/server';
 import { refuse } from '../respond';
 
 const asked = z.object({
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
     const told = await describe(q, take, (await getAccount()) !== null);
     return NextResponse.json(told, { headers: { 'cache-control': 'private, max-age=300' } });
   } catch (error) {
-    if (!(error instanceof CatalogError)) console.error(error);
+    if (!(error instanceof CatalogError)) tell(error, 'describing a playlist');
     return refuse('The catalogue did not answer.', 502);
   }
 }

@@ -8,6 +8,7 @@ import { SmartPlaylistDialog } from '@/features/playlist/smart-dialog';
 import { FIRST_PAINT } from '@/features/theme/first-paint';
 import { CommandPalette } from '@/features/shell/command';
 import { Frame } from '@/features/shell/frame';
+import { VisitorCounts } from '@/features/shell/visitor-counts';
 import { shareCard } from '@/lib/share-card';
 import { siteAddress } from '@/lib/site';
 import { supabaseEnv } from '@/modules/auth/env';
@@ -60,6 +61,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <CommandPalette />
               <NewPlaylistDialog />
               <SmartPlaylistDialog />
+              {process.env.VISITOR_COUNTS && <VisitorCounts />}
               <SignInDialog accountsOpen={supabaseEnv !== null} />
             </>
           }

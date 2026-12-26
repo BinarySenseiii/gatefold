@@ -3,6 +3,7 @@ import { getDb } from '@/db/client';
 import type { PrismaClient } from '@/db/generated/client';
 import { getAccount } from '@/modules/auth/server';
 import { Refused } from '@/modules/library/server';
+import { tell } from '@/modules/trouble/server';
 import { refuse } from './respond';
 
 type Account = NonNullable<Awaited<ReturnType<typeof getAccount>>>;
@@ -18,7 +19,7 @@ export async function withAccount(ask: (db: PrismaClient, account: Account) => P
     return NextResponse.json(answer, { headers: { 'cache-control': 'no-store' } });
   } catch (error) {
     if (error instanceof Refused) return refuse(error.message, 409);
-    console.error(error);
+    tell(error, 'using an account library');
     return refuse('Your library could not be reached.', 503);
   }
 }

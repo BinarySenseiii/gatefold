@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { CatalogError } from '@/modules/catalog/server';
+import { tell } from '@/modules/trouble/server';
 
 export async function respond<T>(work: () => Promise<T>, maxAge = 60): Promise<NextResponse> {
   try {
@@ -13,7 +14,7 @@ export async function respond<T>(work: () => Promise<T>, maxAge = 60): Promise<N
         { status: error.kind === 'not-found' ? 404 : 502 },
       );
     }
-    console.error(error);
+    tell(error, 'answering the app');
     return NextResponse.json({ error: 'Something went wrong on our side.' }, { status: 500 });
   }
 }

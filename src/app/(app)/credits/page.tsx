@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { aiHost } from '@/modules/describe/server';
+import { troubleIsReported } from '@/modules/trouble';
 
 export const metadata: Metadata = {
   title: 'Sources and licences',
@@ -68,7 +69,8 @@ export default function CreditsPage() {
           For people with an account: references to the music they save, their playlists, their
           listening history and how far they are into each podcast episode. Titles and artwork are
           read from the source each time. For everyone else, only the player’s own settings and
-          place in the queue, in the browser. There is no advertising and no tracking.
+          place in the queue, in the browser. There is no advertising, and nobody is followed from
+          one website to another.
         </p>
         <p className="max-w-xl @3xl:col-start-2">
           In a room, the name you type is shown to the people in it and is gone when the room
@@ -84,6 +86,20 @@ export default function CreditsPage() {
             is sent to an AI service at {aiHost}, which works out the styles and feelings you mean.
             Your name, email and library are not sent. The answer is kept for a day, without who
             asked.
+          </p>
+        )}
+        {process.env.VISITOR_COUNTS && (
+          <p className="max-w-xl @3xl:col-start-2">
+            Visits are counted with Vercel Web Analytics, which uses no cookies and forgets a
+            visitor after 24 hours. It learns which page was opened, the country and city, the kind
+            of browser and device, and which website led here. Room addresses, playlist addresses
+            and what you type are left out.
+          </p>
+        )}
+        {troubleIsReported && (
+          <p className="max-w-xl @3xl:col-start-2">
+            When something breaks, a report goes to Sentry so it can be fixed. It holds the error,
+            the page it happened on and the kind of browser. It does not say who you are.
           </p>
         )}
       </section>
