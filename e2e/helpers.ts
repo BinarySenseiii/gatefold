@@ -26,7 +26,8 @@ export async function choose(page: Page, title: string, ...path: string[]) {
     .getByRole('button', { name: `More for ${title}`, exact: true })
     .first()
     .click();
-  for (const label of path) await page.getByRole('menuitem', { name: label, exact: true }).click();
+  const open = page.locator('[role=menu][data-state=open]');
+  for (const label of path) await open.getByRole('menuitem', { name: label, exact: true }).click();
 }
 
 export async function pick(within: Page | Locator, label: string, answer: string) {
