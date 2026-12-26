@@ -1,6 +1,8 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Ref, Track } from '@/modules/catalog';
-import type { Playback } from '@/modules/playback';
+import { apartFromOthers, type Controls, type Playback } from '@/modules/playback';
+import type { Found } from '@/modules/catalog/lookup';
+import { shuffled } from '@/modules/playback/queue';
 import { correct } from './clock';
 import {
   emptyRoom,
@@ -36,11 +38,10 @@ export interface Room {
   readonly id: string;
   readonly me: RoomPerson;
   readonly view: StoreApi<RoomView>;
+  readonly controls: Controls;
   act(act: Act): boolean;
   say(say: (typeof saying)['_output']['say']): void;
   reopen(refs?: Ref[]): void;
-  maySteer(): boolean;
-  itemFor(uid: string): RoomItem | undefined;
   leave(): void;
 }
 
@@ -50,17 +51,27 @@ type Deps = {
   channel: Channel;
   playback: Playback;
   now: () => number;
-  findTracks: (refs: Ref[]) => Promise<Track[]>;
+  findTracks: (refs: Ref[]) => Promise<Pick<Found<Track>, 'of'>>;
   opening?: { refs: Ref[]; position: number } | null;
-  refused?: (hostName: string | null) => void;
+  host?: RoomHost;
+};
+
+export type RoomHost = {
+  refused(hostName: string | null): void;
+  playingForAll(): void;
+  sameForAll(): void;
 };
 
 const WAIT = 2500;
 const TICK = 1000;
 const OVER = 0.2;
+const PLAYED_AT_ONCE = 50;
+const ASK_AGAIN = 16_000;
+const PATIENCE = 30_000;
+const QUIET_HOST: RoomHost = { refused() {}, playingForAll() {}, sameForAll() {} };
 
 export function createRoom(deps: Deps): Room {
-  const { id, me, channel, playback, now } = deps;
+  const { id, me, channel, playback, now, host = QUIET_HOST } = deps;
   const view = createStore<RoomView>(() => ({
     status: 'joining',
     people: [me],
@@ -72,6 +83,8 @@ export function createRoom(deps: Deps): Room {
   let applying = 0;
   let closed = false;
   let quiet: ReturnType<typeof setTimeout> | undefined;
+  let again: ReturnType<typeof setTimeout> | undefined;
+  let silent: { id: string; since: number } | null = null;
 
   const state = () => view.getState().state;
   const people = () => view.getState().people;
@@ -88,14 +101,14 @@ export function createRoom(deps: Deps): Room {
     const room = state();
     if (!room) return;
     const turn = ++applying;
-    const found = await deps.findTracks(room.items.map((item) => item.ref)).catch(() => []);
+    const found = await deps.findTracks(room.items.map((item) => item.ref)).catch(() => null);
     if (closed || turn !== applying) return;
-    const known = new Map<string, Track>(found.map((track) => [track.ref, track]));
     const here = room.items.flatMap((item) => {
-      const track = known.get(item.ref);
-      return track ? [{ item, track }] : [];
+      const standing = found?.of(item.ref);
+      return standing?.is === 'here' ? [{ item, track: standing.item }] : [];
     });
-    for (const { ref, duration } of found) if (!lengths.has(ref)) lengths.set(ref, duration);
+    for (const { track } of here)
+      if (!lengths.has(track.ref)) lengths.set(track.ref, track.duration);
     const current = room.items[room.cursor];
     const at = here.findIndex(({ item }) => item === current);
     shownFrom = here.map(({ item }) => item);
@@ -104,12 +117,25 @@ export function createRoom(deps: Deps): Room {
       at,
       { position: positionAt(room, now()), playing: room.playing },
     );
-    if (current && at < 0 && found.length && keeper()) commit({ type: 'next' });
+    if (current && at < 0) cannotPlay(current, found?.of(current.ref).is === 'withdrawn');
+    else silent = null;
+  }
+
+  function cannotPlay({ id }: RoomItem, withdrawn: boolean) {
+    if (silent?.id !== id) silent = { id, since: now() };
+    const waited = now() - silent.since >= PATIENCE;
+    if (withdrawn || waited) {
+      if (keeper()) commit({ type: 'next' });
+      return;
+    }
+    clearTimeout(again);
+    again = setTimeout(() => void apply(), ASK_AGAIN);
   }
 
   function adopt(next: RoomState) {
     if (!isNewer(next, state())) return;
     clearTimeout(quiet);
+    clearTimeout(again);
     view.setState({ state: next, status: 'in' });
     void apply();
   }
@@ -206,24 +232,58 @@ export function createRoom(deps: Deps): Room {
     () => !closed && view.setState({ status: 'lost' }),
   );
 
+  function act(act: Act) {
+    if (!maySteer()) {
+      const holds = people().find((one) => one.id === state()?.host);
+      host.refused(holds?.name ?? null);
+      return false;
+    }
+    commit(act);
+    return true;
+  }
+
+  const refsOf = (tracks: Track[]) => tracks.map((track) => track.ref);
+  const placeOf = (uid: string) =>
+    playback.state.getState().queue.items.findIndex((item) => item.uid === uid);
+  function on(uid: string, make: (id: string) => Act) {
+    const item = shownFrom[placeOf(uid)];
+    if (item) act(make(item.id));
+  }
+
+  const controls: Controls = {
+    play(tracks, { at = 0, whole = false, shuffle = false } = {}) {
+      const line = shuffle ? shuffled(tracks) : tracks;
+      const chosen = line.slice(at, at + (whole ? PLAYED_AT_ONCE : 1));
+      if (act({ type: 'add', refs: refsOf(chosen), now: true })) host.playingForAll();
+    },
+    playNext: (tracks) => void act({ type: 'add', refs: refsOf(tracks), next: true }),
+    addToQueue: (tracks) => void act({ type: 'add', refs: refsOf(tracks) }),
+    toggle: () => void act({ type: 'toggle' }),
+    pause: () => void act({ type: 'pause' }),
+    next: () => void act({ type: 'next' }),
+    previous: () => void act({ type: 'previous' }),
+    seek: (to) => void act({ type: 'seek', to }),
+    jumpTo: (uid) => on(uid, (id) => ({ type: 'go', id })),
+    removeFromQueue: (uid) => on(uid, (id) => ({ type: 'remove', id })),
+    moveInQueue(uid, to) {
+      const beside = shownFrom[Math.min(Math.max(to, 0), shownFrom.length - 1)];
+      const there = state()?.items.findIndex((item) => item.id === beside?.id) ?? -1;
+      if (there >= 0) on(uid, (id) => ({ type: 'move', id, to: there }));
+    },
+    clearQueue: () => void act({ type: 'clear' }),
+    set(change) {
+      const { mine, shared } = apartFromOthers(change);
+      playback.set(mine);
+      if (shared) host.sameForAll();
+    },
+  };
+
   return {
     id,
     me,
     view,
-    maySteer,
-    itemFor(uid) {
-      const at = playback.state.getState().queue.items.findIndex((item) => item.uid === uid);
-      return shownFrom[at];
-    },
-    act(act) {
-      if (!maySteer()) {
-        const host = people().find((one) => one.id === state()?.host);
-        deps.refused?.(host?.name ?? null);
-        return false;
-      }
-      commit(act);
-      return true;
-    },
+    controls,
+    act,
     say(say) {
       channel.send('say', { from: me.key, say });
       view.setState({ said: { id: now() + Math.random(), name: me.name, say } });
@@ -233,6 +293,7 @@ export function createRoom(deps: Deps): Room {
       closed = true;
       clearInterval(ticking);
       clearTimeout(quiet);
+      clearTimeout(again);
       channel.leave();
       playback.nudge(1);
       playback.follow(false);

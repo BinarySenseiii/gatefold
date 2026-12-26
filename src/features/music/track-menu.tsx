@@ -24,7 +24,7 @@ import { MenuItem, MenuLine, dropdownKit, type MenuKit } from '@/ui/menu';
 import { useOnline } from '@/ui/use-online';
 import { DownloadMenuItem } from '../downloads/download-button';
 import { useEdits, useLibrary, useNewPlaylist, useSaved } from '../library/library-provider';
-import { startTrack } from './press';
+import { startLine } from './press';
 
 export async function copyLink(path: string) {
   try {
@@ -42,7 +42,7 @@ export async function startRadio(track: Track, name = track.title) {
     return;
   }
   const source = { label: `Radio from ${name}`, key: `radio:${track.ref}` };
-  startTrack({ tracks: [track, ...similar], source }, 0);
+  startLine({ tracks: [track, ...similar], source });
 }
 
 export type ListEdits = { remove?: () => void; up?: () => void; down?: () => void };

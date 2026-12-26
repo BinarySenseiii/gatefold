@@ -18,6 +18,27 @@ export type PlaybackSettings = {
   autoplay: boolean;
 };
 
+type Personal = 'volume' | 'muted' | 'eq' | 'bass' | 'level';
+
+export const TOGETHER: Omit<PlaybackSettings, Personal> = {
+  rate: 1,
+  speech: 1,
+  repeat: 'off',
+  shuffle: false,
+  crossfade: 0,
+  dj: false,
+  autoplay: false,
+};
+
+export function apartFromOthers(change: Partial<PlaybackSettings>) {
+  const entries = Object.entries(change);
+  const isShared = ([name]: [string, unknown]) => name in TOGETHER;
+  return {
+    mine: Object.fromEntries(entries.filter((one) => !isShared(one))) as Partial<PlaybackSettings>,
+    shared: entries.some(isShared),
+  };
+}
+
 const FLAT = EQ_BANDS.map(() => 0);
 
 export const DEFAULT_SETTINGS: PlaybackSettings = {

@@ -6,7 +6,13 @@ import { catalogClient } from '@/modules/catalog/client';
 import { tracksByRef } from '@/modules/catalog/react';
 import { getDownloads } from '@/modules/downloads/react';
 import { resumeAt, type Place } from '@/modules/listening';
-import { createPlayback, type Clock, type Playback, type PlaybackState } from './engine';
+import {
+  createPlayback,
+  type Clock,
+  type Controls,
+  type Playback,
+  type PlaybackState,
+} from './engine';
 import { currentItem } from './queue';
 import { createBrowserRack } from './rack';
 import { browserSession } from './session';
@@ -62,26 +68,26 @@ async function findTracks(refs: string[]) {
   };
 }
 
-const STEERED = [
-  'play',
-  'toggle',
-  'pause',
-  'next',
-  'previous',
-  'seek',
-  'jumpTo',
-  'playNext',
-  'addToQueue',
-  'removeFromQueue',
-  'moveInQueue',
-  'clearQueue',
-  'set',
-] as const satisfies (keyof Playback)[];
+const STEERED: Record<keyof Controls, true> = {
+  play: true,
+  toggle: true,
+  pause: true,
+  next: true,
+  previous: true,
+  seek: true,
+  jumpTo: true,
+  playNext: true,
+  addToQueue: true,
+  removeFromQueue: true,
+  moveInQueue: true,
+  clearQueue: true,
+  set: true,
+};
 
-let conductor: Partial<Playback> | null = null;
+let conductor: Controls | null = null;
 let controls: Playback | null = null;
 
-export function conduct(by: Partial<Playback>): () => void {
+export function conduct(by: Controls): () => void {
   conductor = by;
   return () => {
     if (conductor === by) conductor = null;
@@ -92,9 +98,9 @@ export function getPlayback(): Playback {
   if (controls) return controls;
   const own = engine();
   const steered = Object.fromEntries(
-    STEERED.map((name) => [
+    (Object.keys(STEERED) as (keyof Controls)[]).map((name) => [
       name,
-      (...args: never[]) => (conductor?.[name] ?? own[name])(...(args as [never, never])),
+      (...args: never[]) => (conductor ?? own)[name](...(args as [never, never])),
     ]),
   );
   controls = Object.assign(Object.create(own) as Playback, steered);

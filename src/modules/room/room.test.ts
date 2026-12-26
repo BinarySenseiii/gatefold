@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Ref } from '@/modules/catalog';
+import type { Ref, Track } from '@/modules/catalog';
+import type { Standing } from '@/modules/catalog/lookup';
 import { createPlayback, type Playback } from '@/modules/playback/engine';
 import { currentItem } from '@/modules/playback/queue';
 import { timedRack } from '@/modules/playback/timed-rack';
 import { track } from '@/testing/tracks';
 import { correct, offsetFrom } from './clock';
-import { createRoom, type Channel, type Room } from './room';
+import { createRoom, type Channel, type Room, type RoomHost } from './room';
 import { ROOM_LIMIT, emptyRoom, isNewer, positionAt, step, type RoomPerson } from './state';
 
 const ref = (name: string) => `audius:${name}` as Ref;
@@ -120,18 +121,25 @@ describe('people in a room', () => {
   });
 
   let connect: ReturnType<typeof hub>;
-  let refused: ReturnType<typeof vi.fn<(name: string | null) => void>>;
+  let host: { [Name in keyof RoomHost]: ReturnType<typeof vi.fn<RoomHost[Name]>> };
+  let silent: Set<string>;
   beforeEach(() => {
     connect = hub();
-    refused = vi.fn();
+    host = { refused: vi.fn(), playingForAll: vi.fn(), sameForAll: vi.fn() };
+    silent = new Set();
   });
 
-  const findTracks = async (refs: Ref[]) =>
-    refs.filter((one) => !one.includes('gone')).map((one) => track(one.split(':')[1]!));
+  const findTracks = async () => ({
+    of: (ref: string): Standing<Track> => {
+      const name = ref.split(':')[1]!;
+      if (silent.has(name)) return { is: 'out-of-reach' };
+      return name.startsWith('gone') ? { is: 'withdrawn' } : { is: 'here', item: track(name) };
+    },
+  });
 
-  function person(name: string, opening?: string[]) {
+  function person(name: string, opening?: string[], rack = timedRack()) {
     const playback = createPlayback({
-      createRack: () => timedRack(),
+      createRack: () => rack,
       session: { read: () => null, write: () => {} },
       fetchTracks: async () => ({ tracks: [], complete: true }),
       fetchSimilar: async () => [],
@@ -145,7 +153,7 @@ describe('people in a room', () => {
       now: Date.now,
       findTracks,
       opening: opening && { refs: opening.map(ref), position: 0 },
-      refused,
+      host,
     });
     return { playback, room };
   }
@@ -190,7 +198,7 @@ describe('people in a room', () => {
     ann.room.act({ type: 'open', open: false });
     await wait(1);
     expect(bo.room.act({ type: 'play' })).toBe(false);
-    expect(refused).toHaveBeenCalledWith('ann');
+    expect(host.refused).toHaveBeenCalledWith('ann');
     ann.room.leave();
     await wait(1);
     expect(bo.room.act({ type: 'play' })).toBe(true);
@@ -233,6 +241,87 @@ describe('people in a room', () => {
     await wait(1);
     expect(playing(late)).toBe('Track z');
     expect(refsIn(late)).toEqual(['z']);
+  });
+
+  it('wait for a song that is out of reach, and pass over it only when it stays away', async () => {
+    silent.add('a');
+    const ann = person('ann', ['a', 'b']);
+    await wait(10);
+    expect(playing(ann)).toBeUndefined();
+    expect(ann.room.view.getState().state?.cursor).toBe(0);
+    silent.clear();
+    await wait(10);
+    expect(playing(ann)).toBe('Track a');
+    ann.room.leave();
+
+    silent.add('a');
+    const bo = person('bo', ['a', 'b']);
+    await wait(40);
+    expect(playing(bo)).toBe('Track b');
+  });
+
+  it('wait when their own stream fails, and are back with the next song', async () => {
+    const ann = person('ann', ['a', 'b']);
+    await wait(1);
+    const rack = timedRack();
+    const bo = person('bo', undefined, rack);
+    await wait(3);
+    rack.decks[0].pause();
+    rack.decks[0].onEvent?.('failed');
+    await wait(5);
+    expect(playing(bo)).toBe('Track a');
+    expect(status(bo)).toBe('failed');
+    ann.room.controls.next();
+    await wait(2);
+    expect([playing(bo), status(bo)]).toEqual(['Track b', 'playing']);
+  });
+
+  describe('at the controls', () => {
+    const songs = (...names: string[]) => names.map((name) => track(name));
+    const uidOf = ({ playback }: { playback: Playback }, name: string) =>
+      playback.state.getState().queue.items.find((item) => item.track.ref === ref(name))!.uid;
+
+    it('play one song for everyone, or a whole list', async () => {
+      const ann = person('ann', ['a']);
+      await wait(1);
+      ann.room.controls.play(songs('x', 'y', 'z'), { at: 0 });
+      await wait(1);
+      expect(refsIn(ann)).toEqual(['a', 'x']);
+      ann.room.controls.play(songs('p', 'q', 'r'), { at: 1, whole: true });
+      await wait(1);
+      expect(refsIn(ann)).toEqual(['a', 'x', 'q', 'r']);
+      expect(playing(ann)).toBe('Track q');
+      expect(host.playingForAll).toHaveBeenCalledTimes(2);
+    });
+
+    it('drop a song beside the one it was dropped on, even with some missing', async () => {
+      const ann = person('ann', ['a', 'gone1', 'gone2', 'b', 'c', 'd']);
+      await wait(1);
+      ann.room.controls.moveInQueue(uidOf(ann, 'd'), 1);
+      await wait(1);
+      expect(refsIn(ann)).toEqual(['a', 'gone1', 'gone2', 'd', 'b', 'c']);
+      ann.room.controls.moveInQueue(uidOf(ann, 'd'), 2);
+      await wait(1);
+      expect(refsIn(ann)).toEqual(['a', 'gone1', 'gone2', 'b', 'd', 'c']);
+      ann.room.controls.removeFromQueue(uidOf(ann, 'b'));
+      ann.room.controls.jumpTo(uidOf(ann, 'c'));
+      await wait(1);
+      expect(playing(ann)).toBe('Track c');
+    });
+
+    it('keep the volume their own, and the order and speed the same for all', async () => {
+      const ann = person('ann', ['a']);
+      await wait(1);
+      ann.room.controls.set({ volume: 0.2 });
+      expect(host.sameForAll).not.toHaveBeenCalled();
+      ann.room.controls.set({ muted: true, rate: 1.5 });
+      expect(host.sameForAll).toHaveBeenCalledOnce();
+      expect(ann.playback.state.getState().settings).toMatchObject({
+        volume: 0.2,
+        muted: true,
+        rate: 1,
+      });
+    });
   });
 
   it('do not believe nonsense', async () => {

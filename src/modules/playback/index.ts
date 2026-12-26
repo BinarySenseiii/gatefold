@@ -1,4 +1,4 @@
-export type { Playback, Source, Status } from './engine';
+export type { Controls, Playback, Source, Status } from './engine';
 export type { QueueItem, Repeat } from './queue';
 export {
   albumKey,
@@ -15,6 +15,7 @@ export {
 } from './press';
 export { skipOf } from './skip';
 export {
+  apartFromOthers,
   DEFAULT_SETTINGS,
   EQ_BANDS,
   EQ_LIMIT,

@@ -34,7 +34,7 @@ type Start = { at?: number; shuffle?: boolean };
 
 export function playLine(playback: Playback, line: Line, start: Start = {}): Pressed {
   if (!line.tracks.some((track) => playback.canPlay(track))) return 'not-here';
-  playback.play(line.tracks, { ...start, source: line.source });
+  playback.play(line.tracks, { ...start, whole: true, source: line.source });
   return 'started';
 }
 

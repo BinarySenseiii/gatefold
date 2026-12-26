@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import { Button, buttonVariants } from '@/components/ui/button';
 import type { Live } from '@/modules/room/live';
 import { useCurrentTrack } from '@/modules/playback/react';
@@ -25,7 +26,10 @@ export function RoomsPage({ live }: { live: Live | null }) {
   function open() {
     if (!live || !listener) return;
     const id = newRoomId();
-    void enterRoom({ live, id, who: listener, opening: true });
+    void enterRoom({ live, id, who: listener, opening: true }).then((inside) => {
+      if (!inside)
+        toast.error('The room could not be opened. Check your connection and try again.');
+    });
     router.push(`/room/${id}`);
   }
 

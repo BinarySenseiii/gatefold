@@ -21,7 +21,7 @@ export function toItems(tracks: Track[]): QueueItem[] {
 
 export const currentItem = (queue: Queue): QueueItem | null => queue.items[queue.cursor] ?? null;
 
-function shuffled<T>(values: T[], random: Random): T[] {
+export function shuffled<T>(values: T[], random: Random = Math.random): T[] {
   const copy = [...values];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));

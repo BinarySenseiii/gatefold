@@ -22,7 +22,7 @@ import {
 import { blend, mixOrder } from './dj';
 import type { Deck, DeckEvent, Rack, Tone } from './rack';
 import { initialSettings, type Session, type SessionStore } from './session';
-import { DEFAULT_SETTINGS, type PlaybackSettings } from './settings';
+import { DEFAULT_SETTINGS, TOGETHER, type PlaybackSettings } from './settings';
 
 export type Status = 'idle' | 'loading' | 'playing' | 'paused' | 'failed';
 
@@ -52,10 +52,10 @@ export type PlaybackDeps = {
   random?: Random;
 };
 
-export interface Playback {
-  readonly state: StoreApi<PlaybackState>;
-  readonly clock: StoreApi<Clock>;
-  play(tracks: Track[], options?: { at?: number; shuffle?: boolean; source?: Source }): void;
+export type PlayOptions = { at?: number; shuffle?: boolean; whole?: boolean; source?: Source };
+
+export interface Controls {
+  play(tracks: Track[], options?: PlayOptions): void;
   toggle(): void;
   pause(): void;
   next(): void;
@@ -68,6 +68,11 @@ export interface Playback {
   moveInQueue(uid: string, to: number): void;
   clearQueue(): void;
   set(change: Partial<PlaybackSettings>): void;
+}
+
+export interface Playback extends Controls {
+  readonly state: StoreApi<PlaybackState>;
+  readonly clock: StoreApi<Clock>;
   follow(on: boolean): void;
   line(tracks: Track[] | null, at: number, to: { position: number; playing: boolean }): void;
   nudge(pace: number): void;
@@ -84,15 +89,6 @@ const GIVE_UP_AFTER = 4;
 const SAVE_EVERY_MS = 4000;
 const TELL_EVERY = 20;
 const CLOSE_ENOUGH = 0.4;
-const TOGETHER = {
-  rate: 1,
-  speech: 1,
-  repeat: 'off',
-  shuffle: false,
-  crossfade: 0,
-  dj: false,
-  autoplay: false,
-} as const satisfies Partial<PlaybackSettings>;
 const SETTLE = 8;
 
 export function createPlayback(deps: PlaybackDeps): Playback {
@@ -367,7 +363,8 @@ export function createPlayback(deps: PlaybackDeps): Playback {
         break;
       }
       case 'ended':
-        void advance(true);
+        if (following) state.setState({ status: 'loading' });
+        else void advance(true);
         break;
       case 'failed': {
         const item = current();
@@ -375,7 +372,7 @@ export function createPlayback(deps: PlaybackDeps): Playback {
         if (item)
           state.setState({ skipped: { id: Date.now() + failures, title: item.track.title } });
         const to = ahead(queue, 'off', false);
-        if (!wantsToPlay || failures >= GIVE_UP_AFTER) {
+        if (!wantsToPlay || following || failures >= GIVE_UP_AFTER) {
           wantsToPlay = false;
           state.setState({ status: 'failed' });
         } else if (to === null) {
@@ -531,6 +528,10 @@ export function createPlayback(deps: PlaybackDeps): Playback {
         setQueue(next);
       }
       if (!current()) return;
+      if (playing && state.getState().status === 'failed') {
+        load(state.getState().queue, true, position);
+        return;
+      }
       if (Math.abs(active().position - position) > CLOSE_ENOUGH) {
         active().seek(position);
         listened.last = position;

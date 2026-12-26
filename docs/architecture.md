@@ -95,7 +95,7 @@ It reads VTT, SRT, JSON, LRC, HTML and plain text into the same lines, some with
 
 `src/modules/room`
 
-A room lives in a Supabase Realtime channel and is stored nowhere. The host sends what plays and since when. Everyone measures how far their clock is from the server's with `/api/time`, works out the second they should be at, and closes a small gap by bending the speed a little and a large one by jumping. `conduct` in `playback/react.ts` hands the controls to the room while a listener is in one, so every button still works and means "for all of us". Only the clients keep guests from steering. The address is the key to a room.
+A room lives in a Supabase Realtime channel and is stored nowhere. The host sends what plays and since when. Everyone measures how far their clock is from the server's with `/api/time`, works out the second they should be at, and closes a small gap by bending the speed a little and a large one by jumping. Every room has `controls`, the same `Controls` the player has, and `conduct` in `playback/react.ts` hands them over while a listener is in one, so every button still works and means "for all of us". Pressing a song adds that song, and playing a list adds the list. Volume and sound stay each person's own; `TOGETHER` in `playback/settings.ts` names what does not. While following, the engine never picks the next song itself. If a song is out of reach the room waits half a minute for it before it moves on. Only the clients keep guests from steering. The address is the key to a room.
 
 ## News
 
