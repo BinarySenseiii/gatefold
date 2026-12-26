@@ -12,7 +12,7 @@ catalog.category(category)       catalog.artist(ref)   catalog.summaries(refs)
 catalog.front()                  catalog.tracks(refs)
 ```
 
-**The seam:** `Provider` in `provider.ts`. Audius, the Internet Archive and Podcast Index are its adapters. A provider returns our types and only returns music it can stream.
+**The seam:** `Provider` in `provider.ts`. Audius, the Internet Archive and Podcast Index are its adapters. A provider returns our types and only returns music it can stream. Searching and opening are for all of them; charts, artists, shows, transcripts and the rest are offered only by those that have them. Nothing outside the catalogue speaks to a provider, and when one does not answer, the answer says which.
 
 To add a source, write one adapter in `providers/`, add its id to `PROVIDERS` in `types.ts` and to the `provider` enum in Prisma, describe it in `sources.ts`, then list it in `server.ts`. No screen changes: screens ask `sourceOf` what a source is called and good for.
 

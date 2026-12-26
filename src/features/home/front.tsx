@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { MOODS, sourceNames, sourcesThat } from '@/modules/catalog';
 import { capital } from '@/ui/format';
-import { catalog, podcasts } from '@/modules/catalog/server';
+import { catalog } from '@/modules/catalog/server';
 import { Blank, BlankRows, BlankTiles } from '@/ui/blank';
 import { buttonVariants } from '@/components/ui/button';
 import { Empty } from '@/ui/empty';
@@ -17,9 +17,9 @@ import { TasteSections } from './hello';
 const WORDS = MOODS.map(({ slug, name }) => ({ href: `/explore/${slug}`, label: name }));
 
 export async function Front() {
-  const [front, shows] = await Promise.all([
+  const [front, { shows, unavailable: noShows }] = await Promise.all([
     catalog.front(),
-    podcasts.ready ? podcasts.trending(undefined, 14).catch(() => []) : [],
+    catalog.shows(null, 14),
   ]);
   const { charts, albums, releases, tapes, unavailable } = front;
   if (!charts.length && !albums.length && !releases.length && !tapes.length) {
@@ -41,7 +41,7 @@ export async function Front() {
   const chart = { label: 'Trending this week', key: 'chart' };
   return (
     <>
-      <ProviderNote unavailable={unavailable} />
+      <ProviderNote unavailable={[...unavailable, ...noShows]} />
       {albums.length > 0 && (
         <Section
           title="Fresh sleeves"

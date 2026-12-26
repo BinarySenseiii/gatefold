@@ -228,10 +228,6 @@ export function createArchive(baseUrl = 'https://archive.org'): Provider {
       return { tracks: [], albums: await find(`${RELEASES} AND (${where})`, limit), artists: [] };
     },
 
-    async charts() {
-      return [];
-    },
-
     albums: (limit) => find(RELEASES, limit),
 
     live: (limit) => find(TAPES, limit),
@@ -307,8 +303,6 @@ export function createArchive(baseUrl = 'https://archive.org'): Provider {
         })),
       };
     },
-
-    fresh: async () => [],
 
     async similar(id, limit) {
       const identifier = id.split('/')[0] ?? id;

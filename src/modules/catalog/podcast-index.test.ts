@@ -113,7 +113,7 @@ describe('podcast index', () => {
 
   it('is quiet without a key, but never says that saved episodes are gone', async () => {
     const closed = open({ secret: undefined });
-    expect(closed.ready).toBe(false);
+    expect(closed.shows).toBeUndefined();
     expect(await closed.search('anything', {}, 10)).toEqual({
       tracks: [],
       albums: [],
@@ -133,7 +133,7 @@ describe('podcast index', () => {
 
   it('puts the newest episodes of several shows in one line', async () => {
     answers['episodes/byfeedid'] = () => ({ items: [item(1, 7), item(5, 8), item(3, 7)] });
-    const found = await open().newest(['7', '8', 'junk']);
+    const found = await open().fresh!(['7', '8', 'junk'], 24);
     expect(found.map(({ title, artist }) => [title, artist.name])).toEqual([
       ['Episode 5', 'Show 8 & friends'],
       ['Episode 3', 'Show 7 & friends'],
@@ -144,7 +144,7 @@ describe('podcast index', () => {
 
   it('asks for what is trending in a topic', async () => {
     answers['podcasts/trending'] = () => ({ feeds: [feed(7)] });
-    expect(await open().trending(TOPICS[3])).toHaveLength(1);
+    expect(await open().shows!(TOPICS[3]!, 28)).toHaveLength(1);
     expect(asked[0]?.params.get('cat')).toBe('Society,Culture');
   });
 });

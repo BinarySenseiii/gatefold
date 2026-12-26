@@ -1,8 +1,9 @@
 import { CatalogError } from './http';
 import type { Category } from './categories';
-import type { Provider, ProviderSearch } from './provider';
+import type { Provider, ProviderSearch, Written } from './provider';
 import { parseRef } from './ref';
-import { SOURCES, type Source } from './sources';
+import { SOURCES, sourceNames, type Source } from './sources';
+import type { Topic } from './topics';
 import type {
   Album,
   AlbumSummary,
@@ -22,7 +23,10 @@ export type Front = {
   unavailable: ProviderId[];
 };
 
+const NOTHING: ProviderSearch = { tracks: [], albums: [], artists: [] };
+
 export interface Catalog {
+  readonly hasShows: boolean;
   search(query: string, filters?: SearchFilters, limit?: number): Promise<SearchResult>;
   category(category: Category, limit?: number): Promise<SearchResult>;
   front(): Promise<Front>;
@@ -30,7 +34,12 @@ export interface Catalog {
   artist(ref: string): Promise<Artist>;
   tracks(refs: string[]): Promise<{ tracks: Track[]; unavailable: ProviderId[] }>;
   similar(ref: string, limit?: number): Promise<Track[]>;
-  fresh(artists: string[], limit?: number): Promise<Track[]>;
+  fresh(followed: string[], limit?: number): Promise<Track[]>;
+  shows(
+    topic?: Topic | null,
+    limit?: number,
+  ): Promise<{ shows: AlbumSummary[]; unavailable: ProviderId[] }>;
+  transcripts(ref: string): Promise<Written[]>;
   summaries(refs: { albums: string[]; artists: string[] }): Promise<{
     albums: AlbumSummary[];
     artists: ArtistSummary[];
@@ -71,7 +80,15 @@ export function createCatalog(providers: Provider[]): Catalog {
     };
   }
 
+  const idsFor = (provider: Provider, refs: string[]) =>
+    refs
+      .map(parseRef)
+      .filter((ref) => ref?.provider === provider.id)
+      .map((ref) => ref!.id);
+
   return {
+    hasShows: providers.some((provider) => provider.shows),
+
     async search(query, filters = {}, limit = 24) {
       const trimmed = query.trim().slice(0, 120);
       if (!trimmed) return { tracks: [], albums: [], artists: [], unavailable: [] };
@@ -79,14 +96,14 @@ export function createCatalog(providers: Provider[]): Catalog {
     },
 
     category: (category, limit = 40) =>
-      gather((provider) => provider.category(category.query, limit)),
+      gather(async (provider) => provider.category?.(category.query, limit) ?? NOTHING),
 
     async front() {
       const { answers, unavailable } = await ask(async (provider) => {
         const [charts, albums, tapes] = await Promise.all([
-          provider.charts(30),
-          provider.albums(24),
-          provider.live(14),
+          provider.charts?.(30) ?? [],
+          provider.albums?.(24) ?? [],
+          provider.live?.(14) ?? [],
         ]);
         return { charts, albums, tapes };
       });
@@ -108,6 +125,8 @@ export function createCatalog(providers: Provider[]): Catalog {
 
     async artist(ref) {
       const { provider, id } = owner(ref);
+      if (!provider.artist)
+        throw new CatalogError('not-found', `${SOURCES[provider.id].name} has no artists`);
       return provider.artist(id);
     },
 
@@ -129,11 +148,6 @@ export function createCatalog(providers: Provider[]): Catalog {
     },
 
     async summaries(refs) {
-      const idsFor = (provider: Provider, values: string[]) =>
-        values
-          .map(parseRef)
-          .filter((ref) => ref?.provider === provider.id)
-          .map((ref) => ref!.id);
       const { answers, unavailable } = await ask((provider) =>
         provider.summaries(idsFor(provider, refs.albums), idsFor(provider, refs.artists)),
       );
@@ -154,18 +168,32 @@ export function createCatalog(providers: Provider[]): Catalog {
       };
     },
 
-    async fresh(artists, limit = 24) {
-      const wanted = artists.map(parseRef).filter((ref) => ref !== null);
-      const { answers } = await ask(async (provider) => {
-        const ids = wanted.filter((ref) => ref.provider === provider.id).map((ref) => ref.id);
-        return ids.length ? provider.fresh(ids, limit) : [];
+    async fresh(followed, limit = 24) {
+      const { answers, unavailable } = await ask(async (provider) => {
+        const ids = idsFor(provider, followed);
+        return ids.length ? ((await provider.fresh?.(ids, limit)) ?? []) : [];
       });
-      return answers.flatMap(({ value }) => value);
+      const found = answers.flatMap(({ value }) => value);
+      if (!found.length && unavailable.length)
+        throw new CatalogError('unavailable', `${sourceNames(unavailable)} did not answer`);
+      return found;
+    },
+
+    async shows(topic = null, limit = 28) {
+      const { answers, unavailable } = await ask(
+        async (provider) => provider.shows?.(topic, limit) ?? [],
+      );
+      return { shows: answers.flatMap(({ value }) => value), unavailable };
+    },
+
+    async transcripts(ref) {
+      const { provider, id } = owner(ref);
+      return provider.transcripts?.(id) ?? [];
     },
 
     async similar(ref, limit = 30) {
       const { provider, id } = owner(ref);
-      return provider.similar(id, limit);
+      return provider.similar?.(id, limit) ?? [];
     },
   };
 }

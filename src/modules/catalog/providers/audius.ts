@@ -287,10 +287,6 @@ export function createAudius(baseUrl = 'https://api.audius.co/v1'): Provider {
       );
     },
 
-    async live() {
-      return [];
-    },
-
     async album(id): Promise<Album> {
       const path = `/playlists/${encodeURIComponent(id)}`;
       const [found, tracks] = await Promise.all([

@@ -44,7 +44,7 @@ export function useNewEpisodes() {
   const shows = useFollowedShows();
   return useQuery({
     queryKey: ['new-episodes', ...[...shows].sort()],
-    queryFn: ({ signal }) => catalogClient.newEpisodes(shows, signal),
+    queryFn: ({ signal }) => catalogClient.fresh(shows, signal),
     enabled: shows.length > 0,
     staleTime: 5 * 60_000,
   });

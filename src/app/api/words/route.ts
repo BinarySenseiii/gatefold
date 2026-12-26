@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
-import { isPodcast, isRef, parseRef } from '@/modules/catalog';
-import { podcasts } from '@/modules/catalog/server';
+import { isPodcast, isRef } from '@/modules/catalog';
+import { catalog } from '@/modules/catalog/server';
 import { readTranscript } from '@/modules/words/server';
 import { refuse, respond } from '../respond';
 
@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   const ref = request.nextUrl.searchParams.get('ref');
   if (!isRef(ref) || !isPodcast(ref)) return refuse('Send an episode.');
   return respond(async () => {
-    const written = await podcasts.transcripts(parseRef(ref)!.id);
+    const written = await catalog.transcripts(ref);
     return { words: await readTranscript(written, trusted) };
   }, 3600);
 }

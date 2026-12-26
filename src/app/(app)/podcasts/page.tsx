@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { AlbumTiles } from '@/features/music/tile';
 import { TopicLine } from '@/features/podcasts/topics';
+import { noShows } from '@/features/podcasts/words';
 import { CarryOn, NewFromYourShows } from '@/features/podcasts/yours';
-import { podcasts } from '@/modules/catalog/server';
+import { catalog } from '@/modules/catalog/server';
 import { BlankTiles } from '@/ui/blank';
 import { Empty } from '@/ui/empty';
 import { Section } from '@/ui/section';
@@ -20,9 +21,9 @@ export default function PodcastsPage() {
     <>
       <header className="gutter pt-2">
         <h1 className="sr-only">Podcasts</h1>
-        {podcasts.ready && <TopicLine />}
+        {catalog.hasShows && <TopicLine />}
       </header>
-      {podcasts.ready ? (
+      {catalog.hasShows ? (
         <>
           <CarryOn />
           <NewFromYourShows />
@@ -44,8 +45,7 @@ export default function PodcastsPage() {
 }
 
 async function Trending() {
-  const shows = await podcasts.trending().catch(() => []);
-  if (!shows.length)
-    return <p className="text-dust">Podcast Index did not answer. Try again in a moment.</p>;
-  return <AlbumTiles albums={shows} />;
+  const found = await catalog.shows();
+  if (!found.shows.length) return <p className="text-dust">{noShows(found.unavailable)}</p>;
+  return <AlbumTiles albums={found.shows} />;
 }

@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AlbumTiles } from '@/features/music/tile';
 import { TopicLine } from '@/features/podcasts/topics';
+import { noShows } from '@/features/podcasts/words';
 import { findTopic } from '@/modules/catalog';
-import { podcasts } from '@/modules/catalog/server';
+import { catalog } from '@/modules/catalog/server';
 import { Empty } from '@/ui/empty';
 
 type Props = PageProps<'/podcasts/[topic]'>;
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function TopicPage({ params }: Props) {
   const topic = findTopic((await params).topic);
   if (!topic) notFound();
-  const shows = await podcasts.trending(topic, 30).catch(() => []);
+  const { shows, unavailable } = await catalog.shows(topic, 30);
   return (
     <div className="gutter pt-2">
       <TopicLine here={topic.slug} />
@@ -29,9 +30,7 @@ export default async function TopicPage({ params }: Props) {
       {shows.length ? (
         <AlbumTiles albums={shows} />
       ) : (
-        <Empty title="No shows are reaching us">
-          Podcast Index did not answer. Try again in a moment.
-        </Empty>
+        <Empty title="No shows are reaching us">{noShows(unavailable)}</Empty>
       )}
     </div>
   );

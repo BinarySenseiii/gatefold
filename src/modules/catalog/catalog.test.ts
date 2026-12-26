@@ -7,6 +7,7 @@ import { createAudius } from './providers/audius';
 import type { Provider } from './provider';
 import { parseRef, refPath } from './ref';
 import { sourceNames, sourceOf, sourcesThat } from './sources';
+import { track } from '@/testing/tracks';
 import { PROVIDERS, type AlbumSummary, type ProviderId } from './types';
 
 const user = {
@@ -97,7 +98,7 @@ describe('Audius', () => {
         song('gone', { is_delete: true }),
       ],
     };
-    const tracks = await createAudius('https://audius.test/v1').charts(10);
+    const tracks = await createAudius('https://audius.test/v1').charts!(10);
     expect(tracks.map((track) => track.ref)).toEqual(['audius:open']);
     expect(tracks[0]).toMatchObject({
       artist: { ref: 'audius:O5lQz', name: 'Night Bus' },
@@ -109,7 +110,7 @@ describe('Audius', () => {
 
   it('never marks a song as one to keep, because its terms allow streaming only', async () => {
     answers['/tracks/trending'] = { data: [song('a', { is_downloadable: true })] };
-    const [track] = await createAudius('https://audius.test/v1').charts(10);
+    const [track] = await createAudius('https://audius.test/v1').charts!(10);
     expect(track?.downloadable).toBeUndefined();
     asked = [];
     answers['/advancedsearch.php'] = { response: { docs: [] } };
@@ -257,23 +258,45 @@ it('keeps references intact through a link', () => {
 describe('sources', () => {
   const nothing = { tracks: [], albums: [], artists: [] };
   const album = (id: ProviderId) => ({ ref: `${id}:lp`, title: id }) as unknown as AlbumSummary;
-  const provider = (id: ProviderId): Provider => ({
+  const provider = (id: ProviderId, change: Partial<Provider> = {}): Provider => ({
     id,
     search: async () => nothing,
-    category: async () => nothing,
-    charts: async () => [],
-    albums: async () => [album(id)],
-    live: async () => [],
     album: async () => Promise.reject(new Error('not asked')),
-    artist: async () => Promise.reject(new Error('not asked')),
     tracks: async () => [],
-    similar: async () => [],
-    fresh: async () => [],
     summaries: async () => nothing,
+    ...change,
+  });
+  const silent = async () => Promise.reject(new Error('silent'));
+
+  it('may offer only some of what a catalogue can do', async () => {
+    const plain = createCatalog([provider('audius')]);
+    expect(plain.hasShows).toBe(false);
+    expect(await plain.shows()).toEqual({ shows: [], unavailable: [] });
+    expect(await plain.similar('audius:a')).toEqual([]);
+    expect(await plain.transcripts('audius:a')).toEqual([]);
+    await expect(plain.artist('audius:a')).rejects.toMatchObject({ kind: 'not-found' });
+  });
+
+  it('says when shows are out of reach, and does not call it empty', async () => {
+    const catalog = createCatalog([provider('audius'), provider('podcast', { shows: silent })]);
+    expect(await catalog.shows()).toEqual({ shows: [], unavailable: ['podcast'] });
+  });
+
+  it('asks each source only about what is followed there', async () => {
+    const fresh = vi.fn(async (ids: string[]) => ids.map((id) => track(id)));
+    const catalog = createCatalog([
+      provider('audius', { fresh }),
+      provider('podcast', { fresh: silent }),
+    ]);
+    expect(await catalog.fresh(['audius:a', 'podcast:7'])).toHaveLength(1);
+    expect(fresh).toHaveBeenCalledWith(['a'], 24);
+    await expect(catalog.fresh(['podcast:7'])).rejects.toMatchObject({ kind: 'unavailable' });
   });
 
   it('has a place on the front page for the albums of every music source', async () => {
-    const { albums, releases } = await createCatalog(PROVIDERS.map(provider)).front();
+    const { albums, releases } = await createCatalog(
+      PROVIDERS.map((id) => provider(id, { albums: async () => [album(id)] })),
+    ).front();
     expect([...albums, ...releases].map(({ title }) => title).sort()).toEqual(
       PROVIDERS.filter((id) => id !== 'podcast').sort(),
     );

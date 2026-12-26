@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import { CatalogError, getJson, plainText, safeUrl } from '../http';
 import type { Provider } from '../provider';
 import { makeRef } from '../ref';
-import type { Topic } from '../topics';
 import type { Album, AlbumSummary, Artwork, Track } from '../types';
 
 type Feed = {
@@ -46,13 +45,6 @@ type Options = {
   keep?: Keep;
   now?: () => number;
 };
-
-export interface Podcasts extends Provider {
-  readonly ready: boolean;
-  trending(topic?: Topic, limit?: number): Promise<AlbumSummary[]>;
-  newest(showIds: string[], limit?: number): Promise<Track[]>;
-  transcripts(episodeId: string): Promise<{ url: string; type: string }[]>;
-}
 
 const EPISODES_READ = 150;
 const FRESH = 300;
@@ -143,7 +135,7 @@ export function createPodcastIndex({
   base = 'https://api.podcastindex.org/api/1.0',
   keep = (_key, _seconds, read) => read(),
   now = Date.now,
-}: Options): Podcasts {
+}: Options): Provider {
   const ready = Boolean(key && secret);
 
   function signed(): Record<string, string> {
@@ -197,12 +189,8 @@ export function createPodcastIndex({
   const shows = async (ids: string[]) =>
     (await eachOf(ids, (id) => feed(id).then(toShow, orNull))).filter((show) => show !== null);
 
-  const nothing = async () => [];
-
   return {
     id: 'podcast',
-    ready,
-
     async search(query, filters, limit) {
       const narrowed = filters.genre || filters.mood || filters.minSeconds || filters.maxSeconds;
       if (!ready || narrowed) return { tracks: [], albums: [], artists: [] };
@@ -216,13 +204,6 @@ export function createPodcastIndex({
       return { tracks: [], albums, artists: [] };
     },
 
-    category: async () => ({ tracks: [], albums: [], artists: [] }),
-    charts: nothing,
-    albums: nothing,
-    live: nothing,
-    similar: nothing,
-    fresh: nothing,
-
     async album(id): Promise<Album> {
       const [found, tracks] = await Promise.all([feed(id), episodes(id)]);
       return {
@@ -233,10 +214,6 @@ export function createPodcastIndex({
         withheld: 0,
         serial: found.itunesType === 'serial',
       };
-    },
-
-    async artist() {
-      throw new CatalogError('not-found', 'Podcasts have shows, not artists');
     },
 
     async tracks(ids) {
@@ -257,15 +234,17 @@ export function createPodcastIndex({
 
     summaries: async (albumIds) => ({ albums: await shows(albumIds), artists: [] }),
 
-    trending: (topic, limit = 28) =>
-      keep(`trending:${topic?.slug ?? ''}:${limit}`, FRESH * 6, async () => {
-        const { feeds = [] } = await ask<{ feeds?: Feed[] }>('podcasts/trending', {
-          max: limit,
-          lang: 'en',
-          ...(topic && { cat: topic.categories.join(',') }),
-        });
-        return feeds.map(toShow);
-      }),
+    shows: ready
+      ? (topic, limit) =>
+          keep(`trending:${topic?.slug ?? ''}:${limit}`, FRESH * 6, async () => {
+            const { feeds = [] } = await ask<{ feeds?: Feed[] }>('podcasts/trending', {
+              max: limit,
+              lang: 'en',
+              ...(topic && { cat: topic.categories.join(',') }),
+            });
+            return feeds.map(toShow);
+          })
+      : undefined,
 
     transcripts: (episodeId) => {
       const id = numbered(episodeId.split('/')[1] ?? '');
@@ -275,7 +254,7 @@ export function createPodcastIndex({
       });
     },
 
-    async newest(showIds, limit = 24) {
+    async fresh(showIds, limit) {
       const ids = showIds.filter((id) => NUMBER.test(id)).slice(0, 200);
       if (!ids.length) return [];
       const since = Math.floor(now() / 1000) - MONTH;

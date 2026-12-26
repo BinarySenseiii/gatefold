@@ -34,13 +34,10 @@ export const catalogClient = {
     call<{ tracks: Track[]; unavailable: ProviderId[] }>('tracks', post({ refs })),
   similar: async (ref: string) =>
     (await call<{ tracks: Track[] }>(`similar?ref=${encodeURIComponent(ref)}`)).tracks,
-  newEpisodes: async (shows: string[], signal?: AbortSignal) =>
-    (await call<{ tracks: Track[] }>(`episodes?shows=${shows.slice(0, 200).join(',')}`, { signal }))
-      .tracks,
-  fresh: async (artists: string[], signal?: AbortSignal) =>
+  fresh: async (from: string[], signal?: AbortSignal) =>
     (
       await call<{ tracks: Track[] }>(
-        `fresh?artists=${artists.slice(0, 30).map(encodeURIComponent).join(',')}`,
+        `fresh?from=${from.slice(0, 200).map(encodeURIComponent).join(',')}`,
         { signal },
       )
     ).tracks,
