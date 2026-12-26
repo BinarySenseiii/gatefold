@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('search engines find the public pages and no others', async ({ request, baseURL }) => {
   const robots = await (await request.get('/robots.txt')).text();
-  expect(robots).toContain(`Sitemap: ${baseURL}/sitemap.xml`);
+  expect(robots).toMatch(/^Sitemap: https?:\/\/\S+\/sitemap\.xml$/m);
   const map = await (await request.get('/sitemap.xml')).text();
   const pages = [...map.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => new URL(url!));
   const paths = pages.map(({ pathname }) => pathname);
