@@ -6,20 +6,11 @@ import { toast } from 'sonner';
 import { useStore } from 'zustand';
 import type { Ref } from '@/modules/catalog';
 import {
-  accountHome,
-  canWait,
   createEdits,
-  createLibrary,
-  deviceHome,
-  guestHome,
-  doneWaiting,
-  leaveForLater,
-  leftForLater,
-  openLibrary,
+  libraryOf,
   type EditHost,
   type Edits,
   type Library,
-  type LibraryChange,
   type LibraryState,
   type SavedKind,
 } from '@/modules/library';
@@ -31,6 +22,7 @@ import { setUi } from '../shell/ui-store';
 export type Listener = { id: string; name: string; email: string } | null;
 
 type Value = { library: Library; edits: Edits; listener: Listener; onAccount: boolean };
+const TRY_AGAIN_EVERY = 20_000;
 const LibraryContext = createContext<Value | null>(null);
 
 type Props = { listener: Listener; accountReady: boolean; children: ReactNode };
@@ -48,51 +40,48 @@ export function LibraryProvider({ listener, accountReady, children }: Props) {
   const name = listener?.name ?? '';
   const onAccount = id !== null && accountReady;
 
-  const library = useMemo(() => {
-    const who = id === null ? null : { id, name };
-    const home = who === null ? guestHome : accountReady ? accountHome : deviceHome(who);
-    return createLibrary(home, { who });
-  }, [id, name, accountReady]);
+  const library = useMemo(
+    () => libraryOf(id === null ? null : { id, name }, accountReady),
+    [id, name, accountReady],
+  );
   const edits = useMemo(
     () => createEdits(library, id !== null, hostWith(router)),
     [library, id, router],
   );
 
   useEffect(() => {
-    const tell = async (change: LibraryChange) => {
-      const { is } = await library.change(change);
-      if (!id || !canWait(change)) return;
-      if (is === 'unreachable' || is === 'signed-out') leaveForLater(id, change);
-      else doneWaiting(id, change);
+    const open = () =>
+      void library.open().then(({ moved }) => {
+        if (moved) toast('What you saved on this device is now in your account.');
+      });
+    open();
+    const again = setInterval(() => {
+      if (navigator.onLine && library.state.getState().status === 'failed') open();
+    }, TRY_AGAIN_EVERY);
+    window.addEventListener('online', open);
+    return () => {
+      clearInterval(again);
+      window.removeEventListener('online', open);
     };
-    const catchUp = () => {
-      if (id) for (const change of leftForLater(id)) void tell(change);
-    };
-    const reopen = () => {
-      if (library.state.getState().status !== 'failed') return catchUp();
-      void library.load().then(catchUp);
-    };
-    void openLibrary(library, id, onAccount).then((moved) => {
-      if (moved) toast('What you saved on this device is now in your account.');
-      if (library.state.getState().status === 'ready') catchUp();
-    });
-    window.addEventListener('online', reopen);
-    const calm = () => window.removeEventListener('online', reopen);
-    if (!id) return calm;
+  }, [library]);
+
+  useEffect(() => {
+    if (!id) return;
     const stops = [
-      calm,
-      onListened((track, seconds) => void tell({ type: 'listened', play: playOf(track, seconds) })),
+      onListened(
+        (track, seconds) => void library.change({ type: 'listened', play: playOf(track, seconds) }),
+      ),
       keepPlacesIn({
         of: ({ ref }) =>
           resumeAt(library.state.getState().snapshot.places.find((place) => place.ref === ref)),
         reached: ({ ref }, seconds, duration) => {
           const place = { ref, seconds, duration, at: new Date().toISOString() };
-          void tell({ type: 'reached', place });
+          void library.change({ type: 'reached', place });
         },
       }),
     ];
     return () => stops.forEach((stop) => stop());
-  }, [library, id, onAccount]);
+  }, [library, id]);
 
   const value = useMemo(
     () => ({ library, edits, listener, onAccount }),
@@ -109,6 +98,7 @@ function useValue(): Value {
 
 export const useLibrary = <T,>(select: (state: LibraryState) => T): T =>
   useStore(useValue().library.state, select);
+export const useOpenLibrary = () => useValue().library.open;
 export const useListener = () => {
   const { listener, onAccount } = useValue();
   return { listener, onAccount };

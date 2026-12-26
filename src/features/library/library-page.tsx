@@ -27,6 +27,7 @@ import { useSmartTracks } from '../playlist/smart';
 import { EpisodeList } from '../podcasts/episodes';
 import { SignInPanel } from '../auth/sign-in-panel';
 import { useLibrary, useListener, useNewPlaylist } from './library-provider';
+import { WhenLibraryIsHere } from './when-here';
 
 type Tab = LibraryAddress['tab'];
 const TABS: Record<Tab, string> = {
@@ -68,7 +69,6 @@ export function LibraryPage() {
 function Shelves() {
   const [{ tab, order: asked, filter }, setAddress] = useQueryStates(libraryAddress);
   const order = tab === 'artists' && asked === 'title' ? 'artist' : asked;
-  const status = useLibrary((state) => state.status);
   const { onAccount } = useListener();
 
   return (
@@ -125,21 +125,8 @@ function Shelves() {
           )}
         </div>
       </div>
-      {status === 'failed' ? (
-        <div className="gutter">
-          <Empty
-            title="Your library did not load"
-            action={<Button onClick={() => location.reload()}>Try again</Button>}
-          >
-            Nothing is lost. The account library could not be reached.
-          </Empty>
-        </div>
-      ) : status === 'loading' ? (
-        <div className="mt-6 gutter">
-          <BlankRows />
-        </div>
-      ) : (
-        <div className="mt-6 gutter">
+      <div className="mt-6 gutter">
+        <WhenLibraryIsHere>
           <TabsContent value="songs">
             <Songs filter={filter} order={order} />
           </TabsContent>
@@ -164,8 +151,8 @@ function Shelves() {
               yet.
             </p>
           )}
-        </div>
-      )}
+        </WhenLibraryIsHere>
+      </div>
     </Tabs>
   );
 }

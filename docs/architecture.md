@@ -63,7 +63,7 @@ The engine knows nothing about downloads. It is given `urlOf`, which answers wit
 
 **Opening with no internet** is `public/sw.js`. It keeps one page, `/downloads`, and the files that page needs. Every visit with a connection refreshes them. Any other page opened offline leads there. It never answers for the API, sign-in or embedded players.
 
-**Plays made offline** wait in `library/later.ts` and are sent when the connection is back. A play carries its own id and time, so sending it late or twice is safe.
+**Plays made offline** are the library's to look after. A play or a place that could not be told waits in `library/later.ts`, still shows on every screen, and is sent the next time the library opens. A play carries its own id and time, so sending it late or twice is safe.
 
 ## Listening history
 
@@ -124,6 +124,8 @@ Every edit is one `LibraryChange`. The same validated value drives the instant u
 **Screens never see a change.** They call `Edits` (`edits.ts`) in the listener's words: `moveTrack`, `leave`, `letGo`. It works out keys and order, asks guests to sign in and finishes what they started, says so once something is kept, and passes on the reason when it is refused. What it needs from the app is four functions, so all of it is tested without a browser.
 
 **A change means the same in every home.** The screen (`apply.ts`) and Postgres (`server.ts`) are written separately, because one is instant and the other is safe. `contract.test.ts` runs the same changes through every home, and after each one compares what a reload would bring with what was on screen. Put every new kind of change in there.
+
+**Opening is one call.** `library.open()` loads, brings over what was left in the browser and tells the account what was waiting. It can be called at any time, and the app does so when the connection returns and every twenty seconds while the account does not answer. A library that failed to load is never an empty one: pages that need it stand inside `WhenLibraryIsHere`.
 
 **The seam:** `LibraryHome`. `accountHome` uses the server. `deviceHome` uses the browser, one library per account, for a copy with no database. `guestHome` is the third, for people who are not signed in: it is always empty and refuses every change.
 

@@ -1,6 +1,14 @@
 import { z } from 'zod';
 import { applyChange } from './apply';
-import { Refused, SignInNeeded, type Library, type LibraryHome } from './library';
+import { waitingInBrowser } from './later';
+import {
+  Refused,
+  SignInNeeded,
+  createLibrary,
+  type LeftBehind,
+  type Library,
+  type LibraryHome,
+} from './library';
 import {
   EMPTY_LIBRARY,
   PLAYLIST_LIMIT,
@@ -66,7 +74,7 @@ export function deviceHome(who: Person): LibraryHome {
   };
 }
 
-const told = z.object({ error: z.string() });
+const answer = z.object({ error: z.string() });
 
 export const accountHome: LibraryHome = {
   async load() {
@@ -90,14 +98,12 @@ export const accountHome: LibraryHome = {
     });
     if (response.status === 401) throw new SignInNeeded();
     if (response.status === 409 || response.status === 413) {
-      const answer = told.safeParse(await response.json().catch(() => null));
-      if (answer.success) throw new Refused(answer.data.error);
+      const said = answer.safeParse(await response.json().catch(() => null));
+      if (said.success) throw new Refused(said.data.error);
     }
     if (!response.ok) throw new Error(`Library answered ${response.status}`);
   },
 };
-
-export type LeftBehind = { snapshot: Snapshot; discard(): void };
 
 export function leftBehind(listenerId: string, onAccount: boolean): LeftBehind[] {
   return [UNCLAIMED, ...(onAccount ? [keyFor(listenerId)] : [])].flatMap((key) => {
@@ -112,18 +118,11 @@ export function leftBehind(listenerId: string, onAccount: boolean): LeftBehind[]
   });
 }
 
-export async function openLibrary(
-  library: Library,
-  listenerId: string | null,
-  onAccount: boolean,
-): Promise<boolean> {
-  await library.load();
-  if (!listenerId || library.state.getState().status !== 'ready') return false;
-  let moved = false;
-  for (const { snapshot, discard } of leftBehind(listenerId, onAccount)) {
-    if ((await library.change({ type: 'import', snapshot })).is !== 'kept') continue;
-    discard();
-    moved = true;
-  }
-  return moved;
+export function libraryOf(who: Person | null, accountReady: boolean): Library {
+  if (!who) return createLibrary(guestHome);
+  return createLibrary(accountReady ? accountHome : deviceHome(who), {
+    who,
+    waiting: waitingInBrowser(who.id),
+    leftBehind: () => leftBehind(who.id, accountReady),
+  });
 }

@@ -83,7 +83,7 @@ describe.each(HOMES)('a library kept %s', (_, homeFor) => {
     const who = { id: randomUUID(), name: 'Ann' };
     const home = homeFor(who);
     const library = createLibrary(home, { who });
-    await library.load();
+    await library.open();
     const shown = () => library.state.getState().snapshot;
     const run: Run = async (changes) => {
       const outcomes: Outcome[] = [];

@@ -165,7 +165,7 @@ describe('library', () => {
   it('shows a change before it is kept, and keeps changes in order', async () => {
     const { stub, seen } = home();
     const library = createLibrary(stub, { now: () => AT });
-    await library.load();
+    await library.open();
     const kept = Promise.all([library.change(save('a')), library.change(save('b'))]);
     expect(refs(library)).toEqual([ref('b'), ref('a')]);
     expect(await kept).toEqual([{ is: 'kept' }, { is: 'kept' }]);
@@ -175,7 +175,7 @@ describe('library', () => {
   it('undoes only the change that failed', async () => {
     const { stub } = home((change) => 'ref' in change && change.ref === ref('bad'));
     const library = createLibrary(stub, { now: () => AT });
-    await library.load();
+    await library.open();
     const results = await Promise.all([
       library.change(save('good')),
       library.change(save('bad')),
@@ -188,7 +188,7 @@ describe('library', () => {
   it('does not lose a change made while the library is still loading', async () => {
     const { stub } = home();
     const library = createLibrary(stub, { now: () => AT });
-    const loading = library.load();
+    const loading = library.open();
     const kept = library.change(save('early'));
     await loading;
     await kept;
@@ -234,14 +234,14 @@ describe('reading a shared playlist again', () => {
 
   it('brings in what someone else added', async () => {
     const { library, tracks } = open(() => theirs);
-    await library.load();
+    await library.open();
     await library.refresh(uuid(9));
     expect(tracks()).toEqual([ref('a'), ref('b')]);
   });
 
   it('waits for changes made here, so none of them blink out', async () => {
     const { library, log, tracks } = open(() => theirs);
-    await library.load();
+    await library.open();
     const kept = library.change({
       type: 'playlist.add',
       id: uuid(9),
@@ -258,7 +258,7 @@ describe('reading a shared playlist again', () => {
   it('drops a playlist this listener was let go from, and adds one just joined', async () => {
     let now: Playlist | null = null;
     const { library, tracks } = open(() => now);
-    await library.load();
+    await library.open();
     await library.refresh(uuid(9));
     expect(tracks()).toBeUndefined();
     now = theirs;
@@ -270,7 +270,7 @@ describe('reading a shared playlist again', () => {
     const { library, tracks } = open(() => {
       throw new Error('offline');
     });
-    await library.load();
+    await library.open();
     await library.refresh(uuid(9));
     expect(tracks()).toEqual([ref('a')]);
   });
@@ -321,7 +321,7 @@ describe('who may keep a library', () => {
 
   it.each(changes)('refuses a guest: $type', async (change) => {
     const library = createLibrary(guestHome, { now: () => AT });
-    await library.load();
+    await library.open();
     expect(await library.change(change)).toEqual({ is: 'signed-out' });
     expect(library.state.getState().snapshot).toEqual(EMPTY_LIBRARY);
     expect((localStorage as unknown as { size(): number }).size()).toBe(0);
@@ -378,7 +378,7 @@ describe('who may keep a library', () => {
   it('never writes over a library it cannot read', async () => {
     localStorage.setItem('gatefold.library.ann', '{"saved": "from the future"}');
     const library = createLibrary(deviceHome(ann));
-    await library.load();
+    await library.open();
     expect(library.state.getState().status).toBe('failed');
     expect(await library.change(save('a'))).toEqual({ is: 'unreachable' });
     expect(localStorage.getItem('gatefold.library.ann')).toContain('from the future');

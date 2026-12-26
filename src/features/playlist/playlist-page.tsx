@@ -14,6 +14,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Empty } from '@/ui/empty';
 import { IconButton } from '@/ui/icon-button';
 import { Dropdown, MenuItem, MenuLine } from '@/ui/menu';
+import { WhenLibraryIsHere } from '../library/when-here';
 import { SignInPanel } from '../auth/sign-in-panel';
 import { useEdits, useLibrary, useListener } from '../library/library-provider';
 import { Missing, OutOfReach, allOutOfReach } from '../music/missing';
@@ -28,7 +29,6 @@ type Item = Playlist['items'][number];
 
 export function PlaylistPage({ id, shared }: { id: string; shared: Playlist | null }) {
   const { listener } = useListener();
-  const status = useLibrary((state) => state.status);
   const mine = useLibrary((state) =>
     state.snapshot.playlists.find((candidate) => candidate.id === id),
   );
@@ -44,24 +44,20 @@ export function PlaylistPage({ id, shared }: { id: string; shared: Playlist | nu
         </SignInPanel>
       </div>
     );
-  if (status === 'loading')
-    return (
-      <div className="gutter pt-4">
-        <BlankRows />
-      </div>
-    );
   return (
-    <div className="gutter">
-      <Empty
-        title="That playlist is not in your library"
-        action={
-          <Link href={toLibrary({ tab: 'playlists' })} className={buttonVariants()}>
-            See your playlists
-          </Link>
-        }
-      >
-        It may have been deleted, or its owner has not shared it with you.
-      </Empty>
+    <div className="gutter pt-4">
+      <WhenLibraryIsHere>
+        <Empty
+          title="That playlist is not in your library"
+          action={
+            <Link href={toLibrary({ tab: 'playlists' })} className={buttonVariants()}>
+              See your playlists
+            </Link>
+          }
+        >
+          It may have been deleted, or its owner has not shared it with you.
+        </Empty>
+      </WhenLibraryIsHere>
     </div>
   );
 }

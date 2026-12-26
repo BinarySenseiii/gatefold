@@ -36,7 +36,7 @@ async function open(start: Snapshot = EMPTY_LIBRARY, signedIn = true) {
     },
     { who: signedIn ? ann : null },
   );
-  await library.load();
+  await library.open();
   const edits = createEdits(library, signedIn, host);
   return { edits, now: () => library.state.getState().snapshot };
 }

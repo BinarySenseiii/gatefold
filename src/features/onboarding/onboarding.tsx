@@ -10,15 +10,22 @@ import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Cover } from '@/ui/cover';
 import { useLibrary, useEdits } from '../library/library-provider';
+import { WhenLibraryIsHere } from '../library/when-here';
 import { FollowButton } from '../music/artists';
 
 type Step = 'genres' | 'moods' | 'artists';
 
 export function Onboarding() {
-  const ready = useLibrary((state) => state.status !== 'loading');
-  const taste = useLibrary((state) => state.snapshot.taste);
-  if (!ready) return null;
-  return <Steps genres={taste.genres} moods={taste.moods} />;
+  return (
+    <WhenLibraryIsHere className="w-full gutter pt-6">
+      <FromYourTaste />
+    </WhenLibraryIsHere>
+  );
+}
+
+function FromYourTaste() {
+  const { genres, moods } = useLibrary((state) => state.snapshot.taste);
+  return <Steps genres={genres} moods={moods} />;
 }
 
 function Steps({ genres: startGenres, moods: startMoods }: { genres: string[]; moods: string[] }) {

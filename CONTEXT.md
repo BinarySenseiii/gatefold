@@ -82,6 +82,10 @@ _Avoid_: Event, command
 A change that a home will not make, with a reason for the listener. Trying again would not help.
 _Avoid_: Failed, rejected
 
+**Waiting**:
+A play or a place that the account has not heard of yet. The listener sees it all the same.
+_Avoid_: Queued, unsynced
+
 **Smart playlist**:
 A playlist made of rules. It fills itself, so nobody adds to it.
 _Avoid_: Auto playlist, filter

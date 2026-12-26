@@ -210,7 +210,7 @@ function Taste() {
 }
 
 function LibraryData() {
-  const snapshot = useLibrary((state) => state.snapshot);
+  const { status, snapshot } = useLibrary((state) => state);
   const { clearHistory } = useEdits();
 
   function exportLibrary() {
@@ -228,7 +228,7 @@ function LibraryData() {
   return (
     <Part id="library" title="Library">
       <SettingRow title="Take a copy" note="Everything you saved, as one JSON file.">
-        <Button variant="outline" onClick={exportLibrary}>
+        <Button variant="outline" disabled={status !== 'ready'} onClick={exportLibrary}>
           Export library
         </Button>
       </SettingRow>
